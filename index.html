@@ -54,6 +54,15 @@
             scrollbar-color: var(--n4) transparent;
         }
 
+        .left-panel.performance-mode {
+            overflow-y: auto;
+        }
+
+        .left-panel.performance-mode .tab-content-container {
+            flex: 1 0 auto;
+            min-height: 440px;
+        }
+
         .left-panel::-webkit-scrollbar {
             width: 8px;
         }
@@ -2059,6 +2068,458 @@
             font-size: 15px;
             padding: 0 6px;
         }
+
+        /* ---------- Performance mode ---------- */
+
+        .perf-summary {
+            flex-shrink: 0;
+            background: var(--n1);
+            border: 1px solid var(--n2);
+            border-radius: 6px;
+            padding: 8px 10px;
+            margin-bottom: 8px;
+        }
+
+        .perf-summary-top {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 6px;
+        }
+
+        .perf-summary-title {
+            font-size: 12px;
+            font-weight: bold;
+            color: var(--n-text);
+        }
+
+        .perf-summary-title span {
+            color: var(--n-text-dim);
+            font-weight: normal;
+            font-family: monospace;
+        }
+
+        .perf-fps {
+            font-size: 17px;
+            font-weight: bold;
+            color: var(--fg);
+            font-family: monospace;
+            white-space: nowrap;
+        }
+
+        .perf-fps small {
+            font-size: 9px;
+            font-weight: normal;
+            color: var(--n-text-dim);
+            letter-spacing: 0.05em;
+        }
+
+        .perf-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 5px 6px;
+        }
+
+        .perf-stat {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+
+        .perf-stat-value {
+            font-family: monospace;
+            font-size: 12px;
+            color: var(--fg);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .perf-stat-label {
+            font-size: 9px;
+            color: var(--n-text-dim);
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .perf-detail {
+            flex-shrink: 0;
+            border: 1px solid var(--n2);
+            border-radius: 6px;
+            padding: 8px 10px;
+            margin-bottom: 8px;
+            display: none;
+        }
+
+        .perf-detail.visible {
+            display: block;
+        }
+
+        .perf-detail-head {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 6px;
+            min-width: 0;
+        }
+
+        .perf-detail-name {
+            font-size: 12px;
+            font-weight: bold;
+            color: var(--fg);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .perf-detail-anim {
+            font-size: 10px;
+            color: var(--n-text-dim);
+            font-family: monospace;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            max-width: 55%;
+        }
+
+        .perf-detail-playback {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px solid var(--n2);
+        }
+
+        .perf-playback-btn {
+            flex: 0 0 auto;
+            width: 28px;
+            height: 24px;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--n2);
+            border: 1px solid var(--n3);
+            border-radius: 4px;
+            color: var(--fg);
+            cursor: pointer;
+        }
+
+        .perf-playback-btn:hover {
+            background: var(--n3);
+        }
+
+        .perf-playback-btn:disabled {
+            opacity: 0.4;
+            cursor: default;
+        }
+
+        .perf-playback-btn svg {
+            width: 14px;
+            height: 14px;
+            pointer-events: none;
+        }
+
+        .perf-progress {
+            flex: 1;
+            min-width: 0;
+            height: 6px;
+            border-radius: 3px;
+            background: var(--n2);
+            overflow: hidden;
+        }
+
+        .perf-progress-fill {
+            width: 0;
+            height: 100%;
+            border-radius: 3px;
+            background: var(--n5);
+        }
+
+        .perf-list {
+            flex: 1;
+            min-height: 0;
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+
+        .perf-list::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .perf-list::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .perf-list::-webkit-scrollbar-thumb {
+            background: var(--n3);
+            border-radius: 3px;
+        }
+
+        .perf-item {
+            padding: 6px 8px;
+            border-radius: 4px;
+            border: 1px solid transparent;
+            margin-bottom: 2px;
+            cursor: pointer;
+        }
+
+        .perf-item:hover {
+            background: var(--n1);
+        }
+
+        .perf-item.selected {
+            background: var(--n2);
+            border-color: var(--n3);
+        }
+
+        .perf-item-top {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 8px;
+            min-width: 0;
+        }
+
+        .perf-item-name {
+            font-size: 11px;
+            color: var(--n-text);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .perf-item.selected .perf-item-name {
+            color: var(--fg);
+        }
+
+        .perf-item-cpu {
+            font-family: monospace;
+            font-size: 10px;
+            color: var(--n-text-dim);
+            white-space: nowrap;
+        }
+
+        .perf-item-cpu.hot {
+            color: #d9a441;
+        }
+
+        .perf-item-cpu.critical {
+            color: #e05a4e;
+        }
+
+        .perf-item-stats {
+            font-family: monospace;
+            font-size: 10px;
+            color: var(--n-text-dim);
+            margin-top: 2px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .perf-empty {
+            color: var(--n-text-dim);
+            font-size: 11px;
+            text-align: center;
+            padding: 12px 8px;
+        }
+
+        .perf-view-tabs {
+            flex-shrink: 0;
+            display: flex;
+            gap: 4px;
+            margin-bottom: 8px;
+        }
+
+        .perf-view-tab {
+            flex: 1;
+            width: auto;
+            margin-top: 0;
+            padding: 5px 8px;
+            font-family: inherit;
+            font-size: 11px;
+            font-weight: bold;
+            color: var(--n-text-dim);
+            background: var(--n1);
+            border: 1px solid var(--n2);
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .perf-view-tab:hover {
+            color: var(--fg);
+            background: var(--n2);
+        }
+
+        .perf-view-tab.active {
+            color: var(--fg);
+            background: var(--n3);
+            border-color: var(--n4);
+        }
+
+        .perf-view {
+            display: none;
+            flex: 1;
+            min-height: 0;
+            flex-direction: column;
+        }
+
+        .perf-view.active {
+            display: flex;
+        }
+
+        .perf-render-row {
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 8px;
+            font-size: 10px;
+            color: var(--n-text-dim);
+        }
+
+        .perf-render-row label {
+            white-space: nowrap;
+        }
+
+        .perf-chart-toolbar {
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 8px;
+            font-size: 10px;
+            color: var(--n-text-dim);
+        }
+
+        .perf-chart-toolbar label {
+            white-space: nowrap;
+        }
+
+        .perf-chart-select {
+            flex: 1;
+            min-width: 0;
+            background: var(--n1);
+            color: var(--fg);
+            border: 1px solid var(--n2);
+            border-radius: 4px;
+            padding: 4px 6px;
+            font-family: inherit;
+            font-size: 10px;
+            outline: none;
+            cursor: pointer;
+        }
+
+        .perf-chart-select:focus {
+            border-color: var(--n4);
+        }
+
+        .perf-chart-select option {
+            background: var(--bg);
+            color: var(--fg);
+        }
+
+        .perf-chart-window {
+            font-family: monospace;
+            font-size: 10px;
+            color: var(--n-text-dim);
+            white-space: nowrap;
+        }
+
+        .perf-chart-item {
+            padding: 5px 8px 6px;
+            border-radius: 4px;
+            border: 1px solid transparent;
+            margin-bottom: 2px;
+            cursor: pointer;
+        }
+
+        .perf-chart-item:hover {
+            background: var(--n1);
+        }
+
+        .perf-chart-item.selected {
+            background: var(--n2);
+            border-color: var(--n3);
+        }
+
+        .perf-chart-row {
+            display: flex;
+            align-items: baseline;
+            gap: 6px;
+            min-width: 0;
+        }
+
+        .perf-chart-rank {
+            width: 16px;
+            flex-shrink: 0;
+            text-align: right;
+            font-family: monospace;
+            font-size: 9px;
+            color: var(--n-text-dim);
+        }
+
+        .perf-chart-name {
+            flex: 1;
+            min-width: 0;
+            font-size: 11px;
+            color: var(--n-text);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .perf-chart-item.selected .perf-chart-name {
+            color: var(--fg);
+        }
+
+        .perf-chart-value {
+            font-family: monospace;
+            font-size: 10px;
+            color: var(--fg);
+            white-space: nowrap;
+        }
+
+        .perf-chart-bar {
+            height: 3px;
+            margin-top: 4px;
+            border-radius: 2px;
+            background: var(--n2);
+            overflow: hidden;
+        }
+
+        .perf-chart-fill {
+            height: 100%;
+            width: 0;
+            border-radius: 2px;
+            background: var(--n5);
+        }
+
+        .perf-chart-fill.hot {
+            background: #d9a441;
+        }
+
+        .perf-chart-fill.critical {
+            background: #e05a4e;
+        }
+
+        .perf-chart-stats {
+            margin-top: 3px;
+            font-family: monospace;
+            font-size: 9px;
+            color: var(--n-text-dim);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
     </style>
 </head>
 <body>
@@ -2075,6 +2536,7 @@
                 <div id="animationsHeader" class="tab inactive">Animations</div>
                 <div id="museumHeader" class="tab inactive">Museum</div>
                 <div id="scenesHeader" class="tab inactive">Scenes</div>
+                <div id="performanceHeader" class="tab inactive">Performance</div>
                 <a href="./all-tools.html" class="tabs-all-link">All</a>
             </div>
             <div class="tab-content-container">
@@ -2126,6 +2588,128 @@
                         <div id="scenePaletteResize" class="scene-palette-resize" title="Drag to resize"></div>
                         <div id="sceneInstanceList" class="museum-list"></div>
                         <div id="sceneInstanceControls" class="scene-instance-controls"></div>
+                    </div>
+                </div>
+                <div id="performanceContent" class="tab-content">
+                    <div class="perf-summary">
+                        <div class="perf-summary-top">
+                            <div class="perf-summary-title">All skeletons <span id="perfSkeletonCount">0</span></div>
+                            <div class="perf-fps"><span id="perfFps">&mdash;</span> <small>FPS</small></div>
+                        </div>
+                        <div class="perf-grid">
+                            <div class="perf-stat">
+                                <span class="perf-stat-value" id="perfAllBones">&mdash;</span>
+                                <span class="perf-stat-label">Bones</span>
+                            </div>
+                            <div class="perf-stat">
+                                <span class="perf-stat-value" id="perfAllSlots">&mdash;</span>
+                                <span class="perf-stat-label">Slots</span>
+                            </div>
+                            <div class="perf-stat">
+                                <span class="perf-stat-value" id="perfAllPoints" title="Vertices in the current draw order">&mdash;</span>
+                                <span class="perf-stat-label">Mesh pts</span>
+                            </div>
+                            <div class="perf-stat">
+                                <span class="perf-stat-value" id="perfAllDrawCalls" title="Stage-wide texture/blend switches in the current draw order">&mdash;</span>
+                                <span class="perf-stat-label" title="Stage-wide texture/blend switches in the current draw order">Draw calls</span>
+                            </div>
+                            <div class="perf-stat">
+                                <span class="perf-stat-value" id="perfAllCpu" title="All spine animation updates + renderer.render() per frame">&mdash;</span>
+                                <span class="perf-stat-label">CPU / frame</span>
+                            </div>
+                            <div class="perf-stat">
+                                <span class="perf-stat-value" id="perfAllCpuPct" title="Measured CPU time divided by the measured frame time">&mdash;</span>
+                                <span class="perf-stat-label">CPU load</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="perf-view-tabs">
+                        <button type="button" id="perfElementsTab" class="perf-view-tab active">Elements</button>
+                        <button type="button" id="perfChartTab" class="perf-view-tab">Chart</button>
+                    </div>
+                    <div class="perf-render-row">
+                        <label for="perfRenderMode">Render</label>
+                        <select id="perfRenderMode" class="perf-chart-select">
+                            <option value="normal" selected>Normal</option>
+                            <option value="wireframe">Mesh lines</option>
+                            <option value="bones">Bone points</option>
+                            <option value="normalWireframe">Normal + Mesh lines</option>
+                            <option value="normalBones">Normal + Bone points</option>
+                            <option value="normalWireframeBones">Normal + Mesh lines + Bone points</option>
+                        </select>
+                    </div>
+                    <div id="perfElementsView" class="perf-view active">
+                        <div id="perfDetail" class="perf-detail">
+                            <div class="perf-detail-head">
+                                <span class="perf-detail-name" id="perfDetailName">&mdash;</span>
+                                <span class="perf-detail-anim" id="perfDetailAnim"></span>
+                            </div>
+                            <div class="perf-grid">
+                                <div class="perf-stat">
+                                    <span class="perf-stat-value" id="perfDetailBones">&mdash;</span>
+                                    <span class="perf-stat-label">Bones</span>
+                                </div>
+                                <div class="perf-stat">
+                                    <span class="perf-stat-value" id="perfDetailSlots">&mdash;</span>
+                                    <span class="perf-stat-label">Slots</span>
+                                </div>
+                                <div class="perf-stat">
+                                    <span class="perf-stat-value" id="perfDetailPoints" title="Vertices in the current draw order">&mdash;</span>
+                                    <span class="perf-stat-label">Mesh pts</span>
+                                </div>
+                                <div class="perf-stat">
+                                    <span class="perf-stat-value" id="perfDetailDrawCalls" title="Estimated as texture/blend switches in the draw order">&mdash;</span>
+                                    <span class="perf-stat-label">Draw calls</span>
+                                </div>
+                                <div class="perf-stat">
+                                    <span class="perf-stat-value" id="perfDetailTriangles">&mdash;</span>
+                                    <span class="perf-stat-label">Triangles</span>
+                                </div>
+                                <div class="perf-stat">
+                                    <span class="perf-stat-value" id="perfDetailMeshes">&mdash;</span>
+                                    <span class="perf-stat-label">Meshes</span>
+                                </div>
+                                <div class="perf-stat">
+                                    <span class="perf-stat-value" id="perfDetailTextures">&mdash;</span>
+                                    <span class="perf-stat-label">Textures</span>
+                                </div>
+                                <div class="perf-stat">
+                                    <span class="perf-stat-value" id="perfDetailCpu" title="Spine animation update time per frame">&mdash;</span>
+                                    <span class="perf-stat-label">Anim CPU</span>
+                                </div>
+                                <div class="perf-stat">
+                                    <span class="perf-stat-value" id="perfDetailCpuPct" title="Animation update time divided by the measured frame time">&mdash;</span>
+                                    <span class="perf-stat-label">CPU share</span>
+                                </div>
+                            </div>
+                            <div class="perf-detail-playback">
+                                <button type="button" id="perfPlayPauseBtn" class="perf-playback-btn" title="Pause" aria-label="Pause">
+                                    <svg viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="3" width="4" height="18"/><rect x="15" y="3" width="4" height="18"/></svg>
+                                </button>
+                                <div id="perfProgress" class="perf-progress" title="Current position across all animations">
+                                    <div id="perfProgressFill" class="perf-progress-fill"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div id="perfSkeletonList" class="perf-list"></div>
+                    </div>
+                    <div id="perfChartView" class="perf-view">
+                        <div class="perf-chart-toolbar">
+                            <label for="perfChartMetric">Sort by</label>
+                            <select id="perfChartMetric" class="perf-chart-select">
+                                <option value="cpuMs" selected>CPU ms</option>
+                                <option value="cpuPct">CPU %</option>
+                                <option value="bones">Bones</option>
+                                <option value="slots">Slots</option>
+                                <option value="points">Mesh pts</option>
+                                <option value="drawCalls">Draw calls</option>
+                                <option value="triangles">Triangles</option>
+                                <option value="meshes">Meshes</option>
+                                <option value="textures">Textures</option>
+                            </select>
+                            <span class="perf-chart-window">avg 20 s</span>
+                        </div>
+                        <div id="perfChartList" class="perf-list"></div>
                     </div>
                 </div>
             </div>
@@ -3006,6 +3590,12 @@
                         fromReelsBox: false,
                         show: true
                     }
+                },
+                performance: {
+                    selectedName: null,
+                    view: 'elements',
+                    chartMetric: 'cpuMs',
+                    renderMode: 'normal'
                 }
             };
 
@@ -3391,6 +3981,7 @@
                     const museumHeader = document.getElementById('museumHeader');
                     museumHeader.addEventListener('click', () => {
                         if (state.loadedSkeletons.size === 0) return;
+                        performanceManager.exitPerformance();
                         sceneManager.exitScene();
                         this.activateMuseum();
                     });
@@ -3408,16 +3999,26 @@
 
                 initCanvasInteraction() {
                     const canvas = document.getElementById('canvas');
+                    const isCameraMode = () => state.activeMode === 'museum' || state.activeMode === 'performance';
 
                     canvas.addEventListener('contextmenu', (e) => {
-                        if (state.activeMode === 'museum') {
+                        if (isCameraMode()) {
                             e.preventDefault();
                         }
                     });
 
                     canvas.addEventListener('mousedown', (e) => {
-                        if (state.activeMode !== 'museum') return;
+                        if (!isCameraMode()) return;
                         e.preventDefault();
+
+                        if (state.activeMode === 'performance') {
+                            if (e.button === 0) {
+                                this.handleLeftClick(e);
+                            } else if (e.button === 2) {
+                                this.handleRightClick(e);
+                            }
+                            return;
+                        }
 
                         if (e.button === 0) {
                             this.handleLeftClick(e);
@@ -3427,12 +4028,12 @@
                     });
 
                     document.addEventListener('mousemove', (e) => {
-                        if (state.activeMode !== 'museum') return;
+                        if (!isCameraMode()) return;
                         this.handleMouseMove(e);
                     });
 
                     document.addEventListener('mouseup', (e) => {
-                        if (state.activeMode !== 'museum') return;
+                        if (!isCameraMode()) return;
                         this.handleMouseUp(e);
                     });
                 },
@@ -3446,7 +4047,7 @@
                     let clickedSkeleton = null;
                     for (const item of state.museum.skeletons) {
                         const skeleton = state.skeletons[item.skeletonName];
-                        if (!skeleton || !item.visible) continue;
+                        if (!skeleton || skeleton.destroyed || !item.visible) continue;
 
                         const centerX = skeleton.x;
                         const centerY = skeleton.y;
@@ -3487,6 +4088,8 @@
                         this.updateDiamondPosition();
                         this.updateSelectedInfo();
                     }
+
+                    performanceManager.syncSelectionFromMuseum();
                 },
 
                 handleRightClick(e) {
@@ -3532,20 +4135,24 @@
                         this.updateDiamondPosition();
                         this.updateSelectedInfo();
                     } else if (state.museum.cameraDragStart) {
-                        const deltaX = e.clientX - state.museum.cameraStartX;
-                        const deltaY = e.clientY - state.museum.cameraStartY;
-
-                        state.museum.cameraOffsetX += deltaX;
-                        state.museum.cameraOffsetY += deltaY;
-
-                        state.museum.cameraStartX = e.clientX;
-                        state.museum.cameraStartY = e.clientY;
-
-                        this.updateAllSkeletonPositions();
-                        this.drawWorkspace();
+                        this.dragCamera(e);
                     } else {
                         this.checkHover(mouseX, mouseY);
                     }
+                },
+
+                dragCamera(e) {
+                    const deltaX = e.clientX - state.museum.cameraStartX;
+                    const deltaY = e.clientY - state.museum.cameraStartY;
+
+                    state.museum.cameraOffsetX += deltaX;
+                    state.museum.cameraOffsetY += deltaY;
+
+                    state.museum.cameraStartX = e.clientX;
+                    state.museum.cameraStartY = e.clientY;
+
+                    this.updateAllSkeletonPositions();
+                    this.drawWorkspace();
                 },
 
                 handleMouseUp(e) {
@@ -3565,7 +4172,7 @@
                     let hovered = null;
                     for (const item of state.museum.skeletons) {
                         const skeleton = state.skeletons[item.skeletonName];
-                        if (!skeleton || !item.visible) continue;
+                        if (!skeleton || skeleton.destroyed || !item.visible) continue;
 
                         const centerX = skeleton.x;
                         const centerY = skeleton.y;
@@ -3592,7 +4199,7 @@
 
                     for (const item of state.museum.skeletons) {
                         const skeleton = state.skeletons[item.skeletonName];
-                        if (!skeleton || !item.visible) continue;
+                        if (!skeleton || skeleton.destroyed || !item.visible) continue;
 
                         const centerX = skeleton.x;
                         const centerY = skeleton.y;
@@ -3868,7 +4475,7 @@
                     const selected = [];
                     for (const item of state.museum.skeletons) {
                         const skeleton = state.skeletons[item.skeletonName];
-                        if (!skeleton || !item.visible) continue;
+                        if (!skeleton || skeleton.destroyed || !item.visible) continue;
                         if (skeleton.x >= minX && skeleton.x <= maxX && skeleton.y >= minY && skeleton.y <= maxY) {
                             selected.push(item.skeletonName);
                         }
@@ -3876,12 +4483,13 @@
                     state.museum.selectedSkeletons = selected;
                     this.updateDiamondPosition();
                     this.updateSelectedInfo();
+                    performanceManager.syncSelectionFromMuseum();
                 },
 
                 updateAllSkeletonPositions() {
                     for (const item of state.museum.skeletons) {
                         const skeleton = state.skeletons[item.skeletonName];
-                        if (skeleton && item.visible) {
+                        if (skeleton && !skeleton.destroyed && item.visible) {
                             this.applyCameraTransform(skeleton, item.worldX, item.worldY);
                         }
                     }
@@ -3891,6 +4499,7 @@
 
                 activateMuseum() {
                     if (state.activeMode === 'museum') return;
+                    if (state.activeMode === 'performance') performanceManager.exitPerformance();
                     state.activeMode = 'museum';
                     state.scenarioGeneration++;
                     playerManager.resetPhase();
@@ -4259,7 +4868,7 @@
                 },
 
                 onResolutionChange() {
-                    if (state.activeMode !== 'museum') return;
+                    if (state.activeMode !== 'museum' && state.activeMode !== 'performance') return;
                     let changed = false;
                     for (const item of state.museum.skeletons) {
                         const name = item.skeletonName;
@@ -4268,22 +4877,30 @@
                         if (newRes === curRes) continue;
                         changed = true;
 
-                        const oldSkeleton = state.skeletons[name];
-                        if (oldSkeleton && oldSkeleton.parent) {
-                            oldSkeleton.parent.removeChild(oldSkeleton);
-                            oldSkeleton.destroy();
-                        }
-
+                        // Create the replacement first: if the new resolution is
+                        // unavailable, the existing skeleton stays intact.
+                        let skeleton = null;
                         try {
-                            state.skeletons[name] = skeletonManager.createSkeleton(name, newRes);
-                            state.skeletonResolution[name] = newRes;
-                            placeholderManager.buildFor(name);
+                            skeleton = skeletonManager.createSkeleton(name, newRes);
                         } catch (e) {
                             console.error('Failed to recreate skeleton:', name, e);
                             continue;
                         }
 
-                        const skeleton = state.skeletons[name];
+                        const oldSkeleton = state.skeletons[name];
+                        if (oldSkeleton && oldSkeleton !== skeleton) {
+                            placeholderManager.clearFor(name);
+                            if (oldSkeleton.parent) {
+                                oldSkeleton.parent.removeChild(oldSkeleton);
+                            }
+                            if (!oldSkeleton.destroyed) {
+                                oldSkeleton.destroy();
+                            }
+                        }
+
+                        state.skeletons[name] = skeleton;
+                        state.skeletonResolution[name] = newRes;
+                        placeholderManager.buildFor(name);
                         skeleton.visible = item.visible;
                         if (item.playAll) {
                             this._playAllStep(name);
@@ -4298,6 +4915,11 @@
                     if (changed) {
                         this.applyRenderOrder();
                         this.updateDiamondPosition();
+                        if (state.activeMode === 'performance') {
+                            performanceManager.assignNames();
+                            performanceManager.refreshUI(true);
+                            performanceManager.applyRenderMode();
+                        }
                     }
                 },
 
@@ -4324,7 +4946,7 @@
                     for (let i = state.museum.skeletons.length - 1; i >= 0; i--) {
                         const item = state.museum.skeletons[i];
                         const skeleton = state.skeletons[item.skeletonName];
-                        if (skeleton && item.visible) {
+                        if (skeleton && !skeleton.destroyed && item.visible) {
                             state.app.stage.addChild(skeleton);
                         }
                     }
@@ -4344,7 +4966,7 @@
                 applyRenderGroupIsolation() {
                     for (const item of state.museum.skeletons) {
                         const skeleton = state.skeletons[item.skeletonName];
-                        if (!skeleton) continue;
+                        if (!skeleton || skeleton.destroyed) continue;
                         const wantGroup = !!skeleton.darkTint;
                         if (wantGroup && !skeleton.isRenderGroup) {
                             try { skeleton.enableRenderGroup(); } catch (e) {}
@@ -4424,6 +5046,7 @@
 
                     this.updateDiamondPosition();
                     this.updateSelectedInfo();
+                    performanceManager.syncSelectionFromMuseum();
                     this.saveState();
                     return true;
                 },
@@ -4453,6 +5076,7 @@
                     this.updateDiamondPosition();
                     this.updateSelectedInfo();
                     this.updateListSelection();
+                    performanceManager.syncSelectionFromMuseum();
                 },
 
                 updateListSelection() {
@@ -5048,7 +5672,7 @@
                 },
 
                 exitMuseum() {
-                    if (state.activeMode !== 'museum') return;
+                    if (state.activeMode !== 'museum' && state.activeMode !== 'performance') return;
 
                     this._saveStateNow();
 
@@ -5088,6 +5712,1304 @@
 
                     const rightArea = document.querySelector('.right-area');
                     rightArea.classList.remove('museum-mode');
+                }
+            };
+
+            const performanceManager = {
+                REFRESH_INTERVAL: 400,
+                FRAME_BUDGET: 16.667,
+                CHART_WINDOW: 20000,
+                CHART_REFRESH_INTERVAL: 5000,
+
+                measuring: false,
+                viewActive: false,
+                hooked: false,
+                rafId: 0,
+                lastRafTime: 0,
+                lastRefreshTime: 0,
+                frameMs: 0,
+                selectedName: null,
+                entries: [],
+                rowEls: new Map(),
+                listSignature: null,
+                selectionSignature: null,
+                allowAutoSelect: true,
+                samples: new Map(),
+                renderSample: { sum: 0, count: 0 },
+                chartHistory: new Map(),
+                chartEntries: [],
+                chartRowEls: new Map(),
+                chartSignature: null,
+                lastChartSampleTime: 0,
+                lastChartRenderTime: 0,
+                progressCache: null,
+                progressButtonPlaying: null,
+                overlayGraphics: null,
+                meshVertexCache: new WeakMap(),
+                forcedStates: null,
+                savedShowTitles: null,
+
+                init() {
+                    this.installHooks();
+                    const header = document.getElementById('performanceHeader');
+                    if (header) header.addEventListener('click', () => this.activate());
+
+                    const elementsTab = document.getElementById('perfElementsTab');
+                    const chartTab = document.getElementById('perfChartTab');
+                    if (elementsTab) elementsTab.addEventListener('click', () => this.setView('elements'));
+                    if (chartTab) chartTab.addEventListener('click', () => this.setView('chart'));
+
+                    const metricSelect = document.getElementById('perfChartMetric');
+                    if (metricSelect) {
+                        metricSelect.value = state.performance.chartMetric || 'cpuMs';
+                        metricSelect.addEventListener('change', () => {
+                            state.performance.chartMetric = metricSelect.value;
+                            this.chartSignature = null;
+                            if (state.performance.view === 'chart') this.renderChart();
+                        });
+                    }
+
+                    const renderSelect = document.getElementById('perfRenderMode');
+                    if (renderSelect) {
+                        renderSelect.value = state.performance.renderMode || 'normal';
+                        renderSelect.addEventListener('change', () => {
+                            state.performance.renderMode = renderSelect.value;
+                            this.applyRenderMode();
+                        });
+                    }
+
+                    const playPauseBtn = document.getElementById('perfPlayPauseBtn');
+                    if (playPauseBtn) {
+                        playPauseBtn.addEventListener('click', () => this.toggleSelectedPlay());
+                    }
+                },
+
+                setView(view) {
+                    if (view !== 'elements' && view !== 'chart') return;
+                    state.performance.view = view;
+
+                    const elementsTab = document.getElementById('perfElementsTab');
+                    const chartTab = document.getElementById('perfChartTab');
+                    const elementsView = document.getElementById('perfElementsView');
+                    const chartView = document.getElementById('perfChartView');
+
+                    if (elementsTab) elementsTab.classList.toggle('active', view === 'elements');
+                    if (chartTab) chartTab.classList.toggle('active', view === 'chart');
+                    if (elementsView) elementsView.classList.toggle('active', view === 'elements');
+                    if (chartView) chartView.classList.toggle('active', view === 'chart');
+
+                    if (view === 'chart') {
+                        this.updateChartIfDue(true);
+                    } else {
+                        this.renderList(this.entries);
+                        this.renderDetail(this.entries.find(entry => entry.name === this.selectedName) || null);
+                    }
+                },
+
+                syncSelectionFromMuseum() {
+                    if (state.activeMode !== 'performance') return;
+
+                    const names = Array.isArray(state.museum.selectedSkeletons)
+                        ? state.museum.selectedSkeletons.slice()
+                        : [];
+                    const signature = names.join('\u0001');
+                    if (signature === this.selectionSignature) return;
+                    this.selectionSignature = signature;
+
+                    const selectedSet = new Set(names);
+                    const primary = names.length > 0 ? names[0] : null;
+                    this.allowAutoSelect = names.length > 0;
+                    this.selectedName = primary;
+                    state.performance.selectedName = primary;
+
+                    for (const [rowName, row] of this.rowEls) {
+                        row.el.classList.toggle('selected', selectedSet.has(rowName));
+                    }
+                    for (const [rowName, row] of this.chartRowEls) {
+                        row.el.classList.toggle('selected', selectedSet.has(rowName));
+                    }
+
+                    const entry = this.entries.find(item => item.name === primary) || null;
+                    this.renderDetail(entry);
+                },
+
+                getProgressData(name) {
+                    if (this.progressCache && this.progressCache.name === name) {
+                        return this.progressCache;
+                    }
+
+                    const animations = museumManager.getSortedAnimations(name);
+                    const durations = [];
+                    const starts = [];
+                    let total = 0;
+                    for (const animation of animations) {
+                        const duration = Math.max(0, animation.duration || 0);
+                        starts.push(total);
+                        durations.push(duration);
+                        total += duration;
+                    }
+
+                    this.progressCache = {
+                        name: name,
+                        animations: animations,
+                        durations: durations,
+                        starts: starts,
+                        total: total
+                    };
+                    return this.progressCache;
+                },
+
+                updateSelectedPlaybackButton() {
+                    const button = document.getElementById('perfPlayPauseBtn');
+                    if (!button) return;
+
+                    const item = this.selectedName
+                        ? state.museum.skeletons.find(entry => entry.skeletonName === this.selectedName)
+                        : null;
+                    const playing = !!item && item.isPlaying !== false;
+
+                    button.disabled = !item;
+                    button.title = playing ? 'Pause' : 'Play';
+                    button.setAttribute('aria-label', button.title);
+
+                    if (this.progressButtonPlaying !== playing) {
+                        this.progressButtonPlaying = playing;
+                        button.innerHTML = playing
+                            ? '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="3" width="4" height="18"/><rect x="15" y="3" width="4" height="18"/></svg>'
+                            : '<svg viewBox="0 0 24 24" fill="currentColor"><polygon points="6,3 21,12 6,21"/></svg>';
+                    }
+                },
+
+                updateSelectedProgress() {
+                    const fill = document.getElementById('perfProgressFill');
+                    const progressEl = document.getElementById('perfProgress');
+                    this.updateSelectedPlaybackButton();
+                    if (!fill) return;
+
+                    if (!this.selectedName || state.activeMode !== 'performance') {
+                        fill.style.width = '0%';
+                        if (progressEl) progressEl.title = 'Current position across all animations';
+                        return;
+                    }
+
+                    const item = state.museum.skeletons.find(entry => entry.skeletonName === this.selectedName);
+                    const sk = state.skeletons[this.selectedName];
+                    if (!item || !sk || sk.destroyed || !sk.state) {
+                        fill.style.width = '0%';
+                        return;
+                    }
+
+                    const track = sk.state.getCurrent(0);
+                    if (!track || !track.animation) {
+                        fill.style.width = '0%';
+                        return;
+                    }
+
+                    const data = this.getProgressData(this.selectedName);
+                    if (!data || data.animations.length === 0 || data.total <= 0) {
+                        fill.style.width = '0%';
+                        return;
+                    }
+
+                    let index = -1;
+                    if (Number.isInteger(item.playAllIndex)
+                        && data.animations[item.playAllIndex]
+                        && data.animations[item.playAllIndex].name === track.animation.name) {
+                        index = item.playAllIndex;
+                    } else {
+                        index = data.animations.findIndex(animation => animation.name === track.animation.name);
+                    }
+
+                    if (index < 0) {
+                        fill.style.width = '0%';
+                        return;
+                    }
+
+                    const duration = data.durations[index];
+                    let time = Number(track.trackTime) || 0;
+                    if (duration > 0) {
+                        time = Math.max(0, Math.min(time, duration));
+                    } else {
+                        time = 0;
+                    }
+
+                    const progress = data.starts[index] + time;
+                    const ratio = data.total > 0
+                        ? Math.max(0, Math.min(1, progress / data.total))
+                        : 0;
+
+                    fill.style.width = (ratio * 100).toFixed(2) + '%';
+                    if (progressEl) {
+                        progressEl.title = progress.toFixed(2) + ' / ' + data.total.toFixed(2) + ' s';
+                    }
+                },
+
+                toggleSelectedPlay() {
+                    if (state.activeMode !== 'performance' || !this.selectedName) return;
+                    museumManager.toggleAnimationPlay(this.selectedName);
+                    this.updateSelectedProgress();
+                },
+
+                installHooks() {
+                    if (this.hooked) return;
+                    this.hooked = true;
+                    if (typeof spine === 'undefined' || !spine.Spine) return;
+                    const proto = spine.Spine.prototype;
+                    if (!proto || typeof proto._updateAndApplyState !== 'function') return;
+                    const manager = this;
+                    const original = proto._updateAndApplyState;
+                    proto._updateAndApplyState = function(time) {
+                        if (!manager.measuring) return original.call(this, time);
+                        const name = manager.resolveSkeletonName(this);
+                        if (!name) return original.call(this, time);
+                        const start = performance.now();
+                        try {
+                            return original.call(this, time);
+                        } finally {
+                            manager.sampleUpdate(name, performance.now() - start);
+                        }
+                    };
+                },
+
+                resolveSkeletonName(skeleton) {
+                    if (skeleton.__perfName) return skeleton.__perfName;
+                    const names = Object.keys(state.skeletons);
+                    for (let i = 0; i < names.length; i++) {
+                        if (state.skeletons[names[i]] === skeleton) {
+                            skeleton.__perfName = names[i];
+                            return names[i];
+                        }
+                    }
+                    return null;
+                },
+
+                sampleUpdate(name, ms) {
+                    let sample = this.samples.get(name);
+                    if (!sample) {
+                        sample = { sum: 0, count: 0, max: 0 };
+                        this.samples.set(name, sample);
+                    }
+                    sample.sum += ms;
+                    sample.count++;
+                    if (ms > sample.max) sample.max = ms;
+                },
+
+                sampleRender(ms) {
+                    this.renderSample.sum += ms;
+                    this.renderSample.count++;
+                },
+
+                activate() {
+                    if (state.activeMode === 'performance') return;
+                    if (state.loadedSkeletons.size === 0) return;
+
+                    sceneManager.exitScene();
+                    museumManager.exitMuseum();
+                    state.scenarioGeneration++;
+                    playerManager.resetPhase();
+                    skeletonManager.resetInstances();
+
+                    state.activeAnimation = null;
+                    state.activeMode = 'performance';
+                    this.selectedName = null;
+                    state.performance.selectedName = null;
+                    this.selectionSignature = null;
+                    this.allowAutoSelect = true;
+                    this.entries = [];
+                    this.rowEls.clear();
+                    this.listSignature = null;
+
+                    this.setupView();
+                    this.viewActive = true;
+                    uiControls.updateHighlighting();
+                    this.startLoop();
+                },
+
+                setupView() {
+                    if (!state.app) return;
+
+                    this.progressCache = null;
+                    this.progressButtonPlaying = null;
+
+                    if (this.savedShowTitles === null) {
+                        this.savedShowTitles = state.museum.showTitles;
+                    }
+                    state.museum.showTitles = false;
+
+                    const previousSkeletonView = state.museum.skeletonView;
+                    state.museum.skeletonView = false;
+                    museumManager.setupMuseumView();
+                    state.museum.skeletonView = previousSkeletonView;
+
+                    this.forcedStates = state.museum.skeletons.map(item => ({
+                        item: item,
+                        visible: item.visible,
+                        isPlaying: item.isPlaying,
+                        animation: item.animation
+                    }));
+
+                    state.museum.skeletons.forEach(item => {
+                        const sk = state.skeletons[item.skeletonName];
+                        if (!sk || sk.destroyed) return;
+                        item.visible = true;
+                        item.isPlaying = true;
+                        if (!item.animation) {
+                            item.animation = museumManager.getDefaultAnimation(item.skeletonName);
+                        }
+                        sk.visible = true;
+                        if (sk.state) sk.state.timeScale = 1;
+                        // Performance preview cycles through every animation of each skeleton.
+                        museumManager.startPlayAll(item.skeletonName);
+                    });
+
+                    this.assignNames();
+                    museumManager.applyRenderOrder();
+                    this.ensureOverlay();
+                    this.applyRenderMode();
+
+                    if (!this.selectedName || !state.skeletons[this.selectedName]) {
+                        this.selectedName = state.museum.skeletons.length > 0
+                            ? state.museum.skeletons[0].skeletonName
+                            : null;
+                    }
+                    state.performance.selectedName = this.selectedName;
+                    if (this.selectedName) {
+                        state.museum.selectedSkeletons = [this.selectedName];
+                    }
+                    this.selectionSignature = this.selectedName || '';
+                    this.allowAutoSelect = true;
+                    museumManager.updateDiamondPosition();
+                    this.renderAll();
+                },
+
+                assignNames() {
+                    Object.keys(state.skeletons).forEach(name => {
+                        const sk = state.skeletons[name];
+                        if (sk && !sk.destroyed) sk.__perfName = name;
+                    });
+                },
+
+                ensureOverlay() {
+                    if (!this.overlayGraphics) {
+                        this.overlayGraphics = new PIXI.Graphics();
+                        this.overlayGraphics.eventMode = 'none';
+                        this.overlayGraphics.interactiveChildren = false;
+                    }
+                    if (state.app) {
+                        state.app.stage.addChild(this.overlayGraphics);
+                    }
+                    this.overlayGraphics.visible = false;
+                },
+
+                hideOverlay() {
+                    if (!this.overlayGraphics) return;
+                    this.overlayGraphics.visible = false;
+                    this.overlayGraphics.clear();
+                    if (this.overlayGraphics.parent) {
+                        this.overlayGraphics.parent.removeChild(this.overlayGraphics);
+                    }
+                },
+
+                getRenderModeFlags(mode) {
+                    return {
+                        mesh: mode === 'wireframe' || mode === 'normalWireframe' || mode === 'normalWireframeBones',
+                        bones: mode === 'bones' || mode === 'normalBones' || mode === 'normalWireframeBones',
+                        hideSkeleton: mode === 'wireframe' || mode === 'bones'
+                    };
+                },
+
+                applyRenderMode() {
+                    const mode = state.performance.renderMode || 'normal';
+                    const flags = this.getRenderModeFlags(mode);
+                    const active = state.activeMode === 'performance';
+                    const overlay = this.overlayGraphics;
+                    const overlayActive = active && (flags.mesh || flags.bones);
+
+                    if (overlay) {
+                        overlay.visible = overlayActive;
+                        overlay.clear();
+                        if (overlayActive && state.app) {
+                            state.app.stage.addChild(overlay);
+                        }
+                    }
+
+                    if (!active) return;
+
+                    for (const item of state.museum.skeletons) {
+                        const sk = state.skeletons[item.skeletonName];
+                        if (!sk || sk.destroyed) continue;
+                        sk.visible = flags.hideSkeleton ? false : item.visible;
+                    }
+
+                    if (overlayActive) this.updateOverlay();
+                },
+
+                updateOverlay() {
+                    const overlay = this.overlayGraphics;
+                    if (!overlay) return;
+
+                    const mode = state.performance.renderMode || 'normal';
+                    const flags = this.getRenderModeFlags(mode);
+                    if (state.activeMode !== 'performance' || (!flags.mesh && !flags.bones)) {
+                        overlay.visible = false;
+                        overlay.clear();
+                        return;
+                    }
+
+                    overlay.visible = true;
+                    overlay.clear();
+                    if (typeof spine === 'undefined') return;
+
+                    if (flags.mesh) {
+                        let hasLines = false;
+
+                        for (const item of state.museum.skeletons) {
+                            if (!item.visible) continue;
+                            const sk = state.skeletons[item.skeletonName];
+                            if (!sk || sk.destroyed || !sk.skeleton) continue;
+
+                            const skeleton = sk.skeleton;
+                            const scaleX = sk.scale.x || 1;
+                            const scaleY = sk.scale.y || 1;
+                            const offsetX = sk.x;
+                            const offsetY = sk.y;
+                            const drawOrder = skeleton.drawOrder || [];
+                            const skeletonAlpha = skeleton.color ? skeleton.color.a : 1;
+                            const goAlpha = sk.alpha == null ? 1 : sk.alpha;
+
+                            for (const slot of drawOrder) {
+                                const attachment = slot.getAttachment
+                                    ? slot.getAttachment()
+                                    : slot.attachment;
+                                if (!attachment) continue;
+
+                                const isRegion = spine.RegionAttachment
+                                    && attachment instanceof spine.RegionAttachment;
+                                const isMesh = spine.MeshAttachment
+                                    && attachment instanceof spine.MeshAttachment;
+                                if (!isRegion && !isMesh) continue;
+
+                                const slotAlpha = slot.color ? slot.color.a : 1;
+                                const attachmentAlpha = attachment.color ? attachment.color.a : 1;
+                                if (goAlpha <= 0 || skeletonAlpha * slotAlpha * attachmentAlpha <= 0) continue;
+
+                                let vertices;
+                                if (isRegion) {
+                                    vertices = this.meshVertexCache.get(attachment);
+                                    if (!vertices) {
+                                        vertices = new Float32Array(8);
+                                        this.meshVertexCache.set(attachment, vertices);
+                                    }
+                                    attachment.computeWorldVertices(slot, vertices, 0, 2);
+
+                                    const x0 = offsetX + vertices[0] * scaleX;
+                                    const y0 = offsetY + vertices[1] * scaleY;
+                                    const x1 = offsetX + vertices[2] * scaleX;
+                                    const y1 = offsetY + vertices[3] * scaleY;
+                                    const x2 = offsetX + vertices[4] * scaleX;
+                                    const y2 = offsetY + vertices[5] * scaleY;
+                                    const x3 = offsetX + vertices[6] * scaleX;
+                                    const y3 = offsetY + vertices[7] * scaleY;
+
+                                    overlay.moveTo(x0, y0);
+                                    overlay.lineTo(x1, y1);
+                                    overlay.lineTo(x2, y2);
+                                    overlay.lineTo(x3, y3);
+                                    overlay.closePath();
+                                    hasLines = true;
+                                } else {
+                                    const length = attachment.worldVerticesLength || 0;
+                                    if (length < 6) continue;
+                                    vertices = this.meshVertexCache.get(attachment);
+                                    if (!vertices || vertices.length !== length) {
+                                        vertices = new Float32Array(length);
+                                        this.meshVertexCache.set(attachment, vertices);
+                                    }
+                                    attachment.computeWorldVertices(slot, 0, length, vertices, 0, 2);
+
+                                    const triangles = attachment.triangles;
+                                    if (!triangles || triangles.length < 3) continue;
+                                    for (let i = 0; i + 2 < triangles.length; i += 3) {
+                                        const a = triangles[i] * 2;
+                                        const b = triangles[i + 1] * 2;
+                                        const c = triangles[i + 2] * 2;
+                                        if (a + 1 >= vertices.length || b + 1 >= vertices.length || c + 1 >= vertices.length) continue;
+
+                                        overlay.moveTo(offsetX + vertices[a] * scaleX, offsetY + vertices[a + 1] * scaleY);
+                                        overlay.lineTo(offsetX + vertices[b] * scaleX, offsetY + vertices[b + 1] * scaleY);
+                                        overlay.lineTo(offsetX + vertices[c] * scaleX, offsetY + vertices[c + 1] * scaleY);
+                                        overlay.closePath();
+                                        hasLines = true;
+                                    }
+                                }
+                            }
+                        }
+
+                        if (hasLines) {
+                            overlay.stroke({ width: 1, color: 0xffffff, alpha: 0.6 });
+                        }
+                    }
+
+                    if (flags.bones) {
+                        let hasPoints = false;
+
+                        for (const item of state.museum.skeletons) {
+                            if (!item.visible) continue;
+                            const sk = state.skeletons[item.skeletonName];
+                            if (!sk || sk.destroyed || !sk.skeleton) continue;
+
+                            const skeleton = sk.skeleton;
+                            const scaleX = sk.scale.x || 1;
+                            const scaleY = sk.scale.y || 1;
+                            const offsetX = sk.x;
+                            const offsetY = sk.y;
+                            const bones = skeleton.bones || [];
+
+                            for (const bone of bones) {
+                                const x = offsetX + bone.worldX * scaleX;
+                                const y = offsetY + bone.worldY * scaleY;
+                                if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+
+                                let dirX = bone.a || 0;
+                                let dirY = bone.b || 0;
+                                const dirLength = Math.hypot(dirX, dirY);
+                                if (dirLength < 0.0001) {
+                                    dirX = 1;
+                                    dirY = 0;
+                                } else {
+                                    dirX /= dirLength;
+                                    dirY /= dirLength;
+                                }
+
+                                const perpX = -dirY;
+                                const perpY = dirX;
+                                const tip = 7;
+                                const back = 2.5;
+                                const halfWidth = 2.4;
+
+                                overlay.moveTo(x + dirX * tip, y + dirY * tip);
+                                overlay.lineTo(
+                                    x - dirX * back + perpX * halfWidth,
+                                    y - dirY * back + perpY * halfWidth
+                                );
+                                overlay.lineTo(
+                                    x - dirX * back - perpX * halfWidth,
+                                    y - dirY * back - perpY * halfWidth
+                                );
+                                overlay.closePath();
+                                hasPoints = true;
+                            }
+                        }
+
+                        if (hasPoints) {
+                            overlay.fill({ color: 0xffffff, alpha: 0.9 });
+                            overlay.stroke({ width: 1, color: 0x000000, alpha: 0.7 });
+                        }
+                    }
+                },
+
+                startLoop() {
+                    this.stopLoop();
+                    this.measuring = true;
+                    this.frameMs = 0;
+                    this.lastRafTime = 0;
+                    this.lastRefreshTime = 0;
+                    this.samples.clear();
+                    this.renderSample = { sum: 0, count: 0 };
+                    this.resetChart();
+                    this.assignNames();
+                    this.refreshUI(true);
+
+                    const manager = this;
+                    const loop = (now) => {
+                        if (!manager.measuring) return;
+                        if (manager.lastRafTime > 0) {
+                            const dt = now - manager.lastRafTime;
+                            if (dt > 0 && dt < 2000) {
+                                manager.frameMs = manager.frameMs > 0
+                                    ? manager.frameMs * 0.8 + dt * 0.2
+                                    : dt;
+                            }
+                        }
+                        manager.lastRafTime = now;
+                        if (state.performance.renderMode !== 'normal') {
+                            manager.updateOverlay();
+                        }
+                        if (state.performance.view === 'elements' && manager.selectedName) {
+                            manager.updateSelectedProgress();
+                        }
+                        if (!manager.lastRefreshTime || now - manager.lastRefreshTime >= manager.REFRESH_INTERVAL) {
+                            manager.lastRefreshTime = now;
+                            manager.refreshUI();
+                        }
+                        manager.rafId = requestAnimationFrame(loop);
+                    };
+                    this.rafId = requestAnimationFrame(loop);
+                },
+
+                stopLoop() {
+                    this.measuring = false;
+                    if (this.rafId) {
+                        cancelAnimationFrame(this.rafId);
+                        this.rafId = 0;
+                    }
+                    this.lastRafTime = 0;
+                    this.lastRefreshTime = 0;
+                    this.samples.clear();
+                    this.renderSample = { sum: 0, count: 0 };
+                },
+
+                resetChart() {
+                    this.chartHistory.clear();
+                    this.chartEntries = [];
+                    this.chartRowEls.clear();
+                    this.chartSignature = null;
+                    this.lastChartSampleTime = 0;
+                    this.lastChartRenderTime = 0;
+                },
+
+                restoreForcedStates() {
+                    if (this.forcedStates) {
+                        for (const saved of this.forcedStates) {
+                            const item = saved.item;
+                            if (!item) continue;
+                            museumManager.stopPlayAll(item.skeletonName);
+                            item.playAll = false;
+                            item.playAllIndex = 0;
+                            item.visible = saved.visible;
+                            item.isPlaying = saved.isPlaying;
+                            if (saved.animation !== undefined) item.animation = saved.animation;
+                            const sk = state.skeletons[item.skeletonName];
+                            if (sk) sk.visible = saved.visible;
+                        }
+                        this.forcedStates = null;
+                    }
+                    if (this.savedShowTitles !== null) {
+                        state.museum.showTitles = this.savedShowTitles;
+                        this.savedShowTitles = null;
+                    }
+                },
+
+                clearUIState() {
+                    this.viewActive = false;
+                    this.selectedName = null;
+                    state.performance.selectedName = null;
+                    state.museum.cameraDragStart = false;
+                    this.entries = [];
+                    this.rowEls.clear();
+                    this.listSignature = null;
+                    this.selectionSignature = null;
+                    this.allowAutoSelect = true;
+                    this.progressCache = null;
+                    this.progressButtonPlaying = null;
+                    const progressFill = document.getElementById('perfProgressFill');
+                    if (progressFill) progressFill.style.width = '0%';
+                    this.hideOverlay();
+                    this.resetChart();
+                },
+
+                prepareForReload() {
+                    if (state.activeMode !== 'performance') return;
+                    this.stopLoop();
+                    this.restoreForcedStates();
+                    museumManager.exitMuseum();
+                    state.museum.skeletons = [];
+                    state.museum.selectedSkeletons = [];
+                    this.clearUIState();
+                },
+
+                rebuildAfterLoad() {
+                    if (state.activeMode !== 'performance') return;
+                    state.museum.skeletons = [];
+                    state.museum.selectedSkeletons = [];
+                    this.setupView();
+                    this.viewActive = true;
+                    uiControls.updateHighlighting();
+                    this.startLoop();
+                },
+
+                exitPerformance() {
+                    if (state.activeMode !== 'performance' || !this.viewActive) return;
+                    this.stopLoop();
+                    this.restoreForcedStates();
+                    museumManager.exitMuseum();
+                    this.clearUIState();
+                },
+
+                refreshUI(force) {
+                    if (!this.measuring && !force) return;
+
+                    const names = Array.from(state.loadedSkeletons);
+                    if (names.length === 0) {
+                        this.entries = [];
+                        this.chartHistory.clear();
+                        this.chartEntries = [];
+                        this.renderAll(0);
+                        return;
+                    }
+
+                    const order = state.museum.skeletons.map(item => item.skeletonName);
+                    names.sort((a, b) => {
+                        const ia = order.indexOf(a);
+                        const ib = order.indexOf(b);
+                        if (ia === -1 && ib === -1) return a.localeCompare(b);
+                        if (ia === -1) return 1;
+                        if (ib === -1) return -1;
+                        return ia - ib;
+                    });
+
+                    const sampleData = this.consumeSamples();
+                    this.entries = names
+                        .map(name => this.collectEntry(name, sampleData.updates.get(name)))
+                        .filter(Boolean);
+                    if (this.measuring) this.recordChartSamples(this.entries);
+
+                    const previousSelected = this.selectedName;
+                    if (this.selectedName && !this.entries.some(e => e.name === this.selectedName)) {
+                        this.selectedName = null;
+                    }
+                    if (!this.selectedName && this.entries.length > 0 && this.allowAutoSelect) {
+                        this.selectedName = this.entries[0].name;
+                    }
+                    state.performance.selectedName = this.selectedName;
+
+                    if (previousSelected !== this.selectedName) {
+                        state.museum.selectedSkeletons = this.selectedName ? [this.selectedName] : [];
+                        this.selectionSignature = this.selectedName || '';
+                        museumManager.updateDiamondPosition();
+                    }
+
+                    this.renderAll(sampleData.renderMs);
+                },
+
+                consumeSamples() {
+                    const updates = new Map();
+                    for (const [name, sample] of this.samples) {
+                        if (sample.count > 0) {
+                            updates.set(name, {
+                                ms: sample.sum / sample.count,
+                                max: sample.max,
+                                count: sample.count
+                            });
+                        }
+                    }
+                    this.samples.clear();
+
+                    const renderSample = this.renderSample;
+                    const renderMs = renderSample.count > 0
+                        ? renderSample.sum / renderSample.count
+                        : 0;
+                    this.renderSample = { sum: 0, count: 0 };
+                    return { updates: updates, renderMs: renderMs };
+                },
+
+                collectEntry(name, cpuSample) {
+                    const sk = state.skeletons[name];
+                    if (!sk || sk.destroyed || !sk.skeleton || !sk.skeleton.data) return null;
+                    const data = sk.skeleton.data;
+                    const render = this.collectRenderStats(sk);
+                    const track = sk.state ? sk.state.getCurrent(0) : null;
+                    const cpuMs = cpuSample ? cpuSample.ms : 0;
+                    const frameMs = this.frameMs > 0 ? this.frameMs : this.FRAME_BUDGET;
+
+                    return {
+                        name: name,
+                        bones: data.bones ? data.bones.length : 0,
+                        slots: data.slots ? data.slots.length : 0,
+                        animation: track && track.animation ? track.animation.name : '',
+                        cpuMs: cpuMs,
+                        cpuCount: cpuSample ? cpuSample.count : 0,
+                        cpuPct: (cpuMs / frameMs) * 100,
+                        points: render.points,
+                        triangles: render.triangles,
+                        drawCalls: render.drawCalls,
+                        drawKeys: render.drawKeys,
+                        textures: render.textures,
+                        meshes: render.meshes,
+                        regions: render.regions
+                    };
+                },
+
+                recordChartSamples(entries) {
+                    const now = performance.now();
+                    const last = this.lastChartSampleTime;
+                    const dt = last > 0
+                        ? Math.max(1, Math.min(now - last, 2000))
+                        : this.REFRESH_INTERVAL;
+                    this.lastChartSampleTime = now;
+                    const cutoff = now - this.CHART_WINDOW;
+
+                    const present = new Set(entries.map(entry => entry.name));
+                    for (const name of Array.from(this.chartHistory.keys())) {
+                        if (!present.has(name)) this.chartHistory.delete(name);
+                    }
+
+                    for (const entry of entries) {
+                        let list = this.chartHistory.get(entry.name);
+                        if (!list) {
+                            list = [];
+                            this.chartHistory.set(entry.name, list);
+                        }
+                        list.push({
+                            time: now,
+                            dt: dt,
+                            frameMs: this.frameMs > 0 ? this.frameMs : this.FRAME_BUDGET,
+                            cpuMs: entry.cpuMs,
+                            cpuCount: entry.cpuCount || 0,
+                            bones: entry.bones,
+                            slots: entry.slots,
+                            points: entry.points,
+                            drawCalls: entry.drawCalls,
+                            triangles: entry.triangles,
+                            meshes: entry.meshes,
+                            textures: entry.textures
+                        });
+                        while (list.length > 0 && list[0].time < cutoff) {
+                            list.shift();
+                        }
+                    }
+                },
+
+                computeChartEntries() {
+                    const result = [];
+                    const totalKeys = ['bones', 'slots', 'points', 'drawCalls', 'triangles', 'meshes', 'textures'];
+
+                    for (const [name, list] of this.chartHistory) {
+                        if (list.length === 0) continue;
+
+                        let timeWeight = 0;
+                        let cpuWeight = 0;
+                        let cpuSum = 0;
+                        let frameSum = 0;
+                        const totals = {};
+                        for (const key of totalKeys) totals[key] = 0;
+
+                        for (const sample of list) {
+                            const weight = sample.dt > 0 ? sample.dt : 1;
+                            timeWeight += weight;
+                            frameSum += sample.frameMs * weight;
+
+                            const sampleCpuWeight = sample.cpuCount > 0 ? sample.cpuCount : 0;
+                            cpuWeight += sampleCpuWeight;
+                            cpuSum += sample.cpuMs * sampleCpuWeight;
+
+                            for (const key of totalKeys) {
+                                totals[key] += sample[key] * weight;
+                            }
+                        }
+
+                        if (timeWeight <= 0) continue;
+                        const avgFrameMs = frameSum / timeWeight;
+                        const avgCpuMs = cpuWeight > 0 ? cpuSum / cpuWeight : 0;
+
+                        result.push({
+                            name: name,
+                            cpuMs: avgCpuMs,
+                            cpuPct: avgFrameMs > 0 ? (avgCpuMs / avgFrameMs) * 100 : 0,
+                            bones: totals.bones / timeWeight,
+                            slots: totals.slots / timeWeight,
+                            points: totals.points / timeWeight,
+                            drawCalls: totals.drawCalls / timeWeight,
+                            triangles: totals.triangles / timeWeight,
+                            meshes: totals.meshes / timeWeight,
+                            textures: totals.textures / timeWeight
+                        });
+                    }
+
+                    return result;
+                },
+
+                formatChartValue(metric, value) {
+                    const number = Number(value) || 0;
+                    if (metric === 'cpuMs') return number.toFixed(2) + ' ms';
+                    if (metric === 'cpuPct') return number.toFixed(1) + '%';
+                    return this.formatInt(number);
+                },
+
+                updateChartIfDue(force) {
+                    if (state.performance.view !== 'chart') return;
+                    const now = performance.now();
+                    if (!force && this.lastChartRenderTime > 0
+                        && now - this.lastChartRenderTime < this.CHART_REFRESH_INTERVAL) {
+                        return;
+                    }
+                    this.renderChart();
+                },
+
+                renderChart() {
+                    const container = document.getElementById('perfChartList');
+                    if (!container) return;
+                    this.lastChartRenderTime = performance.now();
+
+                    const metric = state.performance.chartMetric || 'cpuMs';
+                    const entries = this.computeChartEntries();
+                    entries.sort((a, b) => {
+                        const av = Number(a[metric]) || 0;
+                        const bv = Number(b[metric]) || 0;
+                        if (av !== bv) return bv - av;
+                        return a.name.localeCompare(b.name);
+                    });
+                    this.chartEntries = entries;
+
+                    const maxValue = entries.reduce((max, entry) => {
+                        return Math.max(max, Number(entry[metric]) || 0);
+                    }, 0);
+                    const signature = entries.map(entry => entry.name).join('\u0001');
+
+                    if (signature !== this.chartSignature) {
+                        const scrollTop = container.scrollTop;
+                        container.innerHTML = '';
+                        this.chartRowEls.clear();
+                        this.chartSignature = signature;
+
+                        if (entries.length === 0) {
+                            const empty = document.createElement('div');
+                            empty.className = 'perf-empty';
+                            empty.textContent = 'Collecting samples...';
+                            container.appendChild(empty);
+                            return;
+                        }
+
+                        for (const entry of entries) {
+                            const el = document.createElement('div');
+                            el.className = 'perf-chart-item';
+
+                            const row = document.createElement('div');
+                            row.className = 'perf-chart-row';
+
+                            const rank = document.createElement('span');
+                            rank.className = 'perf-chart-rank';
+
+                            const nameEl = document.createElement('span');
+                            nameEl.className = 'perf-chart-name';
+                            nameEl.textContent = entry.name;
+
+                            const valueEl = document.createElement('span');
+                            valueEl.className = 'perf-chart-value';
+
+                            row.appendChild(rank);
+                            row.appendChild(nameEl);
+                            row.appendChild(valueEl);
+
+                            const bar = document.createElement('div');
+                            bar.className = 'perf-chart-bar';
+                            const fill = document.createElement('div');
+                            fill.className = 'perf-chart-fill';
+                            bar.appendChild(fill);
+
+                            const stats = document.createElement('div');
+                            stats.className = 'perf-chart-stats';
+
+                            el.appendChild(row);
+                            el.appendChild(bar);
+                            el.appendChild(stats);
+                            el.addEventListener('click', () => this.select(entry.name));
+
+                            container.appendChild(el);
+                            this.chartRowEls.set(entry.name, {
+                                el: el,
+                                rank: rank,
+                                value: valueEl,
+                                fill: fill,
+                                stats: stats
+                            });
+                        }
+
+                        container.scrollTop = scrollTop;
+                    }
+
+                    if (entries.length === 0) return;
+
+                    const selectedSet = new Set(state.museum.selectedSkeletons || []);
+                    for (let i = 0; i < entries.length; i++) {
+                        const entry = entries[i];
+                        const row = this.chartRowEls.get(entry.name);
+                        if (!row) continue;
+
+                        const value = Number(entry[metric]) || 0;
+                        row.rank.textContent = String(i + 1);
+                        row.value.textContent = this.formatChartValue(metric, value);
+                        row.fill.style.width = maxValue > 0
+                            ? Math.max(0, Math.min(100, (value / maxValue) * 100)) + '%'
+                            : '0%';
+                        row.fill.className = 'perf-chart-fill'
+                            + (metric === 'cpuMs' && value >= 3 ? ' critical' : (metric === 'cpuMs' && value >= 1 ? ' hot' : ''));
+                        row.stats.textContent = 'B ' + this.formatInt(entry.bones)
+                            + ' \u00b7 S ' + this.formatInt(entry.slots)
+                            + ' \u00b7 P ' + this.formatInt(entry.points)
+                            + ' \u00b7 DC ' + this.formatInt(entry.drawCalls)
+                            + ' \u00b7 Tr ' + this.formatInt(entry.triangles)
+                            + ' \u00b7 M ' + this.formatInt(entry.meshes)
+                            + ' \u00b7 T ' + this.formatInt(entry.textures);
+                        row.el.classList.toggle('selected', selectedSet.size > 0
+                            ? selectedSet.has(entry.name)
+                            : entry.name === this.selectedName);
+                    }
+                },
+
+                collectRenderStats(sk) {
+                    const result = {
+                        points: 0,
+                        triangles: 0,
+                        drawCalls: 0,
+                        drawKeys: [],
+                        textures: 0,
+                        meshes: 0,
+                        regions: 0
+                    };
+                    if (typeof spine === 'undefined') return result;
+
+                    try {
+                        const skeleton = sk.skeleton;
+                        if (!skeleton) return result;
+                        const drawOrder = skeleton.drawOrder || [];
+                        const skeletonAlpha = skeleton.color ? skeleton.color.a : 1;
+                        const goAlpha = sk.alpha == null ? 1 : sk.alpha;
+                        const seenTextures = new Set();
+                        let lastKey = null;
+
+                        for (let i = 0; i < drawOrder.length; i++) {
+                            const slot = drawOrder[i];
+                            const attachment = slot.getAttachment
+                                ? slot.getAttachment()
+                                : slot.attachment;
+                            if (!attachment) continue;
+
+                            const isRegion = spine.RegionAttachment
+                                && attachment instanceof spine.RegionAttachment;
+                            const isMesh = spine.MeshAttachment
+                                && attachment instanceof spine.MeshAttachment;
+                            if (!isRegion && !isMesh) continue;
+
+                            const slotAlpha = slot.color ? slot.color.a : 1;
+                            const attachmentAlpha = attachment.color ? attachment.color.a : 1;
+                            if (goAlpha <= 0 || skeletonAlpha * slotAlpha * attachmentAlpha <= 0) continue;
+
+                            if (isRegion) {
+                                result.regions++;
+                                result.points += 4;
+                                result.triangles += 2;
+                            } else {
+                                result.meshes++;
+                                result.points += Math.floor((attachment.worldVerticesLength || 0) / 2);
+                                if (attachment.triangles) {
+                                    result.triangles += attachment.triangles.length / 3;
+                                }
+                            }
+
+                            let texture = null;
+                            try {
+                                texture = attachment.region && attachment.region.texture
+                                    ? attachment.region.texture.texture
+                                    : null;
+                            } catch (e) {}
+
+                            const texKey = texture && texture.uid != null ? texture.uid : 'none';
+                            const blend = slot.data && slot.data.blendMode != null
+                                ? slot.data.blendMode
+                                : 0;
+                            const key = texKey + ':' + blend;
+                            seenTextures.add(key);
+                            result.drawKeys.push(key);
+                            if (key !== lastKey) {
+                                result.drawCalls++;
+                                lastKey = key;
+                            }
+                        }
+
+                        result.textures = seenTextures.size;
+                    } catch (e) {}
+
+                    return result;
+                },
+
+                renderAll(renderMs) {
+                    const entries = this.entries;
+                    let totalBones = 0;
+                    let totalSlots = 0;
+                    let totalPoints = 0;
+                    let totalCpu = 0;
+                    let summedDrawCalls = 0;
+
+                    for (const entry of entries) {
+                        totalBones += entry.bones;
+                        totalSlots += entry.slots;
+                        totalPoints += entry.points;
+                        totalCpu += entry.cpuMs;
+                        summedDrawCalls += entry.drawCalls;
+                    }
+
+                    // Global draw-call estimate follows the actual stage order, so
+                    // skeletons that share a texture/blend mode are not double-counted.
+                    let totalDrawCalls = 0;
+                    let countedStageSkeletons = 0;
+                    let lastStageKey = null;
+                    const entriesByName = new Map(entries.map(entry => [entry.name, entry]));
+                    const stage = state.app ? state.app.stage : null;
+                    if (stage && stage.children && stage.children.length > 0) {
+                        for (const child of stage.children) {
+                            if (!child || !child.skeleton) continue;
+                            const name = this.resolveSkeletonName(child);
+                            const entry = name ? entriesByName.get(name) : null;
+                            if (!entry || !entry.drawKeys) continue;
+                            countedStageSkeletons++;
+                            for (const key of entry.drawKeys) {
+                                if (key !== lastStageKey) {
+                                    totalDrawCalls++;
+                                    lastStageKey = key;
+                                }
+                            }
+                        }
+                    }
+                    if (countedStageSkeletons === 0) {
+                        totalDrawCalls = summedDrawCalls;
+                    }
+
+                    const frameMs = this.frameMs > 0 ? this.frameMs : this.FRAME_BUDGET;
+                    const totalWithRender = totalCpu + (renderMs || 0);
+                    const cpuPct = (totalWithRender / frameMs) * 100;
+                    const fps = this.frameMs > 0 ? Math.round(1000 / this.frameMs) : null;
+
+                    this.setText('perfSkeletonCount', String(entries.length));
+                    this.setText('perfFps', fps == null ? '\u2014' : String(fps));
+                    this.setText('perfAllBones', this.formatInt(totalBones));
+                    this.setText('perfAllSlots', this.formatInt(totalSlots));
+                    this.setText('perfAllPoints', this.formatInt(totalPoints));
+                    this.setText('perfAllDrawCalls', this.formatInt(totalDrawCalls));
+                    this.setText('perfAllCpu', totalWithRender.toFixed(2) + ' ms');
+                    this.setText('perfAllCpuPct', cpuPct.toFixed(1) + '%');
+
+                    this.renderList(entries);
+                    this.renderDetail(entries.find(entry => entry.name === this.selectedName) || null);
+                    this.updateChartIfDue();
+                },
+
+                renderDetail(entry) {
+                    const container = document.getElementById('perfDetail');
+                    if (!container) return;
+
+                    if (!entry) {
+                        container.classList.remove('visible');
+                        this.updateSelectedProgress();
+                        return;
+                    }
+
+                    container.classList.add('visible');
+                    this.setText('perfDetailName', entry.name);
+                    this.setText('perfDetailAnim', entry.animation || '\u2014');
+                    this.setText('perfDetailBones', this.formatInt(entry.bones));
+                    this.setText('perfDetailSlots', this.formatInt(entry.slots));
+                    this.setText('perfDetailPoints', this.formatInt(entry.points));
+                    this.setText('perfDetailDrawCalls', this.formatInt(entry.drawCalls));
+                    this.setText('perfDetailTriangles', this.formatInt(entry.triangles));
+                    this.setText('perfDetailMeshes', this.formatInt(entry.meshes));
+                    this.setText('perfDetailTextures', this.formatInt(entry.textures));
+                    this.setText('perfDetailCpu', entry.cpuMs.toFixed(2) + ' ms');
+                    this.setText('perfDetailCpuPct', entry.cpuPct.toFixed(1) + '%');
+                    this.updateSelectedProgress();
+                },
+
+                renderList(entries) {
+                    const container = document.getElementById('perfSkeletonList');
+                    if (!container) return;
+
+                    const signature = entries.map(entry => entry.name).join('\u0001');
+                    if (signature !== this.listSignature) {
+                        container.innerHTML = '';
+                        this.rowEls.clear();
+                        this.listSignature = signature;
+
+                        if (entries.length === 0) {
+                            const empty = document.createElement('div');
+                            empty.className = 'perf-empty';
+                            empty.textContent = 'No skeletons loaded';
+                            container.appendChild(empty);
+                        } else {
+                            for (const entry of entries) {
+                                const item = document.createElement('div');
+                                item.className = 'perf-item';
+
+                                const top = document.createElement('div');
+                                top.className = 'perf-item-top';
+
+                                const nameEl = document.createElement('div');
+                                nameEl.className = 'perf-item-name';
+                                nameEl.textContent = entry.name;
+
+                                const cpuEl = document.createElement('div');
+                                cpuEl.className = 'perf-item-cpu';
+
+                                top.appendChild(nameEl);
+                                top.appendChild(cpuEl);
+
+                                const statsEl = document.createElement('div');
+                                statsEl.className = 'perf-item-stats';
+
+                                item.appendChild(top);
+                                item.appendChild(statsEl);
+                                item.addEventListener('click', () => this.select(entry.name));
+
+                                container.appendChild(item);
+                                this.rowEls.set(entry.name, {
+                                    el: item,
+                                    cpu: cpuEl,
+                                    stats: statsEl
+                                });
+                            }
+                        }
+                    }
+
+                    const selectedSet = new Set(state.museum.selectedSkeletons || []);
+                    for (const entry of entries) {
+                        const row = this.rowEls.get(entry.name);
+                        if (!row) continue;
+
+                        const isSelected = selectedSet.size > 0
+                            ? selectedSet.has(entry.name)
+                            : entry.name === this.selectedName;
+                        row.el.classList.toggle('selected', isSelected);
+                        row.cpu.textContent = entry.cpuMs.toFixed(2) + ' ms';
+                        row.cpu.className = 'perf-item-cpu'
+                            + (entry.cpuMs >= 3 ? ' critical' : (entry.cpuMs >= 1 ? ' hot' : ''));
+                        row.stats.textContent = 'B ' + this.formatInt(entry.bones)
+                            + ' \u00b7 S ' + this.formatInt(entry.slots)
+                            + ' \u00b7 P ' + this.formatInt(entry.points)
+                            + ' \u00b7 DC ' + this.formatInt(entry.drawCalls);
+                    }
+                },
+
+                select(name) {
+                    if (!name) return;
+                    this.selectedName = name;
+                    state.performance.selectedName = name;
+                    this.allowAutoSelect = true;
+                    this.selectionSignature = name;
+
+                    for (const [rowName, row] of this.rowEls) {
+                        row.el.classList.toggle('selected', rowName === name);
+                    }
+                    for (const [rowName, row] of this.chartRowEls) {
+                        row.el.classList.toggle('selected', rowName === name);
+                    }
+
+                    const entry = this.entries.find(item => item.name === name) || null;
+                    this.renderDetail(entry);
+
+                    if (state.skeletons[name]) {
+                        state.museum.selectedSkeletons = [name];
+                        state.museum.hoveredSkeleton = null;
+                        museumManager.updateDiamondPosition();
+                    }
+                },
+
+                formatInt(value) {
+                    const number = Math.round(Number(value) || 0);
+                    return number.toLocaleString('en-US');
+                },
+
+                setText(id, text) {
+                    const el = document.getElementById(id);
+                    if (el) el.textContent = text;
                 }
             };
 
@@ -5499,6 +7421,7 @@
 
                 activateScenes() {
                     if (state.activeMode === 'scene') return;
+                    performanceManager.exitPerformance();
                     museumManager.exitMuseum();
                     state.scenarioGeneration++;
                     playerManager.resetPhase();
@@ -8642,7 +10565,7 @@
                 },
 
                 getTransform() {
-                    if (state.activeMode === 'museum') {
+                    if (state.activeMode === 'museum' || state.activeMode === 'performance') {
                         return {
                             scale: state.museum.cameraScale,
                             ox: state.museum.cameraOffsetX,
@@ -8717,7 +10640,7 @@
                         const hex = (L << 16) | (L << 8) | L;
                         try { state.app.renderer.background.color.setValue(hex); } catch (e) {}
                     }
-                    if (state.activeMode === 'museum') {
+                    if (state.activeMode === 'museum' || state.activeMode === 'performance') {
                         museumManager.drawWorkspace();
                     } else if (state.activeMode === 'scene') {
                         sceneManager.drawWorkspace();
@@ -9122,6 +11045,7 @@
                 },
 
                 activateScenario() {
+                    performanceManager.exitPerformance();
                     if (state.activeMode !== 'scenario') {
                         skeletonManager.resetInstances();
                     }
@@ -9316,7 +11240,7 @@
                         if (container && state.app.screen.width > 0 && state.app.screen.height > 0) {
                             state.app.renderer.resize(container.clientWidth, container.clientHeight);
                             
-                            if (state.activeMode === 'museum') {
+                            if (state.activeMode === 'museum' || state.activeMode === 'performance') {
                                 museumManager.drawWorkspace();
                                 museumManager.updateAllSkeletonPositions();
                             } else if (state.activeMode === 'scene') {
@@ -9642,7 +11566,7 @@
                     valueDisplay.textContent = state.currentScale.toFixed(2).replace(/\.00$/, '') + 'x';
                     slider.addEventListener('input', (e) => {
                         const newValue = parseFloat(e.target.value);
-                        if (state.activeMode === 'museum') {
+                        if (state.activeMode === 'museum' || state.activeMode === 'performance') {
                             museumManager.setCameraScale(newValue);
                         } else if (state.activeMode === 'scene') {
                             sceneManager.setCameraScale(newValue);
@@ -9815,7 +11739,7 @@
                 },
 
                 onResolutionChange() {
-                    if (state.activeMode === 'museum') {
+                    if (state.activeMode === 'museum' || state.activeMode === 'performance') {
                         museumManager.onResolutionChange();
                         return;
                     }
@@ -9846,7 +11770,7 @@
                     const button = document.getElementById('resetButton');
                     if (button) {
                         button.addEventListener('click', () => {
-                            if (state.activeMode === 'museum') {
+                            if (state.activeMode === 'museum' || state.activeMode === 'performance') {
                                 museumManager.resetCamera();
                             } else if (state.activeMode === 'scene') {
                                 sceneManager.resetCamera();
@@ -9889,12 +11813,14 @@
                     const museumContent = document.getElementById('museumContent');
 
                     scenarioHeader.addEventListener('click', () => {
+                        performanceManager.exitPerformance();
                         sceneManager.exitScene();
                         museumManager.exitMuseum();
                         playlistManager.activateScenario();
                     });
 
                     animationsHeader.addEventListener('click', () => {
+                        performanceManager.exitPerformance();
                         let targetSkeleton = null;
                         let targetAnimation = null;
                         if (state.activeMode === 'museum' && state.museum.selectedSkeletons.length > 0) {
@@ -9970,6 +11896,8 @@
                     const animationsContent = document.getElementById('animationsContent');
                     const museumContent = document.getElementById('museumContent');
                     const scenesContent = document.getElementById('scenesContent');
+                    const performanceHeader = document.getElementById('performanceHeader');
+                    const performanceContent = document.getElementById('performanceContent');
                     const scaleSlider = document.getElementById('scaleSlider');
                     const scaleValue = document.getElementById('scaleValue');
                     const infoOverlay = document.getElementById('infoOverlay');
@@ -9977,17 +11905,28 @@
                     const scenarioTimeline = document.getElementById('scenarioTimeline');
                     const sceneTimeline = document.getElementById('sceneTimeline');
                     const rightArea = document.querySelector('.right-area');
+                    const leftPanel = document.querySelector('.left-panel');
                     const museumSections = document.querySelectorAll('.museum-section');
+
+                    if (leftPanel) {
+                        const performanceMode = state.activeMode === 'performance';
+                        if (!performanceMode && leftPanel.classList.contains('performance-mode')) {
+                            leftPanel.scrollTop = 0;
+                        }
+                        leftPanel.classList.toggle('performance-mode', performanceMode);
+                    }
 
                     if (state.activeMode === 'scenario') {
                         scenarioHeader.className = 'tab active';
                         animationsHeader.className = 'tab inactive';
                         museumHeader.className = 'tab inactive';
                         if (scenesHeader) scenesHeader.className = 'tab inactive';
+                        if (performanceHeader) performanceHeader.className = 'tab inactive';
                         scenarioContent.classList.add('active');
                         animationsContent.classList.remove('active');
                         museumContent.classList.remove('active');
                         if (scenesContent) scenesContent.classList.remove('active');
+                        if (performanceContent) performanceContent.classList.remove('active');
                         scaleSlider.disabled = false;
                         infoOverlay.classList.add('visible');
                         playerBar.style.display = 'flex';
@@ -10001,10 +11940,12 @@
                         animationsHeader.className = 'tab active';
                         museumHeader.className = 'tab inactive';
                         if (scenesHeader) scenesHeader.className = 'tab inactive';
+                        if (performanceHeader) performanceHeader.className = 'tab inactive';
                         scenarioContent.classList.remove('active');
                         animationsContent.classList.add('active');
                         museumContent.classList.remove('active');
                         if (scenesContent) scenesContent.classList.remove('active');
+                        if (performanceContent) performanceContent.classList.remove('active');
                         scaleSlider.disabled = false;
                         const idleAnimation = !state.activeAnimation;
                         if (idleAnimation) {
@@ -10024,10 +11965,12 @@
                         animationsHeader.className = 'tab inactive';
                         museumHeader.className = 'tab active';
                         if (scenesHeader) scenesHeader.className = 'tab inactive';
+                        if (performanceHeader) performanceHeader.className = 'tab inactive';
                         scenarioContent.classList.remove('active');
                         animationsContent.classList.remove('active');
                         museumContent.classList.add('active');
                         if (scenesContent) scenesContent.classList.remove('active');
+                        if (performanceContent) performanceContent.classList.remove('active');
                         scaleSlider.disabled = false;
                         infoOverlay.classList.remove('visible');
                         playerBar.style.display = 'none';
@@ -10041,10 +11984,12 @@
                         animationsHeader.className = 'tab inactive';
                         museumHeader.className = 'tab inactive';
                         if (scenesHeader) scenesHeader.className = 'tab active';
+                        if (performanceHeader) performanceHeader.className = 'tab inactive';
                         scenarioContent.classList.remove('active');
                         animationsContent.classList.remove('active');
                         museumContent.classList.remove('active');
                         if (scenesContent) scenesContent.classList.add('active');
+                        if (performanceContent) performanceContent.classList.remove('active');
                         scaleSlider.disabled = false;
                         infoOverlay.classList.remove('visible');
                         playerBar.style.display = 'none';
@@ -10055,6 +12000,25 @@
                         if (sceneTimeline) {
                             sceneTimeline.classList.toggle('visible', !!state.scenes.currentId);
                         }
+                    } else if (state.activeMode === 'performance') {
+                        scenarioHeader.className = 'tab inactive';
+                        animationsHeader.className = 'tab inactive';
+                        museumHeader.className = 'tab inactive';
+                        if (scenesHeader) scenesHeader.className = 'tab inactive';
+                        if (performanceHeader) performanceHeader.className = 'tab active';
+                        scenarioContent.classList.remove('active');
+                        animationsContent.classList.remove('active');
+                        museumContent.classList.remove('active');
+                        if (scenesContent) scenesContent.classList.remove('active');
+                        if (performanceContent) performanceContent.classList.add('active');
+                        scaleSlider.disabled = false;
+                        infoOverlay.classList.remove('visible');
+                        playerBar.style.display = 'none';
+                        scenarioTimeline.classList.remove('visible');
+                        rightArea.classList.add('museum-mode');
+                        rightArea.classList.remove('scene-mode');
+                        museumSections.forEach(el => el.classList.remove('visible'));
+                        if (sceneTimeline) sceneTimeline.classList.remove('visible');
                     }
 
                     playerManager.updateScenarioTimelineVisibility();
@@ -10443,6 +12407,7 @@
                     this.showLoading();
 
                     try {
+                        performanceManager.prepareForReload();
                         this.cleanupPrevious();
                         state.scenarioGeneration++;
 
@@ -10746,6 +12711,8 @@
                             state.museum.skeletons = [];
                             state.museum.selectedSkeletons = [];
                             museumManager.setupMuseumView();
+                        } else if (state.activeMode === 'performance') {
+                            performanceManager.rebuildAfterLoad();
                         }
                     } catch (error) {
                         console.error('Upload error:', error);
@@ -11057,7 +13024,7 @@
                         if (newWidth > 0) {
                             leftPanel.style.width = newWidth + 'px';
                             this.handlePanelResize(newWidth);
-                            if (state.activeMode !== 'museum') {
+                            if (state.activeMode !== 'museum' && state.activeMode !== 'performance') {
                                 graphicsManager.drawAxes();
                             }
                         }
@@ -11079,7 +13046,7 @@
                         if (!container) return;
                         state.app.renderer.resize(container.clientWidth, container.clientHeight);
                         
-                        if (state.activeMode === 'museum') {
+                        if (state.activeMode === 'museum' || state.activeMode === 'performance') {
                             museumManager.drawWorkspace();
                             museumManager.updateAllSkeletonPositions();
                         } else if (state.activeMode === 'scene') {
@@ -11108,7 +13075,7 @@
                         }
                     });
                     canvas.addEventListener('mousedown', (e) => {
-                        if (state.activeMode === 'museum' || state.activeMode === 'scene') return;
+                        if (state.activeMode === 'museum' || state.activeMode === 'scene' || state.activeMode === 'performance') return;
                         if (!state.currentSkeleton) return;
                         state.isDragging = true;
                         state.dragStartX = e.clientX;
@@ -11144,7 +13111,7 @@
                             return;
                         }
 
-                        if (state.activeMode === 'museum') {
+                        if (state.activeMode === 'museum' || state.activeMode === 'performance') {
                             const factor = e.deltaY > 0 ? 0.9 : 1.1;
                             const newScale = Math.max(0.05, Math.min(2.0, state.museum.cameraScale * factor));
                             
@@ -11182,7 +13149,7 @@
                             sceneTimeline.style.height = max + 'px';
                         }
                     }
-                    if (state.activeMode !== 'museum') {
+                    if (state.activeMode !== 'museum' && state.activeMode !== 'performance') {
                         graphicsManager.drawAxes();
                     }
                 }
@@ -11207,6 +13174,8 @@
                 const origRendererRender = renderer.render.bind(renderer);
                 let lastRenderErrorTime = 0;
                 renderer.render = function(options) {
+                    const measuring = performanceManager.measuring;
+                    const start = measuring ? performance.now() : 0;
                     try {
                         return origRendererRender(options);
                     } catch (e) {
@@ -11214,6 +13183,10 @@
                         if (now - lastRenderErrorTime > 3000) {
                             lastRenderErrorTime = now;
                             showError('Render error: ' + (e && e.message ? e.message : String(e)), true);
+                        }
+                    } finally {
+                        if (measuring) {
+                            performanceManager.sampleRender(performance.now() - start);
                         }
                     }
                 };
@@ -11273,6 +13246,7 @@
                 skinManager.init();
                 museumManager.init();
                 sceneManager.init();
+                performanceManager.init();
                 frameManager.init();
 
                 document.getElementById('errorBlockClose').addEventListener('click', hideError);
