@@ -1,0 +1,4242 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Dark Alpha Color — background optimizer</title>
+<meta name="description" content="Combines several color variants of a background into one shared brightness layer and compressed color layers. Standalone HTML, no dependencies.">
+<style>:root {
+  --bg: 51;
+  --fg-r: 255;
+  --fg-g: 255;
+  --fg-b: 255;
+  --font-size: 16;
+  --contrast: 1;
+  --fg: rgb(var(--fg-r) var(--fg-g) var(--fg-b));
+  --bgc: rgb(var(--bg) var(--bg) var(--bg));
+  --slider-width: 168px;
+  --menu-padding: calc(var(--font-size) * 0.75px);
+  --panel-line: color-mix(in srgb, var(--fg) calc(var(--contrast) * 16%), var(--bgc));
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 14%), var(--bgc)) transparent;
+}
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 14%), var(--bgc)); }
+::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 24%), var(--bgc)); }
+
+html, body { height: 100%; }
+
+body {
+  background-color: var(--bgc);
+  color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 100%), var(--bgc));
+  font-family: system-ui, sans-serif;
+  font-size: calc(var(--font-size) * 1px);
+  line-height: 1.5;
+  overflow: hidden;
+}
+
+button, input, select { font: inherit; color: inherit; }
+button { color: inherit; }
+
+/* ---------- layout ---------- */
+
+.layout { display: flex; height: 100vh; overflow: hidden; }
+
+.panel { min-width: 0; }
+
+.panel-left {
+  flex: 0 0 auto;
+  width: 32%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: var(--menu-padding);
+}
+
+.panel-right {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.resizer {
+  flex: 0 0 18px;
+  cursor: col-resize;
+  position: relative;
+  touch-action: none;
+  outline: none;
+}
+.resizer::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 2px;
+  background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 20%), var(--bgc));
+}
+.resizer:hover::before,
+.resizer:focus-visible::before { background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 45%), var(--bgc)); }
+
+.wrap { display: flex; flex-direction: column; gap: 0; }
+
+/* ---------- cells ---------- */
+
+.cells {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  align-content: flex-start;
+  font-size: 0;
+  line-height: 1.6;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.cells > * { flex: 0 0 auto; }
+
+.cells hr {
+  flex: 0 0 100%;
+  width: 100%;
+  border: none;
+  border-top: 1px solid var(--panel-line);
+  margin: 8px 0;
+  padding: 0;
+  clear: both;
+}
+.hide-dividers .cells hr { display: none; }
+
+.cell {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  width: var(--slider-width);
+  padding: 0 8px;
+  margin: 1px 3px 1px 0;
+  vertical-align: bottom;
+  background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 6%), var(--bgc));
+  color: inherit;
+  font-size: calc(var(--font-size) * 1px);
+  line-height: 1.5;
+  min-height: calc(var(--font-size) * 1.5 * 1px);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.cell > .label {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cell > .value {
+  position: relative;
+  z-index: 1;
+  flex: 0 0 auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.cell-head { cursor: default; font-weight: 600; background: none; width: 100%; flex-basis: 100%; margin-right: 0; }
+.cell-head > .label {
+  color: color-mix(in srgb, color-mix(in srgb, #e6c35c 35%, var(--fg)) calc(var(--contrast) * 100%), var(--bgc));
+  text-transform: uppercase;
+  font-size: calc(0.8 * var(--font-size) * 1px);
+  letter-spacing: 0.08em;
+}
+.cell-head > .value {
+  color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 45%), var(--bgc));
+  font-size: calc(0.75 * var(--font-size) * 1px);
+}
+
+.cell-note {
+  position: relative;
+  display: inline-block;
+  width: var(--slider-width);
+  max-width: 100%;
+  padding: 0 8px;
+  margin: 1px 3px 1px 0;
+  vertical-align: bottom;
+  background: none;
+  font-size: calc(0.78 * var(--font-size) * 1px);
+  color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 50%), var(--bgc));
+  line-height: calc(var(--font-size) * 1.5 * 1px);
+  min-height: calc(var(--font-size) * 1.5 * 1px);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.note-wrap {
+  width: calc(var(--slider-width) * 2 + 3px);
+  max-width: 100%;
+  margin: 1px 0 8px;
+  padding: 0 8px;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  font-size: calc(0.76 * var(--font-size) * 1px);
+  line-height: 1.45;
+  color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 46%), var(--bgc));
+}
+
+.cell-btn {
+  cursor: pointer;
+  background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 14%), var(--bgc));
+  border: none;
+  outline: none;
+  text-align: left;
+}
+.cell-btn:hover { background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 20%), var(--bgc)); }
+.cell-btn:active { color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 50%), var(--bgc)); }
+.cell-btn:disabled { opacity: 0.4; cursor: default; }
+.cell-btn:disabled:hover { background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 14%), var(--bgc)); }
+
+.cell-primary {
+  background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 88%), var(--bgc));
+  color: var(--bgc);
+  font-weight: 600;
+}
+.cell-primary:hover { background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 100%), var(--bgc)); }
+.cell-primary:active { color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 30%), var(--bgc)); }
+.cell-primary:disabled:hover { background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 88%), var(--bgc)); }
+
+.cell-wide {
+  width: calc(var(--slider-width) * 2 + 3px);
+  max-width: 100%;
+  justify-content: center;
+  margin: 6px 0 0;
+}
+
+.cell-select,
+.cell-input { width: calc(var(--slider-width) * 2 + 3px); max-width: 100%; margin-right: 0; }
+
+.cell-select > .label,
+.cell-input > .label {
+  flex: 0 0 auto;
+  width: var(--slider-width);
+  color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 78%), var(--bgc));
+}
+
+.cell-select > .label { width: min(calc(var(--slider-width) * 0.75), 168px); }
+.cell-input > .label { width: min(calc(var(--slider-width) * 0.58), 120px); }
+
+.cell-select select,
+.cell-input input {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  background: transparent;
+  color: inherit;
+  border: none;
+  padding: 0;
+  font: inherit;
+  line-height: inherit;
+  outline: none;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.cell-select select { cursor: pointer; }
+.cell-select select option { background: var(--bgc); color: var(--fg); }
+.cell-input input[type="text"] {
+  padding: 0 4px;
+  background: color-mix(in srgb, #63d471 7%, transparent);
+}
+
+.cell-mini {
+  flex: 0 0 auto;
+  border: none;
+  padding: 1px 6px;
+  background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 12%), var(--bgc));
+  color: inherit;
+  font-size: calc(0.75 * var(--font-size) * 1px);
+  cursor: pointer;
+}
+.cell-mini:hover { background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 20%), var(--bgc)); }
+.cell-mini:disabled { opacity: 0.35; cursor: default; }
+.cell-mini:disabled:hover { background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 12%), var(--bgc)); }
+
+.code-note {
+  width: calc(var(--slider-width) * 2 + 3px);
+  margin: 2px 0 6px;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: calc(0.74 * var(--font-size) * 1px);
+  color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 42%), var(--bgc));
+}
+
+/* ---------- brand ---------- */
+
+.brand { width: 100%; flex-basis: 100%; padding: 2px 8px 12px 0; }
+.brand h1 {
+  font-size: calc(1.3 * var(--font-size) * 1px);
+  font-weight: 750;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+}
+.brand p {
+  margin-top: 3px;
+  font-size: calc(0.78 * var(--font-size) * 1px);
+  color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 48%), var(--bgc));
+}
+
+/* ---------- dropzone / files ---------- */
+
+.dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 100%;
+  max-width: calc(var(--slider-width) * 2 + 3px);
+  padding: 16px 12px;
+  border: 1px dashed color-mix(in srgb, var(--fg) calc(var(--contrast) * 28%), var(--bgc));
+  background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 4%), var(--bgc));
+  text-align: center;
+  cursor: pointer;
+  outline: none;
+  transition: background 120ms, border-color 120ms;
+}
+.dropzone:hover,
+.dropzone:focus-visible,
+.dropzone.is-drag {
+  border-color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 60%), var(--bgc));
+  background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 8%), var(--bgc));
+}
+.dropzone-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  margin-bottom: 3px;
+  border: 1px solid color-mix(in srgb, var(--fg) calc(var(--contrast) * 25%), var(--bgc));
+  color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 78%), var(--bgc));
+}
+.dropzone strong { font-size: calc(0.85 * var(--font-size) * 1px); font-weight: 600; }
+.dropzone .hint {
+  font-size: calc(0.75 * var(--font-size) * 1px);
+  color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 45%), var(--bgc));
+}
+.link-btn {
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: calc(0.8 * var(--font-size) * 1px);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+  padding: 1px 3px;
+}
+.link-btn:hover { color: var(--fg); }
+
+.file-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  max-width: calc(var(--slider-width) * 2 + 3px);
+  margin-top: 6px;
+  max-height: 230px;
+  overflow: auto;
+  padding-right: 2px;
+}
+.file-list:empty { display: none; }
+
+.file-row {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) 22px;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 3px 3px 3px;
+  background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 4%), var(--bgc));
+}
+.file-row:hover { background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 8%), var(--bgc)); }
+
+.file-thumb {
+  width: 30px;
+  height: 30px;
+  display: block;
+  object-fit: cover;
+  background: #000;
+}
+
+.file-meta { min-width: 0; }
+.file-name {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: calc(0.8 * var(--font-size) * 1px);
+  color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 82%), var(--bgc));
+}
+.file-sub {
+  display: block;
+  margin-top: 1px;
+  font-size: calc(0.7 * var(--font-size) * 1px);
+  color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 42%), var(--bgc));
+  font-variant-numeric: tabular-nums;
+}
+
+.icon-btn {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 0;
+  background: transparent;
+  color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 40%), var(--bgc));
+  cursor: pointer;
+  font-size: 15px;
+  line-height: 1;
+}
+.icon-btn:hover { background: color-mix(in srgb, #e05555 22%, var(--bgc)); color: var(--fg); }
+
+.list-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  max-width: calc(var(--slider-width) * 2 + 3px);
+  margin: 4px 0 6px;
+  min-height: 20px;
+}
+.source-status {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  min-height: 0;
+  line-height: 1.3;
+  font-size: calc(0.72 * var(--font-size) * 1px);
+  text-align: left;
+}
+.source-status.is-error { color: #e05555; }
+.source-status.is-warn { color: #c9a63d; }
+
+.mini-link {
+  flex: 0 0 auto;
+  border: 0;
+  padding: 1px 7px;
+  background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 8%), var(--bgc));
+  color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 65%), var(--bgc));
+  font-size: calc(0.74 * var(--font-size) * 1px);
+  cursor: pointer;
+}
+.mini-link:hover { background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 14%), var(--bgc)); color: var(--fg); }
+.mini-link:disabled { opacity: 0.35; cursor: default; }
+.mini-link:disabled:hover { background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 8%), var(--bgc)); }
+
+/* ---------- stats / status ---------- */
+
+.stat-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  width: calc(var(--slider-width) * 2 + 3px);
+  max-width: 100%;
+}
+.stat {
+  min-width: 0;
+  padding: 5px 8px;
+  background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 6%), var(--bgc));
+}
+.stat-label {
+  display: block;
+  color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 44%), var(--bgc));
+  font-size: calc(0.68 * var(--font-size) * 1px);
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+.stat-value {
+  display: block;
+  margin-top: 1px;
+  font-size: calc(1.02 * var(--font-size) * 1px);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.stat-note {
+  display: block;
+  margin-top: 1px;
+  color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 42%), var(--bgc));
+  font-size: calc(0.7 * var(--font-size) * 1px);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.stat-note.good { color: #7fb85a; }
+
+.status {
+  width: calc(var(--slider-width) * 2 + 3px);
+  max-width: 100%;
+  min-height: calc(var(--font-size) * 1.3px);
+  margin: 6px 0 4px;
+  padding: 0 8px;
+  color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 46%), var(--bgc));
+  font-size: calc(0.76 * var(--font-size) * 1px);
+  line-height: 1.4;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.status.is-error { color: #e05555; }
+.status.is-ok { color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 62%), var(--bgc)); }
+
+/* ---------- expandable blocks ---------- */
+
+.info-block {
+  width: calc(var(--slider-width) * 2 + 3px);
+  max-width: 100%;
+  margin: 4px 0 6px;
+  font-size: calc(var(--font-size) * 1px);
+  line-height: 1.5;
+}
+.info-block > summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: calc(var(--font-size) * 1.5 * 1px);
+  padding: 0 8px;
+  background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 6%), var(--bgc));
+  color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 70%), var(--bgc));
+  font-size: calc(0.8 * var(--font-size) * 1px);
+  cursor: pointer;
+  list-style: none;
+}
+.info-block > summary::-webkit-details-marker { display: none; }
+.info-block > summary::before { content: ">"; font-family: ui-monospace, Consolas, monospace; }
+.info-block[open] > summary::before { content: "v"; }
+.info-block > summary:hover { background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 11%), var(--bgc)); }
+
+.expand-panel {
+  margin: 4px 0 8px;
+  padding: 8px 10px;
+  background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 4%), var(--bgc));
+  color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 64%), var(--bgc));
+  font-size: calc(0.78 * var(--font-size) * 1px);
+  line-height: 1.55;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.expand-panel[hidden] { display: none; }
+.expand-panel code {
+  padding: 0 3px;
+  background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 10%), var(--bgc));
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 0.92em;
+}
+.expand-panel ol { padding-left: 16px; }
+.expand-panel li { margin-bottom: 3px; }
+
+.output-details > summary { gap: 6px; }
+.output-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 4px;
+  max-height: 190px;
+  overflow: auto;
+  padding-right: 2px;
+}
+.output-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 2px 6px;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: calc(0.72 * var(--font-size) * 1px);
+  color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 55%), var(--bgc));
+}
+.output-row:hover { background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 6%), var(--bgc)); }
+.output-row .out-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.output-row .out-size { margin-left: auto; flex: 0 0 auto; color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 40%), var(--bgc)); }
+.output-row a {
+  flex: 0 0 auto;
+  color: inherit;
+  text-decoration: none;
+  padding: 0 3px;
+  border: 1px solid transparent;
+}
+.output-row a:hover { border-color: var(--panel-line); }
+
+/* ---------- interface theme controls ---------- */
+
+.theme-block { margin-top: 2px; }
+.theme-rows { display: flex; flex-direction: column; gap: 6px; padding: 8px 8px 4px; }
+.theme-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: calc(0.78 * var(--font-size) * 1px);
+  color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 62%), var(--bgc));
+  cursor: pointer;
+}
+.theme-row input[type="range"] { width: 110px; flex: 0 0 auto; }
+.theme-row.theme-check { justify-content: flex-start; gap: 5px; }
+.theme-row > span { min-width: 0; }
+
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 16px;
+  background: transparent;
+  outline: none;
+  cursor: pointer;
+  color: inherit;
+}
+input[type="range"]::-webkit-slider-runnable-track { height: 2px; background: currentColor; opacity: 0.65; }
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  margin-top: -7px;
+  width: 16px;
+  height: 16px;
+  background: currentColor;
+  border: none;
+  cursor: pointer;
+}
+input[type="range"]::-moz-range-track { height: 2px; background: currentColor; }
+input[type="range"]::-moz-range-thumb { width: 16px; height: 16px; background: currentColor; border: none; cursor: pointer; }
+
+input[type="checkbox"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 15px;
+  height: 15px;
+  color: inherit;
+  border: 1px solid currentColor;
+  background: transparent;
+  cursor: pointer;
+  position: relative;
+  flex-shrink: 0;
+}
+input[type="checkbox"]:checked::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 3px;
+  width: 4px;
+  height: 8px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+/* ---------- preview ---------- */
+
+.preview-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--panel-line);
+  background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 2%), var(--bgc));
+}
+
+.preview-head h2 {
+  font-size: calc(0.8 * var(--font-size) * 1px);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 50%), var(--bgc));
+  white-space: nowrap;
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border: 1px solid color-mix(in srgb, var(--fg) calc(var(--contrast) * 18%), var(--bgc));
+  color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 55%), var(--bgc));
+  font-size: calc(0.7 * var(--font-size) * 1px);
+  white-space: nowrap;
+}
+
+.segmented {
+  display: flex;
+  gap: 1px;
+  padding: 1px;
+  background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 6%), var(--bgc));
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.segmented::-webkit-scrollbar { display: none; }
+.segmented button {
+  padding: 2px 8px;
+  border: 0;
+  background: transparent;
+  color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 52%), var(--bgc));
+  font-size: calc(0.78 * var(--font-size) * 1px);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.segmented button:hover { color: var(--fg); background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 6%), var(--bgc)); }
+.segmented button.is-active {
+  background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 16%), var(--bgc));
+  color: var(--fg);
+}
+
+.zoom { display: flex; align-items: center; gap: 1px; margin-left: auto; }
+.zoom-btn {
+  min-width: 25px;
+  height: 24px;
+  padding: 0 6px;
+  border: 0;
+  background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 8%), var(--bgc));
+  color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 72%), var(--bgc));
+  font-size: calc(0.8 * var(--font-size) * 1px);
+  line-height: 1;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+.zoom-btn:hover { background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 15%), var(--bgc)); color: var(--fg); }
+.zoom-btn:disabled { opacity: 0.35; cursor: default; }
+.zoom-btn:disabled:hover { background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 8%), var(--bgc)); color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 72%), var(--bgc)); }
+.zoom-value { min-width: 48px; text-align: center; }
+.zoom-fit { min-width: 36px; }
+
+.chips {
+  display: flex;
+  gap: 2px;
+  padding: 5px 12px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--panel-line);
+  scrollbar-width: thin;
+}
+.chips:empty { display: none; }
+
+.chip {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex: 0 0 auto;
+  padding: 2px 7px 2px 2px;
+  border: none;
+  background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 5%), var(--bgc));
+  color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 55%), var(--bgc));
+  font-size: calc(0.75 * var(--font-size) * 1px);
+  font-weight: 600;
+  cursor: pointer;
+}
+.chip canvas { width: 22px; height: 22px; display: block; background: #000; }
+.chip:hover { color: var(--fg); background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 10%), var(--bgc)); }
+.chip.is-active {
+  color: var(--fg);
+  background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 17%), var(--bgc));
+}
+
+.preview-frame {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 3%), var(--bgc));
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.preview-frame.is-panning,
+.preview-frame.is-panning .preview-stage { cursor: grabbing; }
+
+.preview-stage {
+  position: absolute;
+  left: 0;
+  top: 0;
+  background: #000;
+  overflow: hidden;
+  outline: 1px solid color-mix(in srgb, var(--fg) calc(var(--contrast) * 12%), var(--bgc));
+}
+
+.preview-stage.is-split { cursor: ew-resize; }
+
+.preview-layer {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
+}
+
+#originalLayer { z-index: 1; }
+#resultLayer { z-index: 2; clip-path: inset(0 0 0 50%); }
+#maskLayer, #colorLayer { z-index: 3; display: none; }
+
+.preview-stage.view-mask {
+  background-color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 28%), var(--bgc));
+  background-image:
+    linear-gradient(45deg, color-mix(in srgb, var(--fg) calc(var(--contrast) * 38%), var(--bgc)) 25%, transparent 25%),
+    linear-gradient(-45deg, color-mix(in srgb, var(--fg) calc(var(--contrast) * 38%), var(--bgc)) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, color-mix(in srgb, var(--fg) calc(var(--contrast) * 38%), var(--bgc)) 75%),
+    linear-gradient(-45deg, transparent 75%, color-mix(in srgb, var(--fg) calc(var(--contrast) * 38%), var(--bgc)) 75%);
+  background-size: 20px 20px;
+  background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+}
+.preview-stage.view-mask #maskLayer { display: block; }
+.preview-stage.view-color #colorLayer { display: block; background: #05080d; }
+.preview-stage.view-mask #originalLayer,
+.preview-stage.view-mask #resultLayer,
+.preview-stage.view-color #originalLayer,
+.preview-stage.view-color #resultLayer { display: none; }
+
+.split-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  z-index: 5;
+  width: 2px;
+  margin-left: -1px;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.35);
+  pointer-events: auto;
+  cursor: ew-resize;
+  touch-action: none;
+}
+.split-line::before { content: ""; position: absolute; inset: 0 -8px; }
+
+.split-handle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  transform: translate(-50%, -50%);
+  border: none;
+  background: #fff;
+  color: #10151e;
+  cursor: ew-resize;
+  pointer-events: auto;
+  outline: none;
+  font-size: 0;
+}
+.split-handle:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+.preview-stage:not(.is-split) .split-line { display: none; }
+
+.badge {
+  position: absolute;
+  top: 8px;
+  z-index: 4;
+  padding: 2px 6px;
+  background: rgb(0 0 0 / 0.62);
+  color: #e9eef7;
+  font-size: calc(0.64 * var(--font-size) * 1px);
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+.badge-left { left: 8px; }
+.badge-right { right: 8px; }
+
+.preview-stage.view-result .badge-left,
+.preview-stage.view-original .badge-left,
+.preview-stage.view-mask .badge-left,
+.preview-stage.view-color .badge-left { display: none; }
+.preview-stage.view-original .badge-right { display: none; }
+.preview-stage.view-mask .badge-right,
+.preview-stage.view-color .badge-right { left: 8px; right: auto; }
+
+.empty-preview {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 24px;
+  text-align: center;
+  color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 42%), var(--bgc));
+}
+.empty-preview .empty-icon {
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  margin-bottom: 3px;
+  border: 1px solid color-mix(in srgb, var(--fg) calc(var(--contrast) * 18%), var(--bgc));
+  color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 55%), var(--bgc));
+}
+.empty-preview strong { color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 70%), var(--bgc)); font-size: calc(0.9 * var(--font-size) * 1px); font-weight: 600; }
+.empty-preview span { max-width: 340px; font-size: calc(0.78 * var(--font-size) * 1px); line-height: 1.55; }
+
+.processing {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: color-mix(in srgb, var(--bgc) 82%, transparent);
+}
+.processing[hidden] { display: none; }
+.spinner {
+  width: 28px;
+  height: 28px;
+  border: 2px solid color-mix(in srgb, var(--fg) calc(var(--contrast) * 12%), var(--bgc));
+  border-top-color: var(--fg);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.processing-text { color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 80%), var(--bgc)); font-size: calc(0.85 * var(--font-size) * 1px); font-weight: 600; }
+.processing-sub { color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 45%), var(--bgc)); font-size: calc(0.75 * var(--font-size) * 1px); }
+
+.preview-foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 26px;
+  padding: 4px 12px;
+  border-top: 1px solid var(--panel-line);
+}
+.legend {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 48%), var(--bgc));
+  font-size: calc(0.72 * var(--font-size) * 1px);
+  white-space: nowrap;
+  min-width: 0;
+  overflow: hidden;
+}
+.legend .swatch { flex: 0 0 auto; width: 8px; height: 8px; background: var(--fg); opacity: 0.5; }
+.legend #previewLegendText { overflow: hidden; text-overflow: ellipsis; }
+.zoom-hint {
+  margin-left: auto;
+  color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 36%), var(--bgc));
+  font-size: calc(0.7 * var(--font-size) * 1px);
+  white-space: nowrap;
+}
+.preview-spec {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 42%), var(--bgc));
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: calc(0.7 * var(--font-size) * 1px);
+  white-space: nowrap;
+  max-width: 45%;
+  margin-left: auto;
+}
+.zoom-hint + .preview-spec { margin-left: auto; }
+
+/* ---------- drag overlay ---------- */
+
+.drag-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: none;
+  place-items: center;
+  padding: 24px;
+  background: color-mix(in srgb, var(--bgc) 88%, transparent);
+}
+.drag-overlay.is-visible { display: grid; }
+.drag-overlay-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: min(620px, 100%);
+  padding: 50px 24px;
+  border: 2px dashed color-mix(in srgb, var(--fg) calc(var(--contrast) * 55%), var(--bgc));
+  background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 5%), var(--bgc));
+  text-align: center;
+}
+.drag-overlay-inner strong { font-size: calc(1.1 * var(--font-size) * 1px); font-weight: 650; }
+.drag-overlay-inner > span:last-child { color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 50%), var(--bgc)); font-size: calc(0.82 * var(--font-size) * 1px); }
+.drag-overlay-inner .dropzone-icon { width: 48px; height: 48px; margin-bottom: 4px; }
+
+/* ---------- misc ---------- */
+
+[hidden] { display: none !important; }
+
+::selection { background: color-mix(in srgb, var(--fg) 28%, var(--bgc)); color: var(--fg); }
+
+@media (max-width: 1280px) {
+  .preview-head .tag { display: none; }
+  .preview-spec { max-width: 50%; }
+}
+
+@media (max-width: 900px) {
+  .layout { flex-direction: column; }
+  .panel-left {
+    width: 100% !important;
+    height: 48vh;
+    padding: var(--menu-padding);
+    border-bottom: 1px solid var(--panel-line);
+  }
+  .panel-right { border-left: 0; min-height: 0; }
+  .resizer { display: none; }
+  .preview-head { padding: 5px 8px; gap: 6px; }
+  .chips { padding: 4px 8px; }
+  .preview-foot { padding: 3px 8px; }
+  .preview-foot .zoom-hint { display: none; }
+  .preview-spec { display: none; }
+}
+
+@media (max-width: 640px) {
+  .preview-head h2 { display: none; }
+  .preview-head .segmented { order: 2; }
+  .zoom { order: 1; }
+  .empty-preview span { max-width: 280px; }
+  .file-list { max-height: 160px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+</style>
+<script>
+(function () {
+  try {
+    var root = document.documentElement;
+    var s = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
+    var th = s('dark-alpha-color:ui:theme');
+    var theme = th !== null ? parseInt(th, 10) : 20;
+    if (isFinite(theme)) {
+      var b = Math.round((theme / 100) * 255);
+      root.style.setProperty('--bg', b);
+      var d = b <= 127;
+      root.style.setProperty('--fg-r', d ? 255 : 0);
+      root.style.setProperty('--fg-g', d ? 255 : 0);
+      root.style.setProperty('--fg-b', d ? 255 : 0);
+    }
+    var c = s('dark-alpha-color:ui:contrast');
+    if (c !== null) root.style.setProperty('--contrast', parseInt(c, 10) / 100);
+    var f = s('dark-alpha-color:ui:font');
+    if (f !== null) root.style.setProperty('--font-size', f);
+    var w = s('dark-alpha-color:ui:cellwidth');
+    if (w !== null) root.style.setProperty('--slider-width', w + 'px');
+    var mp = s('dark-alpha-color:ui:padding');
+    if (mp !== null) root.style.setProperty('--menu-padding', mp + 'px');
+    if (s('dark-alpha-color:ui:dividers') === '0') root.classList.add('hide-dividers');
+    var sp = s('dark-alpha-color:panel');
+    var pct = sp !== null ? parseFloat(sp) : 32;
+    if (isFinite(pct)) {
+      var st = document.createElement('style');
+      st.textContent = '@media (min-width: 901px){.panel-left{width:calc((100vw - 18px) * ' + (pct / 100) + ')}}';
+      document.head.appendChild(st);
+    }
+  } catch (e) {}
+})();
+</script>
+</head>
+<body>
+<div class="layout" id="layout">
+  <aside class="panel panel-left" id="panelLeft">
+    <div class="wrap">
+      <div class="cells">
+
+        <header class="brand">
+          <h1>Dark Alpha Color</h1>
+          <p data-i18n="brand.tagline">Shared brightness layer + color layers at ¼ resolution</p>
+        </header>
+
+        <div class="cell cell-select">
+          <span class="label" data-i18n="lang.label">Language</span>
+          <select id="langSelect" data-i18n-aria-label="lang.aria" aria-label="Interface language">
+            <option value="en">English</option>
+            <option value="ru">Русский</option>
+          </select>
+        </div>
+
+        <hr>
+        <div class="cell cell-head">
+          <span class="label" data-i18n="sources.title">Sources</span>
+          <span class="value" id="fileCount">0</span>
+        </div>
+
+        <div id="dropzone" class="dropzone" role="button" tabindex="0" data-i18n-aria-label="sources.dropAria" aria-label="Add images">
+          <span class="dropzone-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 16V4m0 0-5 5m5-5 5 5"/><path d="M4 15v3.5A2.5 2.5 0 0 0 6.5 21h11a2.5 2.5 0 0 0 2.5-2.5V15"/>
+            </svg>
+          </span>
+          <strong data-i18n="sources.dropTitle">Drop background variants</strong>
+          <p class="hint" data-i18n="sources.dropHint">PNG, JPG or WebP · all the same size</p>
+          <span class="link-btn" data-i18n="sources.choose">or choose files</span>
+          <input id="fileInput" type="file" accept="image/png,image/jpeg,image/webp,image/*" multiple hidden>
+        </div>
+
+        <div id="fileList" class="file-list" aria-live="polite"></div>
+
+        <div class="list-actions">
+          <span class="cell-note source-status" id="sourceStatus" role="status"></span>
+          <button class="mini-link" id="addMoreBtn" type="button" data-i18n="sources.add" hidden>+ add</button>
+          <button class="mini-link" id="clearBtn" type="button" data-i18n="sources.clear" disabled>clear</button>
+        </div>
+
+        <div class="cell cell-input">
+          <span class="label" data-i18n="sources.name">Set name</span>
+          <input class="input" id="baseName" type="text" spellcheck="false" autocomplete="off" placeholder="background" data-i18n-placeholder="sources.namePlaceholder" data-i18n-aria-label="sources.name" aria-label="Set name">
+          <button class="cell-mini" id="baseAuto" type="button" data-i18n="sources.auto" disabled>auto</button>
+        </div>
+        <div class="cell-note code-note" id="namePreview">…__gray.png</div>
+
+        <hr>
+        <div class="cell cell-head">
+          <span class="label" data-i18n="settings.title">Settings</span>
+        </div>
+
+        <div class="cell cell-select">
+          <span class="label" data-i18n="settings.metric">Brightness</span>
+          <select class="select" id="metric" data-i18n-aria-label="settings.metric" aria-label="Brightness">
+            <option value="value" data-i18n="settings.metric.value">Max RGB</option>
+            <option value="luma" data-i18n="settings.metric.luma">Luma Rec.709</option>
+          </select>
+        </div>
+        <div class="cell-note note-wrap" id="metricHint" data-i18n="settings.metricHint.value">Best for colored backgrounds: saturated green is not treated as dark.</div>
+
+        <div class="cell cell-select">
+          <span class="label" data-i18n="settings.color">Color layer</span>
+          <select class="select" id="colorMode" data-i18n-aria-label="settings.color" aria-label="Color layer">
+            <option value="balanced" selected data-i18n="settings.color.balanced">Balanced</option>
+            <option value="vivid" data-i18n="settings.color.vivid">Vivid</option>
+          </select>
+        </div>
+        <div class="cell-note note-wrap" id="colorModeHint" data-i18n="settings.colorHint.balanced">Keeps the brightness difference between variants more faithfully; the brightest colors may clip slightly.</div>
+
+        <div class="cell cell-select">
+          <span class="label" data-i18n="settings.brightness">Brightness layer</span>
+          <select class="select" id="brightnessMode" data-i18n-aria-label="settings.brightness" aria-label="Brightness layer">
+            <option value="gray" selected data-i18n="settings.brightness.gray">Grayscale · multiply</option>
+            <option value="alpha" data-i18n="settings.brightness.alpha">Black + alpha · normal</option>
+          </select>
+        </div>
+        <div class="cell-note note-wrap" id="brightnessModeHint" data-i18n="settings.brightnessHint.gray">Opaque grayscale PNG. In game: draw the color layer, then this layer with multiply blending.</div>
+
+        <div class="cell cell-select">
+          <span class="label" data-i18n="settings.downscale">Compression</span>
+          <select class="select" id="downscale" data-i18n-aria-label="settings.downscale" aria-label="Compression">
+            <option value="2" data-i18n="settings.downscale.2">×2 — softer</option>
+            <option value="4" selected data-i18n="settings.downscale.4">×4 — balanced</option>
+            <option value="8" data-i18n="settings.downscale.8">×8 — stronger</option>
+          </select>
+        </div>
+        <div class="cell-note note-wrap" id="downscaleHint">Color is stored smaller on each axis; the brightness layer stays at full resolution.</div>
+
+        <details class="info-block">
+          <summary><span data-i18n="settings.how">How it works</span></summary>
+          <ol class="expand-panel">
+            <li data-i18n-html="settings.how.1">Each variant becomes a brightness map (<code>max(R,G,B)</code> by default).</li>
+            <li data-i18n-html="settings.how.2">The brightness maps are averaged across all variants.</li>
+            <li data-i18n-html="settings.how.3">The average is stored as a grayscale layer (multiply) or a black mask with alpha (normal).</li>
+            <li data-i18n-html="settings.how.4">Each variant's color is divided by the shared average brightness (Balanced) or by its own brightness (Max color brightness). White stays white.</li>
+            <li data-i18n-html="settings.how.5">Color layers are downscaled; the brightness layer stays at full resolution.</li>
+            <li data-i18n-html="settings.how.6">In game: color layer → brightness layer with <code>normal</code> or <code>multiply</code> blending.</li>
+            <li data-i18n-html="settings.how.7">The background is treated as opaque; source transparency is ignored.</li>
+          </ol>
+        </details>
+
+        <hr>
+        <div class="cell cell-head">
+          <span class="label" data-i18n="result.title">Result</span>
+        </div>
+
+        <div class="stat-grid">
+          <div class="stat"><span class="stat-label" data-i18n="result.stat.original">Sources</span><span class="stat-value" id="statOriginal">—</span><span class="stat-note" id="statOriginalNote">source weight</span></div>
+          <div class="stat"><span class="stat-label" data-i18n="result.stat.total">Total</span><span class="stat-value" id="statTotal">—</span><span class="stat-note" id="statTotalNote">layer + colors</span></div>
+          <div class="stat"><span class="stat-label" data-i18n="result.stat.brightness">Brightness</span><span class="stat-value" id="statMask">—</span><span class="stat-note" id="statMaskNote">full size</span></div>
+          <div class="stat"><span class="stat-label" data-i18n="result.stat.colors">Colors</span><span class="stat-value" id="statColors">—</span><span class="stat-note" id="statColorsNote">all variants</span></div>
+        </div>
+
+        <button class="cell cell-btn cell-primary cell-wide" id="zipBtn" type="button" disabled>
+          <span id="zipLabel" data-i18n="result.zip">Download ZIP</span>
+        </button>
+        <div class="status" id="status" role="status">Add several background variants to start.</div>
+
+        <details class="info-block output-details" id="outputDetails" hidden>
+          <summary><span data-i18n="result.files">Files in archive</span> <span id="outputCount"></span></summary>
+          <div class="output-list" id="outputList"></div>
+        </details>
+
+        <hr>
+        <details class="info-block theme-block">
+          <summary data-i18n="ui.title">Interface</summary>
+          <div class="theme-rows">
+            <label class="theme-row" for="uiTheme"><span data-i18n="ui.theme">Theme</span><input type="range" id="uiTheme" min="0" max="100" value="20"></label>
+            <label class="theme-row" for="uiContrast"><span data-i18n="ui.contrast">Contrast</span><input type="range" id="uiContrast" min="10" max="100" value="100"></label>
+            <label class="theme-row" for="uiFontSize"><span data-i18n="ui.fontSize">Text size</span><input type="range" id="uiFontSize" min="11" max="22" value="16"></label>
+            <label class="theme-row" for="uiCellWidth"><span data-i18n="ui.cellWidth">Cell width</span><input type="range" id="uiCellWidth" min="80" max="320" value="168"></label>
+            <label class="theme-row" for="uiPadding"><span data-i18n="ui.padding">Padding</span><input type="range" id="uiPadding" min="0" max="64" value="12"></label>
+            <label class="theme-row theme-check" for="uiDividers"><input type="checkbox" id="uiDividers" checked> <span data-i18n="ui.dividers">Dividers</span></label>
+          </div>
+        </details>
+
+      </div>
+    </div>
+  </aside>
+
+  <div class="resizer" id="resizer" role="separator" aria-orientation="vertical" aria-valuemin="10" aria-valuemax="60" aria-valuenow="32" tabindex="0" data-i18n-aria-label="ui.resizeAria" aria-label="Resize the menu"></div>
+
+  <section class="panel panel-right" aria-labelledby="previewTitle">
+    <div class="preview-head">
+      <h2 id="previewTitle" data-i18n="preview.title">Preview</h2>
+      <span class="tag" id="blendTag" data-i18n="tag.blend.multiply">multiply blending</span>
+      <div class="segmented" id="viewModes" role="group" data-i18n-aria-label="preview.groupAria" aria-label="Preview mode">
+        <button type="button" data-view="split" class="is-active" data-i18n="preview.mode.split">Compare</button>
+        <button type="button" data-view="result" data-i18n="preview.mode.result">Result</button>
+        <button type="button" data-view="original" data-i18n="preview.mode.original">Original</button>
+        <button type="button" data-view="mask" data-i18n="preview.mode.brightness">Brightness</button>
+        <button type="button" data-view="color" data-i18n="preview.mode.color">Color</button>
+      </div>
+      <div class="zoom" role="group" data-i18n-aria-label="preview.zoomGroupAria" aria-label="Preview zoom">
+        <button type="button" class="zoom-btn" id="zoomOut" data-i18n-aria-label="preview.zoomOut" data-i18n-title="preview.zoomOut" aria-label="Zoom out" title="Zoom out" disabled>−</button>
+        <button type="button" class="zoom-btn zoom-value" id="zoomReset" data-i18n-aria-label="preview.zoomValueAria" data-i18n-title="preview.zoomActual" aria-label="Current zoom" title="Actual size · 100%" disabled><span id="zoomValue">—</span></button>
+        <button type="button" class="zoom-btn" id="zoomIn" data-i18n-aria-label="preview.zoomIn" data-i18n-title="preview.zoomIn" aria-label="Zoom in" title="Zoom in" disabled>+</button>
+        <button type="button" class="zoom-btn zoom-fit" id="zoomFit" data-i18n="preview.zoomFit" disabled>Fit</button>
+      </div>
+    </div>
+
+    <div id="variantChips" class="chips" role="tablist" data-i18n-aria-label="preview.chipsAria" aria-label="Background variants"></div>
+
+    <div class="preview-frame" id="previewFrame">
+      <div class="empty-preview" id="emptyPreview">
+        <span class="empty-icon" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18"/><path d="M3 9h18M9 3v18" opacity=".45"/><circle cx="15.5" cy="15.5" r="3.2"/>
+          </svg>
+        </span>
+        <strong data-i18n="preview.emptyTitle">Your result will appear here</strong>
+        <span data-i18n="preview.emptySub">Load background variants — the tool will build a shared brightness layer and color layers, then show how they composite.</span>
+      </div>
+
+      <div class="preview-stage" id="previewStage" hidden>
+        <img class="preview-layer" id="originalLayer" alt="Original variant" data-i18n-alt="preview.alt.original">
+        <canvas class="preview-layer" id="resultLayer" width="1" height="1" data-i18n-aria-label="preview.alt.result" aria-label="Composed result"></canvas>
+        <img class="preview-layer" id="maskLayer" alt="Shared brightness layer" data-i18n-alt="preview.alt.brightnessGray">
+        <img class="preview-layer" id="colorLayer" alt="Color layer of the selected variant" data-i18n-alt="preview.alt.color">
+        <div class="badge badge-left" id="badgeLeft" data-i18n="preview.badge.original">Original</div>
+        <div class="badge badge-right" id="badgeRight" data-i18n="preview.badge.result">Result</div>
+        <div class="split-line" id="splitLine">
+          <button class="split-handle" id="splitHandle" type="button" role="slider" data-i18n-aria-label="preview.splitAria" aria-label="Comparison divider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 7-5 5 5 5M15 7l5 5-5 5"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="processing" id="processing" hidden>
+        <div class="spinner" aria-hidden="true"></div>
+        <div class="processing-text" id="processingText" data-i18n="processing.build">Building the brightness map…</div>
+        <div class="processing-sub" id="processingSub" data-i18n="processing.subDefault">This may take a couple of seconds</div>
+      </div>
+    </div>
+
+    <div class="preview-foot">
+      <div class="legend" id="previewLegend"><span class="swatch"></span> <span id="previewLegendText" data-i18n="preview.legend.split">left original · right result</span></div>
+      <div class="zoom-hint" data-i18n="preview.zoomHint">Wheel to zoom · right-drag to pan</div>
+      <div class="preview-spec" id="previewSpec"></div>
+    </div>
+  </section>
+</div>
+
+<div class="drag-overlay" id="dragOverlay" aria-hidden="true">
+  <div class="drag-overlay-inner">
+    <span class="dropzone-icon" aria-hidden="true">
+      <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 16V4m0 0-5 5m5-5 5 5"/><path d="M4 15v3.5A2.5 2.5 0 0 0 6.5 21h11a2.5 2.5 0 0 0 2.5-2.5V15"/>
+      </svg>
+    </span>
+    <strong data-i18n="drag.title">Drop the files</strong>
+    <span data-i18n="drag.sub">You can add several variants at once</span>
+  </div>
+</div>
+
+<noscript><div style="padding:24px;color:#fff">JavaScript is required for this tool.</div></noscript>
+
+<script>
+// Pure image-processing core for Dark Alpha Color.
+// No DOM, no dependencies. Used by the Bun test harness and inlined into the standalone HTML tool.
+
+const DEFAULTS = {
+  metric: "value",        // "value" (max channel) | "luma" (Rec.709)
+  colorMode: "balanced",  // "vivid" | "balanced" | "envelope"
+  brightnessMode: "gray", // "gray" (grayscale, multiply) | "alpha" (black + alpha, normal)
+  downscale: 4,           // integer >= 1
+  weight: "visible",      // "visible" | "source" | "none"
+};
+
+const clampByte = (v) => (v < 0 ? 0 : v > 255 ? 255 : v + 0.5 | 0);
+
+function brightnessOf(r, g, b, metric) {
+  if (metric === "luma") return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return r > g ? (r > b ? r : b) : g > b ? g : b;
+}
+
+/**
+ * Build per-pixel brightness maps.
+ * @param images [{width,height,data:Uint8ClampedArray RGBA}]
+ */
+function measureVariants(images, metric = DEFAULTS.metric) {
+  const width = images[0].width;
+  const height = images[0].height;
+  const count = width * height;
+  const maps = [];
+  const avg = new Float32Array(count);
+  const max = new Float32Array(count);
+
+  for (let k = 0; k < images.length; k++) {
+    const data = images[k].data;
+    const map = new Uint8Array(count);
+    for (let p = 0; p < count; p++) {
+      const i = p * 4;
+      const v = brightnessOf(data[i], data[i + 1], data[i + 2], metric);
+      map[p] = v | 0;
+    }
+    maps.push(map);
+  }
+
+  for (let p = 0; p < count; p++) {
+    let sum = 0;
+    let hi = 0;
+    for (let k = 0; k < maps.length; k++) {
+      const v = maps[k][p];
+      sum += v;
+      if (v > hi) hi = v;
+    }
+    avg[p] = sum / maps.length;
+    max[p] = hi;
+  }
+
+  return { maps, avg, max, width, height };
+}
+
+/**
+ * Alpha mask: black RGB, alpha = darkness = 255 - average brightness.
+ * Returns full-resolution RGBA data.
+ */
+function buildMask(avg, count, alphaGamma = 1) {
+  const mask = new Uint8ClampedArray(count * 4);
+  for (let p = 0; p < count; p++) {
+    let a = 1 - avg[p] / 255;
+    if (a < 0) a = 0;
+    if (a > 1) a = 1;
+    if (alphaGamma !== 1) a = Math.pow(a, alphaGamma);
+    mask[p * 4] = 0;
+    mask[p * 4 + 1] = 0;
+    mask[p * 4 + 2] = 0;
+    mask[p * 4 + 3] = (a * 255 + 0.5) | 0;
+  }
+  return mask;
+}
+
+/**
+ * Opaque grayscale brightness layer for multiply blending.
+ * RGB = average brightness, alpha = 255.
+ */
+function buildGrayLayer(avg, count) {
+  const layer = new Uint8ClampedArray(count * 4);
+  for (let p = 0; p < count; p++) {
+    const v = (avg[p] + 0.5) | 0;
+    layer[p * 4] = v;
+    layer[p * 4 + 1] = v;
+    layer[p * 4 + 2] = v;
+    layer[p * 4 + 3] = 255;
+  }
+  return layer;
+}
+
+/**
+ * Downscaled color layer.
+ * colorMode:
+ *  - vivid:    RGB / per-pixel own brightness  (V=255, darkening removed)
+ *  - balanced: RGB / shared average brightness (best per-pixel match, clips bright variants)
+ *  - envelope: RGB / shared max brightness     (no clipping, retains per-variant shading)
+ */
+function buildColorLayer(image, brightness, avg, max, width, height, downscale, colorMode, weightMode) {
+  const outW = Math.ceil(width / downscale);
+  const outH = Math.ceil(height / downscale);
+  const out = new Uint8ClampedArray(outW * outH * 4);
+  const data = image.data;
+  const inv = 255 / (downscale * downscale);
+
+  for (let cy = 0; cy < outH; cy++) {
+    const y0 = cy * downscale;
+    const y1 = Math.min(height, y0 + downscale);
+    for (let cx = 0; cx < outW; cx++) {
+      const x0 = cx * downscale;
+      const x1 = Math.min(width, x0 + downscale);
+      let ar = 0, ag = 0, ab = 0, aw = 0;
+
+      for (let y = y0; y < y1; y++) {
+        let p = y * width + x0;
+        for (let x = x0; x < x1; x++, p++) {
+          const i = p * 4;
+          const r = data[i], g = data[i + 1], b = data[i + 2];
+          let norm = colorMode === "balanced" ? avg[p] : colorMode === "envelope" ? max[p] : brightness[p];
+          let w = 1;
+          if (weightMode === "visible") w = Math.max(avg[p], 1);
+          else if (weightMode === "source") w = Math.max(brightness[p], 1);
+
+          if (norm <= 0) {
+            // Undefined hue at pure black. White is neutral and does not tint
+            // neighbouring pixels once the opaque mask is applied.
+            ar += 255 * w;
+            ag += 255 * w;
+            ab += 255 * w;
+          } else {
+            const s = 255 / norm;
+            ar += Math.min(255, r * s) * w;
+            ag += Math.min(255, g * s) * w;
+            ab += Math.min(255, b * s) * w;
+          }
+          aw += w;
+        }
+      }
+
+      const o = (cy * outW + cx) * 4;
+      if (aw <= 0) {
+        out[o] = out[o + 1] = out[o + 2] = 255;
+      } else {
+        out[o] = ar / aw;
+        out[o + 1] = ag / aw;
+        out[o + 2] = ab / aw;
+      }
+      out[o + 3] = 255;
+    }
+  }
+
+  return { width: outW, height: outH, data: out };
+}
+
+function analyzeVariants(images, options = {}) {
+  const opts = { ...DEFAULTS, ...options };
+  const width = images[0].width;
+  const height = images[0].height;
+  for (const img of images) {
+    if (img.width !== width || img.height !== height) {
+      const error = new Error("Image dimensions must match");
+      error.code = "SIZE_MISMATCH";
+      throw error;
+    }
+  }
+  const count = width * height;
+  const measured = measureVariants(images, opts.metric);
+  const mask = opts.brightnessMode === "gray"
+    ? buildGrayLayer(measured.avg, count)
+    : buildMask(measured.avg, count, opts.alphaGamma ?? 1);
+  const colors = images.map((img, k) =>
+    buildColorLayer(img, measured.maps[k], measured.avg, measured.max, width, height, opts.downscale, opts.colorMode, opts.weight)
+  );
+  return {
+    width,
+    height,
+    mask,
+    brightnessMode: opts.brightnessMode,
+    colors,
+    avg: measured.avg,
+    options: opts,
+  };
+}
+
+/**
+ * Bilinear upscale of an RGBA image, used for deterministic Bun previews.
+ */
+function upscaleBilinear(src, sw, sh, dw, dh) {
+  const out = new Uint8ClampedArray(dw * dh * 4);
+  const sx = sw / dw;
+  const sy = sh / dh;
+  for (let y = 0; y < dh; y++) {
+    const fy = Math.min(sh - 1, Math.max(0, (y + 0.5) * sy - 0.5));
+    const y0 = Math.floor(fy);
+    const y1 = Math.min(sh - 1, y0 + 1);
+    const wy = fy - y0;
+    for (let x = 0; x < dw; x++) {
+      const fx = Math.min(sw - 1, Math.max(0, (x + 0.5) * sx - 0.5));
+      const x0 = Math.floor(fx);
+      const x1 = Math.min(sw - 1, x0 + 1);
+      const wx = fx - x0;
+      const i00 = (y0 * sw + x0) * 4;
+      const i10 = (y0 * sw + x1) * 4;
+      const i01 = (y1 * sw + x0) * 4;
+      const i11 = (y1 * sw + x1) * 4;
+      const w00 = (1 - wx) * (1 - wy);
+      const w10 = wx * (1 - wy);
+      const w01 = (1 - wx) * wy;
+      const w11 = wx * wy;
+      const o = (y * dw + x) * 4;
+      out[o] = src[i00] * w00 + src[i10] * w10 + src[i01] * w01 + src[i11] * w11;
+      out[o + 1] = src[i00 + 1] * w00 + src[i10 + 1] * w10 + src[i01 + 1] * w01 + src[i11 + 1] * w11;
+      out[o + 2] = src[i00 + 2] * w00 + src[i10 + 2] * w10 + src[i01 + 2] * w01 + src[i11 + 2] * w11;
+      out[o + 3] = 255;
+    }
+  }
+  return out;
+}
+
+/** Simulate normal alpha compositing of the color layer then the black mask. */
+function compositeWithMask(color, mask) {
+  const out = new Uint8ClampedArray(color.length);
+  for (let i = 0; i < color.length; i += 4) {
+    const f = 1 - mask[i + 3] / 255;
+    out[i] = color[i] * f;
+    out[i + 1] = color[i + 1] * f;
+    out[i + 2] = color[i + 2] * f;
+    out[i + 3] = 255;
+  }
+  return out;
+}
+
+/** Simulate multiply compositing of an opaque grayscale brightness layer. */
+function compositeMultiply(color, gray) {
+  const out = new Uint8ClampedArray(color.length);
+  for (let i = 0; i < color.length; i += 4) {
+    const f = gray[i] / 255;
+    out[i] = color[i] * f;
+    out[i + 1] = color[i + 1] * f;
+    out[i + 2] = color[i + 2] * f;
+    out[i + 3] = 255;
+  }
+  return out;
+}
+
+function imageStats(original, reconstructed) {
+  let se = 0;
+  let sae = 0;
+  let maxE = 0;
+  let n = 0;
+  for (let i = 0; i < original.length; i += 4) {
+    for (let c = 0; c < 3; c++) {
+      const d = original[i + c] - reconstructed[i + c];
+      se += d * d;
+      sae += d < 0 ? -d : d;
+      if (d > maxE) maxE = d;
+      if (-d > maxE) maxE = -d;
+      n++;
+    }
+  }
+  const mse = se / n;
+  return {
+    psnr: mse === 0 ? Infinity : 10 * Math.log10((255 * 255) / mse),
+    mae: sae / n,
+    maxError: maxE,
+  };
+}
+
+function detectBaseName(files) {
+  if (!files.length) return "background";
+  const names = files.map((f) => f.replace(/\.[^.]+$/, ""));
+  let prefix = names[0];
+  for (let i = 1; i < names.length; i++) {
+    let j = 0;
+    while (j < prefix.length && j < names[i].length && prefix[j].toLowerCase() === names[i][j].toLowerCase()) j++;
+    prefix = prefix.slice(0, j);
+  }
+  prefix = prefix.replace(/[\s._-]+$/, "");
+  return prefix || "background";
+}
+
+function variantSuffix(name, baseName) {
+  let stem = name.replace(/\.[^.]+$/, "");
+  if (baseName && stem.toLowerCase().startsWith(baseName.toLowerCase())) {
+    stem = stem.slice(baseName.length);
+  }
+  stem = stem.replace(/^[\s._-]+/, "").replace(/[\s._-]+$/, "");
+  return stem || "color";
+}
+
+
+// Minimal ZIP writer (store method, no external dependencies).
+// PNG files are already compressed, so storing them is optimal enough.
+
+const CRC_TABLE = (() => {
+  const table = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    table[n] = c >>> 0;
+  }
+  return table;
+})();
+
+function crc32(bytes) {
+  let c = 0xffffffff;
+  for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+function dosDateTime(date) {
+  const year = Math.max(1980, date.getFullYear());
+  const time = (date.getHours() << 11) | (date.getMinutes() << 5) | (date.getSeconds() >> 1);
+  const day = ((year - 1980) << 9) | ((date.getMonth() + 1) << 5) | date.getDate();
+  return { time, date: day };
+}
+
+function writeU16(out, off, value) {
+  out[off] = value & 0xff;
+  out[off + 1] = (value >>> 8) & 0xff;
+}
+
+function writeU32(out, off, value) {
+  out[off] = value & 0xff;
+  out[off + 1] = (value >>> 8) & 0xff;
+  out[off + 2] = (value >>> 16) & 0xff;
+  out[off + 3] = (value >>> 24) & 0xff;
+}
+
+/**
+ * @param entries [{name: string, data: Uint8Array}]
+ * @returns Uint8Array zip archive
+ */
+function makeZip(entries, date = new Date()) {
+  const encoder = new TextEncoder();
+  const { time, date: dosDate } = dosDateTime(date);
+  const prepared = entries.map((entry) => {
+    const name = encoder.encode(entry.name);
+    return { name, data: entry.data, crc: crc32(entry.data), offset: 0 };
+  });
+
+  let localSize = 0;
+  let centralSize = 0;
+  for (const e of prepared) {
+    e.offset = localSize;
+    localSize += 30 + e.name.length + e.data.length;
+    centralSize += 46 + e.name.length;
+  }
+  const out = new Uint8Array(localSize + centralSize + 22);
+  const view = new DataView(out.buffer);
+  let off = 0;
+
+  for (const e of prepared) {
+    writeU32(out, off, 0x04034b50);
+    writeU16(out, off + 4, 20);
+    writeU16(out, off + 6, 0x0800); // UTF-8 names
+    writeU16(out, off + 8, 0); // store
+    writeU16(out, off + 10, time);
+    writeU16(out, off + 12, dosDate);
+    writeU32(out, off + 14, e.crc);
+    writeU32(out, off + 18, e.data.length);
+    writeU32(out, off + 22, e.data.length);
+    writeU16(out, off + 26, e.name.length);
+    writeU16(out, off + 28, 0);
+    out.set(e.name, off + 30);
+    out.set(e.data, off + 30 + e.name.length);
+    off += 30 + e.name.length + e.data.length;
+  }
+
+  const centralOffset = off;
+  for (const e of prepared) {
+    writeU32(out, off, 0x02014b50);
+    writeU16(out, off + 4, 20);
+    writeU16(out, off + 6, 20);
+    writeU16(out, off + 8, 0x0800);
+    writeU16(out, off + 10, 0);
+    writeU16(out, off + 12, time);
+    writeU16(out, off + 14, dosDate);
+    writeU32(out, off + 16, e.crc);
+    writeU32(out, off + 20, e.data.length);
+    writeU32(out, off + 24, e.data.length);
+    writeU16(out, off + 28, e.name.length);
+    writeU16(out, off + 30, 0);
+    writeU16(out, off + 32, 0);
+    writeU16(out, off + 34, 0);
+    writeU16(out, off + 36, 0);
+    writeU32(out, off + 38, 0);
+    writeU32(out, off + 42, e.offset);
+    out.set(e.name, off + 46);
+    off += 46 + e.name.length;
+  }
+
+  const centralLength = off - centralOffset;
+  writeU32(out, off, 0x06054b50);
+  writeU16(out, off + 4, 0);
+  writeU16(out, off + 6, 0);
+  writeU16(out, off + 8, prepared.length);
+  writeU16(out, off + 10, prepared.length);
+  writeU32(out, off + 12, centralLength);
+  writeU32(out, off + 16, centralOffset);
+  writeU16(out, off + 20, 0);
+  off += 22;
+
+  if (off !== out.length) throw new Error("ZIP size mismatch");
+  return out;
+}
+
+
+// Browser/Bun PNG encoder using the built-in CompressionStream.
+// Produces smaller files than canvas.toBlob (truecolor RGB for opaque layers,
+// adaptive filtering, zlib level from the platform).
+
+
+const PNG_SIG = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);
+
+function writeU32BE(bytes, off, value) {
+  bytes[off] = (value >>> 24) & 0xff;
+  bytes[off + 1] = (value >>> 16) & 0xff;
+  bytes[off + 2] = (value >>> 8) & 0xff;
+  bytes[off + 3] = value & 0xff;
+}
+
+function paeth(a, b, c) {
+  const p = a + b - c;
+  const pa = Math.abs(p - a);
+  const pb = Math.abs(p - b);
+  const pc = Math.abs(p - c);
+  if (pa <= pb && pa <= pc) return a;
+  if (pb <= pc) return b;
+  return c;
+}
+
+function filterScanlines(rgba, width, height, channels, filter) {
+  const stride = width * channels;
+  const out = new Uint8Array((stride + 1) * height);
+  const raw = new Uint8Array(stride);
+  const prev = new Uint8Array(stride);
+  const candidates = [new Uint8Array(stride), new Uint8Array(stride), new Uint8Array(stride), new Uint8Array(stride), new Uint8Array(stride)];
+
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const src = (y * width + x) * 4;
+      const dst = x * channels;
+      raw[dst] = rgba[src];
+      if (channels >= 3) {
+        raw[dst + 1] = rgba[src + 1];
+        raw[dst + 2] = rgba[src + 2];
+        if (channels === 4) raw[dst + 3] = rgba[src + 3];
+      }
+    }
+
+    const list = filter === "adaptive" ? [0, 1, 2, 3, 4] : [Number(filter)];
+    let best = list[0];
+    let bestScore = Infinity;
+
+    for (const f of list) {
+      const row = candidates[f];
+      let score = 0;
+      for (let x = 0; x < stride; x++) {
+        const left = x >= channels ? raw[x - channels] : 0;
+        const up = prev[x];
+        const upLeft = x >= channels ? prev[x - channels] : 0;
+        let value;
+        switch (f) {
+          case 0: value = raw[x]; break;
+          case 1: value = (raw[x] - left) & 0xff; break;
+          case 2: value = (raw[x] - up) & 0xff; break;
+          case 3: value = (raw[x] - ((left + up) >> 1)) & 0xff; break;
+          default: value = (raw[x] - paeth(left, up, upLeft)) & 0xff; break;
+        }
+        row[x] = value;
+        score += value < 128 ? value : 256 - value;
+      }
+      if (score < bestScore) {
+        bestScore = score;
+        best = f;
+      }
+    }
+
+    const off = y * (stride + 1);
+    out[off] = best;
+    out.set(candidates[best], off + 1);
+    prev.set(raw);
+  }
+  return out;
+}
+
+async function deflate(bytes) {
+  if (typeof CompressionStream !== "function") {
+    throw new Error("CompressionStream unavailable");
+  }
+  const stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream("deflate"));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+
+function makeChunk(type, data) {
+  const body = new Uint8Array(4 + data.length);
+  body[0] = type.charCodeAt(0);
+  body[1] = type.charCodeAt(1);
+  body[2] = type.charCodeAt(2);
+  body[3] = type.charCodeAt(3);
+  body.set(data, 4);
+  const out = new Uint8Array(12 + data.length);
+  writeU32BE(out, 0, data.length);
+  out.set(body, 4);
+  writeU32BE(out, 8 + data.length, crc32(body));
+  return out;
+}
+
+/**
+ * @param {Uint8ClampedArray|Uint8Array} rgba RGBA pixels (for grayscale, the R channel is used)
+ * @param {{alpha?: boolean, grayscale?: boolean, filter?: "adaptive"|0|1|2|3|4}} options
+ * @returns {Promise<Uint8Array>} PNG bytes
+ */
+async function encodePng(rgba, width, height, { alpha = true, grayscale = false, filter = "adaptive" } = {}) {
+  const channels = grayscale ? 1 : alpha ? 4 : 3;
+  const filtered = filterScanlines(rgba, width, height, channels, filter);
+  const compressed = await deflate(filtered);
+
+  const ihdr = new Uint8Array(13);
+  writeU32BE(ihdr, 0, width);
+  writeU32BE(ihdr, 4, height);
+  ihdr[8] = 8;
+  ihdr[9] = grayscale ? 0 : alpha ? 6 : 2;
+  ihdr[10] = 0;
+  ihdr[11] = 0;
+  ihdr[12] = 0;
+
+  const parts = [
+    PNG_SIG,
+    makeChunk("IHDR", ihdr),
+    makeChunk("IDAT", compressed),
+    makeChunk("IEND", new Uint8Array(0)),
+  ];
+  let total = 0;
+  for (const part of parts) total += part.length;
+  const png = new Uint8Array(total);
+  let off = 0;
+  for (const part of parts) {
+    png.set(part, off);
+    off += part.length;
+  }
+  return png;
+}
+
+
+// UI strings. English is the default; Russian is the second language.
+// Technical blend-mode names stay in English in both locales.
+
+const STRINGS = {
+  en: {
+    "doc.title": "Dark Alpha Color — background optimizer",
+    "doc.description": "Combines several color variants of a background into one shared brightness layer and compressed color layers. Standalone HTML, no dependencies.",
+    "brand.tagline": "Shared brightness layer + color layers at ¼ resolution",
+    "tag.blend.normal": "normal blending",
+    "tag.blend.multiply": "multiply blending",
+    "lang.aria": "Interface language",
+    "lang.label": "Language",
+
+    "sources.title": "Sources",
+    "sources.dropTitle": "Drop background variants",
+    "sources.dropHint": "PNG, JPG or WebP · all the same size",
+    "sources.choose": "or choose files",
+    "sources.dropAria": "Add images",
+    "sources.add": "+ add",
+    "sources.clear": "clear",
+    "sources.auto": "auto",
+    "sources.name": "Set name",
+    "sources.namePlaceholder": "background",
+    "sources.removeTitle": "Remove",
+    "sources.removeAria": "Remove {name}",
+    "sources.reading": "Reading {i} of {n}…",
+    "sources.needsImages": "PNG, JPG or WebP images are required",
+    "sources.mismatch": "Expected {w}×{h}. Skipped: {list}",
+    "sources.skippedMore": " and {n} more",
+    "sources.alpha": "Transparency detected: it will be ignored; the background is treated as opaque.",
+    "sources.noLoad": "Files did not load",
+    "sources.count": "{count} · {w}×{h}",
+    "sources.readError": "read error",
+
+    "settings.title": "Settings",
+    "settings.metric": "Brightness",
+    "settings.metric.value": "Max RGB",
+    "settings.metric.luma": "Luma Rec.709",
+    "settings.metricHint.value": "Best for colored backgrounds: saturated green is not treated as dark.",
+    "settings.metricHint.luma": "Classic Rec.709 luminance. Saturated blue and red fall into shadow, so the layer is darker.",
+    "settings.color": "Color layer",
+    "settings.color.balanced": "Balanced",
+    "settings.color.vivid": "Vivid",
+    "settings.colorHint.balanced": "Keeps the brightness difference between variants more faithfully; the brightest colors may clip slightly.",
+    "settings.colorHint.vivid": "Removes darkening: every color is normalized to 100% brightness. All variants get the same brightness.",
+    "settings.brightness": "Brightness layer",
+    "settings.brightness.gray": "Grayscale · multiply",
+    "settings.brightness.alpha": "Black + alpha · normal",
+    "settings.brightnessHint.gray": "Opaque grayscale PNG. In game: draw the color layer, then this layer with multiply blending.",
+    "settings.brightnessHint.alpha": "Black mask with alpha. In game: draw the color layer, then this mask with normal blending.",
+    "settings.downscale": "Compression",
+    "settings.downscale.2": "×2 — softer",
+    "settings.downscale.4": "×4 — balanced",
+    "settings.downscale.8": "×8 — stronger",
+    "settings.downscaleHint": "Color: {cw}×{ch} · brightness layer: {w}×{h}. The brightness layer always stays at full resolution.",
+    "settings.downscaleHintEmpty": "Color is stored smaller on each axis; the brightness layer stays at full resolution.",
+    "settings.how": "How it works",
+    "settings.how.1": "Each variant becomes a brightness map (<code>max(R,G,B)</code> by default).",
+    "settings.how.2": "The brightness maps are averaged across all variants.",
+    "settings.how.3": "The average is stored as a grayscale layer (multiply) or a black mask with alpha (normal).",
+    "settings.how.4": "Each variant's color is divided by the shared average brightness (Balanced) or by its own brightness (Max color brightness). White stays white.",
+    "settings.how.5": "Color layers are downscaled; the brightness layer stays at full resolution.",
+    "settings.how.6": "In game: color layer → brightness layer with <code>normal</code> or <code>multiply</code> blending.",
+    "settings.how.7": "The background is treated as opaque; source transparency is ignored.",
+
+    "result.title": "Result",
+    "result.stat.original": "Sources",
+    "result.stat.total": "Total",
+    "result.stat.brightness": "Brightness",
+    "result.stat.colors": "Colors",
+    "result.stat.originalNote": "source weight",
+    "result.stat.totalNote": "layer + colors",
+    "result.stat.brightnessNote": "full size",
+    "result.stat.colorsNote": "all variants",
+    "result.stat.saved": "−{pct}% vs source",
+    "result.stat.originalInfo": "{count} · {w}×{h}",
+    "result.stat.brightnessInfo": "{w}×{h} · {blend}",
+    "result.stat.colorsInfo": "{cw}×{ch} × {n}",
+    "result.zip": "Download ZIP",
+    "result.zipBusy": "Building ZIP…",
+    "result.files": "Files in archive",
+    "result.outputCount": "{n} PNG + 3",
+    "result.status.initial": "Add several background variants to start.",
+    "result.status.processing": "Processing images…",
+    "result.status.done": "Done · {count} · {size} + manifest / README / preview",
+    "result.status.failed": "Could not build the layers. Check the files and settings.",
+    "result.status.error": "Error: {message}",
+    "result.status.zipBuilding": "Packing PNGs and support files…",
+    "result.status.zipDone": "ZIP ready · {size} · {files}",
+    "result.status.zipError": "ZIP error: {message}",
+    "result.download": "Download file",
+    "result.downloadAria": "Download {name}",
+    "result.noResult": "No result to pack",
+
+    "preview.eyebrow": "Preview",
+    "preview.title": "Preview",
+    "preview.groupAria": "Preview mode",
+    "preview.mode.split": "Compare",
+    "preview.mode.result": "Result",
+    "preview.mode.original": "Original",
+    "preview.mode.brightness": "Brightness",
+    "preview.mode.color": "Color",
+    "preview.chipsAria": "Background variants",
+    "preview.emptyTitle": "Your result will appear here",
+    "preview.emptySub": "Load background variants — the tool will build a shared brightness layer and color layers, then show how they composite.",
+    "preview.alt.original": "Original variant",
+    "preview.alt.result": "Composed result",
+    "preview.alt.brightnessGray": "Shared grayscale brightness layer",
+    "preview.alt.brightnessAlpha": "Shared brightness mask",
+    "preview.alt.color": "Color layer of the selected variant",
+    "preview.badge.original": "Original",
+    "preview.badge.result": "Result",
+    "preview.badge.mask": "Mask",
+    "preview.badge.brightness": "Brightness",
+    "preview.badge.color": "Color",
+    "preview.legend.split": "left original · right result",
+    "preview.legend.result": "final composite: color + brightness layer",
+    "preview.legend.original": "source file",
+    "preview.legend.mask": "black layer · alpha = 1 − average brightness",
+    "preview.legend.brightness": "grayscale layer · multiply",
+    "preview.legend.color": "normalized color before compression",
+    "preview.spec": "{w}×{h} → {cw}×{ch} · {blend}",
+    "preview.splitAria": "Comparison divider",
+    "preview.zoomGroupAria": "Preview zoom",
+    "preview.zoomIn": "Zoom in",
+    "preview.zoomOut": "Zoom out",
+    "preview.zoomFit": "Fit",
+    "preview.zoomActual": "Actual size · 100%",
+    "preview.zoomValueAria": "Current zoom, click for 100%",
+    "preview.zoomHint": "Wheel to zoom · right-drag to pan",
+
+    "preview.htmlTitle": "Preview — {base}",
+    "preview.htmlNote": "Color layer + {layer} <code>{file}</code>, {blend} blending. Open next to the extracted files.",
+    "preview.htmlLayerGray": "brightness layer",
+    "preview.htmlLayerAlpha": "mask",
+
+    "ui.title": "Interface",
+    "ui.theme": "Theme",
+    "ui.contrast": "Contrast",
+    "ui.fontSize": "Text size",
+    "ui.cellWidth": "Cell width",
+    "ui.padding": "Padding",
+    "ui.dividers": "Dividers",
+    "ui.resizeAria": "Resize the menu",
+
+    "drag.title": "Drop the files",
+    "drag.sub": "You can add several variants at once",
+
+    "processing.build": "Building the brightness map…",
+    "processing.mask": "Encoding the mask…",
+    "processing.brightness": "Encoding the brightness layer…",
+    "processing.maskSub": "PNG · full resolution",
+    "processing.color": "Encoding color layer {i} of {n}…",
+    "processing.colorSub": "PNG · reduced resolution",
+    "processing.subDefault": "This may take a couple of seconds",
+    "processing.initialSub": "{count} · {w}×{h}",
+
+    "error.png": "The browser could not encode PNG",
+    "error.canvas": "Canvas 2D is unavailable",
+    "error.decode": "Could not decode the image",
+    "error.size": "Could not determine the image size",
+    "error.sizeMismatch": "All images must have the same size",
+    "error.read": "read error",
+    "error.noResult": "No result to pack",
+
+    "unit.variants.one": "{n} variant",
+    "unit.variants.few": "{n} variants",
+    "unit.variants.many": "{n} variants",
+    "unit.files.one": "{n} file",
+    "unit.files.few": "{n} files",
+    "unit.files.many": "{n} files",
+
+    "blend.normal": "normal",
+    "blend.multiply": "multiply",
+    "layer.brightness": "Brightness layer",
+    "layer.mask": "Mask",
+    "layer.color": "Color",
+    "layer.gray": "Grayscale",
+    "layer.alpha": "Black + alpha",
+
+    "readme.set": "Set: {base}",
+    "readme.size": "Background size: {w}×{h}",
+    "readme.colors": "Color layers: {cw}×{ch} (scale up to {w}×{h})",
+    "readme.gray": "Brightness layer: {file} — grayscale PNG, no alpha, full resolution.",
+    "readme.alpha": "Mask: {file} — black RGB + alpha, full resolution.",
+    "readme.orderMultiply": "DRAW ORDER (multiply):",
+    "readme.orderNormal": "DRAW ORDER (normal):",
+    "readme.orderColor": "  1) the color layer of the desired variant at full background size;",
+    "readme.orderGray": "  2) on top — {file} with multiply blending.",
+    "readme.orderAlpha": "  2) on top — {file} with normal blending.",
+    "readme.variants": "VARIANTS:",
+    "readme.formulas": "FORMULAS:",
+    "readme.brightnessFormula": "  brightness       = {formula}",
+    "readme.grayFormula": "  brightness layer = average brightness (grayscale, no alpha)",
+    "readme.alphaFormula": "  mask alpha       = 255 - average brightness across all variants",
+    "readme.colorBalancedFormula": "  color            = RGB / average brightness (clamped 0..255)",
+    "readme.colorVividFormula": "  color            = RGB / per-pixel brightness (max channel = 255)",
+    "readme.downscaleFormula": "  color downscale  = ×{d} on each axis",
+    "readme.included": "INCLUDED:",
+    "readme.includedManifest": "  manifest.json  — file names and settings;",
+    "readme.includedPreview": "  preview.html   — local gallery of all variants;",
+    "readme.includedReadme": "  README.txt     — this file.",
+    "readme.canvasMultiply": "Canvas: draw the color layer, then set globalCompositeOperation = 'multiply' and draw the brightness layer.",
+    "readme.canvasNormal": "Canvas: draw the color layer, then draw the mask (normal source-over).",
+    "readme.noteDownscale": "Color layers are intentionally downscaled and are smoothed when scaled up;",
+    "readme.noteDetail": "all fine detail stays in the full-resolution brightness layer.",
+    "readme.noteOpaque": "The background is treated as opaque; source transparency is ignored.",
+  },
+
+  ru: {
+    "doc.title": "Dark Alpha Color — оптимизатор фонов",
+    "doc.description": "Собирает несколько цветовых вариантов фона в общий слой яркости и сжатые цветовые слои. Standalone HTML, без зависимостей.",
+    "brand.tagline": "Общий слой яркости + цветовые слои ¼ разрешения",
+    "tag.blend.normal": "режим normal",
+    "tag.blend.multiply": "режим multiply",
+    "lang.aria": "Язык интерфейса",
+    "lang.label": "Язык",
+
+    "sources.title": "Исходники",
+    "sources.dropTitle": "Перетащите варианты",
+    "sources.dropHint": "PNG, JPG или WebP · все одного размера",
+    "sources.choose": "или выберите файлы",
+    "sources.dropAria": "Добавить изображения",
+    "sources.add": "+ добавить",
+    "sources.clear": "очистить",
+    "sources.auto": "авто",
+    "sources.name": "Имя набора",
+    "sources.namePlaceholder": "фон",
+    "sources.removeTitle": "Удалить",
+    "sources.removeAria": "Удалить {name}",
+    "sources.reading": "Читаем {i} из {n}…",
+    "sources.needsImages": "Нужны изображения PNG, JPG или WebP",
+    "sources.mismatch": "Нужен размер {w}×{h}. Пропущено: {list}",
+    "sources.skippedMore": " и ещё {n}",
+    "sources.alpha": "Есть прозрачность: она будет проигнорирована, фон считается непрозрачным.",
+    "sources.noLoad": "Файлы не загрузились",
+    "sources.count": "{count} · {w}×{h}",
+    "sources.readError": "ошибка чтения",
+
+    "settings.title": "Настройки",
+    "settings.metric": "Яркость",
+    "settings.metric.value": "Макс. канал RGB",
+    "settings.metric.luma": "Luma Rec.709",
+    "settings.metricHint.value": "Лучший вариант для цветных фонов: насыщенный зелёный не считается тёмным.",
+    "settings.metricHint.luma": "Классическая яркость Rec.709. Насыщенные синий и красный уходят в тень, поэтому слой темнее.",
+    "settings.color": "Слой цвета",
+    "settings.color.balanced": "Сбалансированный",
+    "settings.color.vivid": "Макс. яркость",
+    "settings.colorHint.balanced": "Точнее сохраняет разницу яркости между вариантами; самые яркие цвета могут немного обрезаться.",
+    "settings.colorHint.vivid": "Убирает затемнение: каждый цвет приводится к 100% яркости. Яркость всех вариантов выравнивается.",
+    "settings.brightness": "Слой яркости",
+    "settings.brightness.gray": "ЧБ · multiply",
+    "settings.brightness.alpha": "Чёрный · normal",
+    "settings.brightnessHint.gray": "Непрозрачный ЧБ PNG. В игре: цветной слой, затем этот слой в режиме multiply.",
+    "settings.brightnessHint.alpha": "Чёрная маска с альфой. В игре: цветной слой, затем маска в режиме normal.",
+    "settings.downscale": "Сжатие",
+    "settings.downscale.2": "×2 — мягче",
+    "settings.downscale.4": "×4 — баланс",
+    "settings.downscale.8": "×8 — сильнее",
+    "settings.downscaleHint": "Цвет: {cw}×{ch} · слой яркости: {w}×{h}. Слой яркости всегда в полном разрешении.",
+    "settings.downscaleHintEmpty": "Цвет хранится меньше по каждой стороне; слой яркости остаётся в полном разрешении.",
+    "settings.how": "Как это работает",
+    "settings.how.1": "Каждый вариант переводится в карту яркости (<code>max(R,G,B)</code> по умолчанию).",
+    "settings.how.2": "Карты яркости усредняются по всем вариантам.",
+    "settings.how.3": "Средняя яркость сохраняется как ЧБ-слой без альфы (multiply) или как чёрная маска с альфой (normal).",
+    "settings.how.4": "Цвет каждого варианта делится на общую среднюю яркость (Сбалансированный) или на собственную яркость пикселя (Максимальная яркость цвета). Белое остаётся белым.",
+    "settings.how.5": "Цветовые слои уменьшаются; слой яркости остаётся в полном разрешении.",
+    "settings.how.6": "В игре: цветной слой → слой яркости с наложением <code>normal</code> или <code>multiply</code>.",
+    "settings.how.7": "Фон считается непрозрачным; прозрачность исходников игнорируется.",
+
+    "result.title": "Результат",
+    "result.stat.original": "Оригиналы",
+    "result.stat.total": "Итого",
+    "result.stat.brightness": "Яркость",
+    "result.stat.colors": "Цвета",
+    "result.stat.originalNote": "исходный вес",
+    "result.stat.totalNote": "слой + цвета",
+    "result.stat.brightnessNote": "полный размер",
+    "result.stat.colorsNote": "все варианты",
+    "result.stat.saved": "−{pct}% к весу",
+    "result.stat.originalInfo": "{count} · {w}×{h}",
+    "result.stat.brightnessInfo": "{w}×{h} · {blend}",
+    "result.stat.colorsInfo": "{cw}×{ch} × {n}",
+    "result.zip": "Скачать ZIP",
+    "result.zipBusy": "Собираем ZIP…",
+    "result.files": "Файлы в архиве",
+    "result.outputCount": "{n} PNG + 3",
+    "result.status.initial": "Добавьте несколько вариантов фона, чтобы начать.",
+    "result.status.processing": "Обрабатываем изображения…",
+    "result.status.done": "Готово · {count} · {size} + manifest / README / preview",
+    "result.status.failed": "Не удалось собрать слои. Проверьте файлы и настройки.",
+    "result.status.error": "Ошибка: {message}",
+    "result.status.zipBuilding": "Упаковываем PNG и служебные файлы…",
+    "result.status.zipDone": "ZIP готов · {size} · {files}",
+    "result.status.zipError": "Ошибка ZIP: {message}",
+    "result.download": "Скачать файл",
+    "result.downloadAria": "Скачать {name}",
+    "result.noResult": "Нет готового результата",
+
+    "preview.eyebrow": "Предпросмотр",
+    "preview.title": "Превью",
+    "preview.groupAria": "Режим предпросмотра",
+    "preview.mode.split": "Сравнение",
+    "preview.mode.result": "Результат",
+    "preview.mode.original": "Оригинал",
+    "preview.mode.brightness": "Яркость",
+    "preview.mode.color": "Цвет",
+    "preview.chipsAria": "Варианты фона",
+    "preview.emptyTitle": "Здесь появится результат",
+    "preview.emptySub": "Загрузите варианты фона — инструмент соберёт общий слой яркости и цветовые слои, а затем покажет, как они накладываются.",
+    "preview.alt.original": "Оригинальный вариант",
+    "preview.alt.result": "Собранный результат",
+    "preview.alt.brightnessGray": "Общий ЧБ-слой яркости",
+    "preview.alt.brightnessAlpha": "Общая маска яркости",
+    "preview.alt.color": "Цветовой слой выбранного варианта",
+    "preview.badge.original": "Оригинал",
+    "preview.badge.result": "Результат",
+    "preview.badge.mask": "Маска",
+    "preview.badge.brightness": "Яркость",
+    "preview.badge.color": "Цвет",
+    "preview.legend.split": "слева оригинал · справа результат",
+    "preview.legend.result": "финальная композиция: цвет + слой яркости",
+    "preview.legend.original": "исходный файл",
+    "preview.legend.mask": "чёрный слой · alpha = 1 − средняя яркость",
+    "preview.legend.brightness": "ЧБ-слой · multiply",
+    "preview.legend.color": "нормализованный цвет до сжатия",
+    "preview.spec": "{w}×{h} → {cw}×{ch} · {blend}",
+    "preview.splitAria": "Граница сравнения",
+    "preview.zoomGroupAria": "Масштаб предпросмотра",
+    "preview.zoomIn": "Приблизить",
+    "preview.zoomOut": "Отдалить",
+    "preview.zoomFit": "Вписать",
+    "preview.zoomActual": "Реальный размер · 100%",
+    "preview.zoomValueAria": "Текущий масштаб, нажмите для 100%",
+    "preview.zoomHint": "Колесо — масштаб · ПКМ — сдвиг",
+
+    "preview.htmlTitle": "Превью — {base}",
+    "preview.htmlNote": "Цветовой слой + {layer} <code>{file}</code>, {blend}. Откройте рядом с файлами из архива.",
+    "preview.htmlLayerGray": "слой яркости",
+    "preview.htmlLayerAlpha": "маска",
+
+    "ui.title": "Интерфейс",
+    "ui.theme": "Тема",
+    "ui.contrast": "Контраст",
+    "ui.fontSize": "Размер текста",
+    "ui.cellWidth": "Ширина ячеек",
+    "ui.padding": "Отступы",
+    "ui.dividers": "Разделители",
+    "ui.resizeAria": "Изменить ширину меню",
+
+    "drag.title": "Отпустите файлы",
+    "drag.sub": "Можно добавить сразу несколько вариантов",
+
+    "processing.build": "Собираем карту яркости…",
+    "processing.mask": "Кодируем маску…",
+    "processing.brightness": "Кодируем слой яркости…",
+    "processing.maskSub": "PNG · полное разрешение",
+    "processing.color": "Кодируем цветовой слой {i} из {n}…",
+    "processing.colorSub": "PNG · уменьшенное разрешение",
+    "processing.subDefault": "это может занять пару секунд",
+    "processing.initialSub": "{count} · {w}×{h}",
+
+    "error.png": "Браузер не смог закодировать PNG",
+    "error.canvas": "Canvas 2D недоступен",
+    "error.decode": "Не удалось декодировать изображение",
+    "error.size": "Не удалось определить размер изображения",
+    "error.sizeMismatch": "Все изображения должны быть одного размера",
+    "error.read": "ошибка чтения",
+    "error.noResult": "Нет готового результата",
+
+    "unit.variants.one": "{n} вариант",
+    "unit.variants.few": "{n} варианта",
+    "unit.variants.many": "{n} вариантов",
+    "unit.files.one": "{n} файл",
+    "unit.files.few": "{n} файла",
+    "unit.files.many": "{n} файлов",
+
+    "blend.normal": "normal",
+    "blend.multiply": "multiply",
+    "layer.brightness": "Слой яркости",
+    "layer.mask": "Маска",
+    "layer.color": "Цвет",
+    "layer.gray": "ЧБ",
+    "layer.alpha": "Чёрный + альфа",
+
+    "readme.set": "Набор: {base}",
+    "readme.size": "Размер фона: {w}×{h}",
+    "readme.colors": "Цветовые слои: {cw}×{ch} (увеличить до {w}×{h})",
+    "readme.gray": "Слой яркости: {file} — ЧБ PNG без альфы, полное разрешение.",
+    "readme.alpha": "Маска: {file} — чёрный RGB + альфа, полное разрешение.",
+    "readme.orderMultiply": "ПОРЯДОК ОТРИСОВКИ (multiply):",
+    "readme.orderNormal": "ПОРЯДОК ОТРИСОВКИ (normal):",
+    "readme.orderColor": "  1) цветовой слой нужного варианта на весь размер фона;",
+    "readme.orderGray": "  2) поверх — {file} в режиме multiply.",
+    "readme.orderAlpha": "  2) поверх — {file} в режиме normal.",
+    "readme.variants": "ВАРИАНТЫ:",
+    "readme.formulas": "ФОРМУЛЫ:",
+    "readme.brightnessFormula": "  яркость       = {formula}",
+    "readme.grayFormula": "  слой яркости  = средняя яркость (ЧБ, без альфы)",
+    "readme.alphaFormula": "  альфа маски   = 255 - средняя яркость по всем вариантам",
+    "readme.colorBalancedFormula": "  цвет          = RGB / средняя яркость (0..255)",
+    "readme.colorVividFormula": "  цвет          = RGB / собственная яркость пикселя (максимум канала = 255)",
+    "readme.downscaleFormula": "  сжатие цвета  = ×{d} по каждой стороне",
+    "readme.included": "В КОМПЛЕКТЕ:",
+    "readme.includedManifest": "  manifest.json  — имена файлов и настройки;",
+    "readme.includedPreview": "  preview.html   — локальная галерея всех вариантов;",
+    "readme.includedReadme": "  README.txt     — этот файл.",
+    "readme.canvasMultiply": "Canvas: нарисуйте цветной слой, затем globalCompositeOperation = 'multiply' и слой яркости.",
+    "readme.canvasNormal": "Canvas: нарисуйте цветной слой, затем маску (обычный source-over).",
+    "readme.noteDownscale": "Цветовые слои намеренно уменьшены и сглаживаются при увеличении;",
+    "readme.noteDetail": "вся мелкая детализация остаётся в полноразмерном слое яркости.",
+    "readme.noteOpaque": "Фон считается непрозрачным; прозрачность исходников игнорируется.",
+  },
+};
+
+
+(() => {
+  "use strict";
+
+  // -------------------------------------------------------------------------
+  // language
+  // -------------------------------------------------------------------------
+
+  const LANG_KEY = "dark-alpha-color:lang";
+
+  function readStoredLanguage() {
+    try {
+      return localStorage.getItem(LANG_KEY) === "ru" ? "ru" : "en";
+    } catch (_) {
+      return "en";
+    }
+  }
+
+  const $ = (id) => document.getElementById(id);
+
+  const state = {
+    language: readStoredLanguage(),
+    files: [],
+    autoBase: "",
+    baseName: "",
+    baseTouched: false,
+    options: { metric: "value", colorMode: "balanced", brightnessMode: "gray", downscale: 4, weight: "visible" },
+    result: null,
+    selected: 0,
+    view: "split",
+    split: 50,
+    zoom: 0,
+    fitScale: 1,
+    panX: 0,
+    panY: 0,
+    chipEls: [],
+    renderedResult: null,
+    renderedVariant: -1,
+    requestedVersion: 0,
+    running: false,
+    processTimer: 0,
+    processingWanted: false,
+    loadBusy: false,
+    loadQueue: [],
+    loadVersion: 0,
+    zipBusy: false,
+    lastTimings: null,
+  };
+
+  const els = {
+    layout: $("layout"),
+    panelLeft: $("panelLeft"),
+    resizer: $("resizer"),
+    langSelect: $("langSelect"),
+    blendTag: $("blendTag"),
+    dropzone: $("dropzone"),
+    fileInput: $("fileInput"),
+    fileList: $("fileList"),
+    fileCount: $("fileCount"),
+    sourceStatus: $("sourceStatus"),
+    clearBtn: $("clearBtn"),
+    addMoreBtn: $("addMoreBtn"),
+    baseName: $("baseName"),
+    baseAuto: $("baseAuto"),
+    namePreview: $("namePreview"),
+    metric: $("metric"),
+    metricHint: $("metricHint"),
+    colorMode: $("colorMode"),
+    colorModeHint: $("colorModeHint"),
+    brightnessMode: $("brightnessMode"),
+    brightnessModeHint: $("brightnessModeHint"),
+    downscale: $("downscale"),
+    downscaleHint: $("downscaleHint"),
+    statOriginal: $("statOriginal"),
+    statOriginalNote: $("statOriginalNote"),
+    statTotal: $("statTotal"),
+    statTotalNote: $("statTotalNote"),
+    statMask: $("statMask"),
+    statMaskNote: $("statMaskNote"),
+    statColors: $("statColors"),
+    statColorsNote: $("statColorsNote"),
+    zipBtn: $("zipBtn"),
+    zipLabel: $("zipLabel"),
+    status: $("status"),
+    outputDetails: $("outputDetails"),
+    outputCount: $("outputCount"),
+    outputList: $("outputList"),
+    previewTitle: $("previewTitle"),
+    viewModes: $("viewModes"),
+    variantChips: $("variantChips"),
+    previewFrame: $("previewFrame"),
+    emptyPreview: $("emptyPreview"),
+    previewStage: $("previewStage"),
+    originalLayer: $("originalLayer"),
+    resultLayer: $("resultLayer"),
+    maskLayer: $("maskLayer"),
+    colorLayer: $("colorLayer"),
+    splitLine: $("splitLine"),
+    splitHandle: $("splitHandle"),
+    badgeLeft: $("badgeLeft"),
+    badgeRight: $("badgeRight"),
+    previewLegendText: $("previewLegendText"),
+    previewSpec: $("previewSpec"),
+    processing: $("processing"),
+    processingText: $("processingText"),
+    processingSub: $("processingSub"),
+    dragOverlay: $("dragOverlay"),
+    zoomIn: $("zoomIn"),
+    zoomOut: $("zoomOut"),
+    zoomFit: $("zoomFit"),
+    zoomReset: $("zoomReset"),
+    zoomValue: $("zoomValue"),
+  };
+
+  const ui = {
+    theme: $("uiTheme"),
+    contrast: $("uiContrast"),
+    fontSize: $("uiFontSize"),
+    cellWidth: $("uiCellWidth"),
+    padding: $("uiPadding"),
+    dividers: $("uiDividers"),
+  };
+
+  // -------------------------------------------------------------------------
+  // i18n
+  // -------------------------------------------------------------------------
+
+  function t(key, params = {}) {
+    const dict = STRINGS[state.language] || STRINGS.en;
+    const template = dict[key] !== undefined ? dict[key] : (STRINGS.en[key] !== undefined ? STRINGS.en[key] : key);
+    return template.replace(/\{(\w+)\}/g, (_, name) => (params[name] !== undefined ? String(params[name]) : `{${name}}`));
+  }
+
+  function pluralForm(n) {
+    if (state.language === "ru") {
+      const a = Math.abs(n) % 100;
+      const b = a % 10;
+      if (a > 10 && a < 20) return "many";
+      if (b > 1 && b < 5) return "few";
+      if (b === 1) return "one";
+      return "many";
+    }
+    return n === 1 ? "one" : "many";
+  }
+
+  function unit(key, n) {
+    return t(`${key}.${pluralForm(n)}`, { n });
+  }
+
+  function variantsText(n) {
+    return unit("unit.variants", n);
+  }
+
+  function filesText(n) {
+    return unit("unit.files", n);
+  }
+
+  function blendName(mode) {
+    return t(mode === "gray" ? "blend.multiply" : "blend.normal");
+  }
+
+  function applyStaticText() {
+    for (const el of document.querySelectorAll("[data-i18n]")) {
+      el.textContent = t(el.dataset.i18n);
+    }
+    for (const el of document.querySelectorAll("[data-i18n-html]")) {
+      el.innerHTML = t(el.dataset.i18nHtml);
+    }
+    for (const el of document.querySelectorAll("[data-i18n-aria-label]")) {
+      el.setAttribute("aria-label", t(el.dataset.i18nAriaLabel));
+    }
+    for (const el of document.querySelectorAll("[data-i18n-title]")) {
+      el.setAttribute("title", t(el.dataset.i18nTitle));
+    }
+    for (const el of document.querySelectorAll("[data-i18n-alt]")) {
+      el.setAttribute("alt", t(el.dataset.i18nAlt));
+    }
+    for (const el of document.querySelectorAll("[data-i18n-placeholder]")) {
+      el.setAttribute("placeholder", t(el.dataset.i18nPlaceholder));
+    }
+    document.title = t("doc.title");
+    const meta = document.querySelector('meta[name="description"]');
+    if (meta) meta.setAttribute("content", t("doc.description"));
+    document.documentElement.lang = state.language;
+    updateLangSwitch();
+  }
+
+  function updateLangSwitch() {
+    if (els.langSelect) els.langSelect.value = state.language;
+  }
+
+  function persistLanguage(lang) {
+    try { localStorage.setItem(LANG_KEY, lang); } catch (_) { /* ignore */ }
+  }
+
+  function setLanguage(lang) {
+    if (lang !== "en" && lang !== "ru") return;
+    state.language = lang;
+    persistLanguage(lang);
+    applyStaticText();
+    refreshSettingsHints();
+    renderFileList();
+    updateNamePreview();
+
+    if (state.result) {
+      renderStats();
+      renderOutputs();
+      renderPreview();
+    } else {
+      setStatsEmpty();
+      els.outputDetails.hidden = true;
+      els.outputCount.textContent = "";
+      els.outputList.replaceChildren();
+      if (state.files.length) refreshSourceStatus();
+    }
+
+    if (state.running) {
+      setStatus(t("result.status.processing"));
+    } else if (state.result) {
+      setDoneStatus();
+    } else {
+      setStatus(t("result.status.initial"));
+      if (!state.files.length) setSourceStatus("");
+    }
+
+    if (state.zipBusy) {
+      els.zipLabel.textContent = t("result.zipBusy");
+      els.zipBtn.disabled = true;
+    } else {
+      els.zipLabel.textContent = t("result.zip");
+      els.zipBtn.disabled = !state.result || state.running;
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // small helpers
+  // -------------------------------------------------------------------------
+
+  function formatBytes(bytes) {
+    if (!Number.isFinite(bytes) || bytes < 0) return "—";
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) {
+      const kb = bytes / 1024;
+      return `${kb < 10 ? kb.toFixed(1) : Math.round(kb)} KB`;
+    }
+    const mb = bytes / (1024 * 1024);
+    return `${mb < 10 ? mb.toFixed(2) : mb.toFixed(1)} MB`;
+  }
+
+  function sanitizeName(value) {
+    return String(value || "")
+      .trim()
+      .replace(/\.(png|jpe?g|webp|gif|bmp|avif)$/i, "")
+      .replace(/[^\p{L}\p{N}._-]+/gu, "_")
+      .replace(/^[._-]+|[._-]+$/g, "")
+      .slice(0, 90);
+  }
+
+  function outputBaseName() {
+    return sanitizeName(state.baseName) || sanitizeName(state.autoBase) || "background";
+  }
+
+  function tick() {
+    // setTimeout keeps processing responsive even in a background tab;
+    // background requestAnimationFrame can be throttled to 1 fps.
+    return new Promise((resolve) => setTimeout(resolve, 0));
+  }
+
+  function setStatus(text, kind = "") {
+    els.status.textContent = text;
+    els.status.classList.toggle("is-error", kind === "error");
+    els.status.classList.toggle("is-ok", kind === "ok");
+  }
+
+  function setSourceStatus(text, kind = "") {
+    els.sourceStatus.textContent = text;
+    els.sourceStatus.title = text;
+    els.sourceStatus.classList.toggle("is-error", kind === "error");
+    els.sourceStatus.classList.toggle("is-warn", kind === "warn");
+  }
+
+  function escapeHtml(value) {
+    return String(value)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function canvasToBlob(canvas, type = "image/png") {
+    return new Promise((resolve, reject) => {
+      canvas.toBlob((blob) => {
+        if (blob) resolve(blob);
+        else reject(new Error(t("error.png")));
+      }, type);
+    });
+  }
+
+  function canvasFromRGBA(rgba, width, height, opaque = false) {
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d", { alpha: !opaque });
+    if (!ctx) throw new Error(t("error.canvas"));
+    ctx.putImageData(new ImageData(rgba, width, height), 0, 0);
+    return canvas;
+  }
+
+  async function encodeLayerBlob(rgba, width, height, withAlpha, fallbackCanvas, grayscale = false) {
+    if (typeof encodePng === "function" && typeof CompressionStream === "function") {
+      try {
+        const bytes = await encodePng(rgba, width, height, { alpha: withAlpha, grayscale, filter: "adaptive" });
+        return new Blob([bytes], { type: "image/png" });
+      } catch (error) {
+        console.warn("Custom PNG encoder failed, falling back to canvas:", error);
+      }
+    }
+    const canvas = fallbackCanvas || canvasFromRGBA(rgba, width, height, !withAlpha);
+    return canvasToBlob(canvas);
+  }
+
+  function triggerDownload(url, name) {
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = name;
+    a.rel = "noopener";
+    a.style.display = "none";
+    document.body.append(a);
+    a.click();
+    a.remove();
+  }
+
+  function revokeUrl(url) {
+    if (url) {
+      try { URL.revokeObjectURL(url); } catch (_) { /* ignore */ }
+    }
+  }
+
+  function brightnessHintKey() {
+    return els.brightnessMode.value === "gray" ? "settings.brightnessHint.gray" : "settings.brightnessHint.alpha";
+  }
+
+  function refreshBlendTag() {
+    const mode = els.brightnessMode.value === "gray" ? "gray" : "alpha";
+    els.blendTag.textContent = t(mode === "gray" ? "tag.blend.multiply" : "tag.blend.normal");
+  }
+
+  // -------------------------------------------------------------------------
+  // files / naming
+  // -------------------------------------------------------------------------
+
+  function refreshNames() {
+    const names = state.files.map((f) => f.name);
+    const rawAuto = names.length ? detectBaseName(names) : "";
+    state.autoBase = sanitizeName(rawAuto);
+
+    if (!names.length) {
+      if (!state.baseTouched) {
+        state.baseName = "";
+        els.baseName.value = "";
+      }
+      els.baseAuto.disabled = true;
+      updateNamePreview();
+      refreshSettingsHints();
+      return;
+    }
+
+    const used = new Set();
+    state.files.forEach((file, index) => {
+      let suffix = sanitizeName(variantSuffix(file.name, rawAuto));
+      if (!suffix) {
+        suffix = state.files.length === 1
+          ? "color"
+          : sanitizeName(file.name.replace(/\.[^.]+$/, "")) || `variant_${index + 1}`;
+      }
+      let unique = suffix;
+      let n = 2;
+      while (used.has(unique.toLowerCase())) {
+        unique = `${suffix}_${n++}`;
+      }
+      used.add(unique.toLowerCase());
+      file.variant = unique;
+    });
+
+    if (!state.baseTouched) {
+      state.baseName = state.autoBase || "background";
+      els.baseName.value = state.baseName;
+    }
+
+    els.baseAuto.disabled = !state.files.length || !state.baseTouched;
+    updateNamePreview();
+    refreshSettingsHints();
+  }
+
+  function updateNamePreview() {
+    const base = outputBaseName();
+    const suffix = els.brightnessMode.value === "gray" ? "gray" : "dark";
+    els.namePreview.textContent = state.files.length ? `${base}__${suffix}.png` : `…__${suffix}.png`;
+  }
+
+  function refreshSettingsHints() {
+    els.metricHint.textContent = t(els.metric.value === "luma" ? "settings.metricHint.luma" : "settings.metricHint.value");
+    els.colorModeHint.textContent = t(els.colorMode.value === "balanced" ? "settings.colorHint.balanced" : "settings.colorHint.vivid");
+    els.brightnessModeHint.textContent = t(brightnessHintKey());
+
+    const first = state.files[0];
+    const d = Number(els.downscale.value) || 4;
+    if (first) {
+      els.downscaleHint.textContent = t("settings.downscaleHint", {
+        cw: Math.ceil(first.width / d),
+        ch: Math.ceil(first.height / d),
+        w: first.width,
+        h: first.height,
+      });
+    } else {
+      els.downscaleHint.textContent = t("settings.downscaleHintEmpty");
+    }
+    refreshBlendTag();
+    updateNamePreview();
+  }
+
+  function refreshSourceStatus() {
+    if (!state.files.length) {
+      setSourceStatus("");
+      return;
+    }
+    const first = state.files[0];
+    const n = state.files.length;
+    setSourceStatus(t("sources.count", { count: variantsText(n), w: first.width, h: first.height }));
+  }
+
+  function renderFileList() {
+    els.fileCount.textContent = String(state.files.length);
+    els.clearBtn.disabled = state.files.length === 0;
+    els.dropzone.hidden = state.files.length > 0;
+    els.addMoreBtn.hidden = state.files.length === 0;
+    els.fileList.replaceChildren();
+
+    state.files.forEach((file, index) => {
+      const row = document.createElement("div");
+      row.className = "file-row";
+
+      const img = document.createElement("img");
+      img.className = "file-thumb";
+      img.src = file.url;
+      img.alt = "";
+
+      const meta = document.createElement("div");
+      meta.className = "file-meta";
+      const name = document.createElement("span");
+      name.className = "file-name";
+      name.textContent = file.name;
+      name.title = file.name;
+      const sub = document.createElement("span");
+      sub.className = "file-sub";
+      sub.textContent = `${file.width}×${file.height} · ${formatBytes(file.size)}`;
+      meta.append(name, sub);
+
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "icon-btn";
+      remove.title = t("sources.removeTitle");
+      remove.setAttribute("aria-label", t("sources.removeAria", { name: file.name }));
+      remove.textContent = "×";
+      remove.addEventListener("click", (event) => {
+        event.stopPropagation();
+        removeFile(index);
+      });
+
+      row.append(img, meta, remove);
+      els.fileList.append(row);
+    });
+  }
+
+  async function loadImageData(file) {
+    let source = null;
+    let fallbackUrl = null;
+    try {
+      if (typeof createImageBitmap === "function") {
+        source = await createImageBitmap(file);
+      } else {
+        fallbackUrl = URL.createObjectURL(file);
+        source = await new Promise((resolve, reject) => {
+          const img = new Image();
+          img.onload = () => resolve(img);
+          img.onerror = () => reject(new Error(t("error.decode")));
+          img.src = fallbackUrl;
+        });
+      }
+
+      const width = source.width || source.naturalWidth;
+      const height = source.height || source.naturalHeight;
+      if (!width || !height) throw new Error(t("error.size"));
+
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d", { willReadFrequently: true, alpha: true });
+      if (!ctx) throw new Error(t("error.canvas"));
+      ctx.drawImage(source, 0, 0);
+      const imageData = ctx.getImageData(0, 0, width, height);
+
+      let hasAlpha = false;
+      const data = imageData.data;
+      for (let i = 3; i < data.length; i += 4) {
+        if (data[i] !== 255) { hasAlpha = true; break; }
+      }
+
+      canvas.width = 1;
+      canvas.height = 1;
+
+      return { width, height, data, hasAlpha };
+    } finally {
+      if (source && typeof source.close === "function") source.close();
+      if (fallbackUrl) URL.revokeObjectURL(fallbackUrl);
+    }
+  }
+
+  function queueFiles(fileList) {
+    const files = Array.from(fileList || []);
+    if (!files.length) return;
+    state.loadQueue.push(files);
+    drainLoadQueue();
+  }
+
+  async function drainLoadQueue() {
+    if (state.loadBusy) return;
+    state.loadBusy = true;
+    try {
+      while (state.loadQueue.length) {
+        const batch = state.loadQueue.shift();
+        await loadBatch(batch);
+      }
+    } finally {
+      state.loadBusy = false;
+      if (state.processingWanted && !state.running && state.files.length) tryProcess();
+    }
+  }
+
+  async function loadBatch(batch) {
+    const loadVersion = state.loadVersion;
+    const images = batch.filter((file) => {
+      if (file.type && file.type.startsWith("image/")) return true;
+      return /\.(png|jpe?g|webp|gif|bmp|avif)$/i.test(file.name);
+    });
+
+    if (!images.length) {
+      setSourceStatus(t("sources.needsImages"), "error");
+      return;
+    }
+
+    let expectedWidth = state.files[0]?.width || 0;
+    let expectedHeight = state.files[0]?.height || 0;
+    let added = 0;
+    let alphaWarning = false;
+    const skipped = [];
+
+    for (let i = 0; i < images.length; i++) {
+      const file = images[i];
+      setSourceStatus(t("sources.reading", { i: i + 1, n: images.length }));
+      try {
+        const loaded = await loadImageData(file);
+        if (loadVersion !== state.loadVersion) return;
+        if (!expectedWidth) {
+          expectedWidth = loaded.width;
+          expectedHeight = loaded.height;
+        }
+        if (loaded.width !== expectedWidth || loaded.height !== expectedHeight) {
+          skipped.push(`${file.name} — ${loaded.width}×${loaded.height}`);
+          continue;
+        }
+
+        const entry = {
+          file,
+          name: file.name,
+          size: file.size,
+          width: loaded.width,
+          height: loaded.height,
+          data: loaded.data,
+          hasAlpha: loaded.hasAlpha,
+          url: URL.createObjectURL(file),
+          variant: "color",
+        };
+        if (loaded.hasAlpha) alphaWarning = true;
+        state.files.push(entry);
+        added++;
+        refreshNames();
+        renderFileList();
+      } catch (error) {
+        if (loadVersion !== state.loadVersion) return;
+        skipped.push(`${file.name} — ${error.message || t("sources.readError")}`);
+      }
+    }
+
+    if (loadVersion !== state.loadVersion) return;
+
+    if (added) {
+      refreshNames();
+      renderFileList();
+      invalidateResult();
+      refreshSourceStatus();
+      scheduleProcessing(90);
+    }
+
+    if (skipped.length) {
+      const list = skipped.slice(0, 2).join("; ") + (skipped.length > 2 ? t("sources.skippedMore", { n: skipped.length - 2 }) : "");
+      const message = expectedWidth
+        ? t("sources.mismatch", { w: expectedWidth, h: expectedHeight, list })
+        : list;
+      setSourceStatus(message, "error");
+    } else if (alphaWarning) {
+      setSourceStatus(t("sources.alpha"), "warn");
+    } else if (added) {
+      refreshSourceStatus();
+    }
+
+    if (!added && !skipped.length) {
+      setSourceStatus(t("sources.noLoad"), "error");
+    }
+  }
+
+  function removeFile(index) {
+    const file = state.files[index];
+    if (!file) return;
+
+    state.requestedVersion++;
+    clearTimeout(state.processTimer);
+    state.processingWanted = false;
+
+    revokeUrl(file.url);
+    file.data = null;
+    state.files.splice(index, 1);
+    refreshNames();
+    renderFileList();
+    invalidateResult();
+
+    if (!state.files.length) {
+      state.baseTouched = false;
+      state.baseName = "";
+      state.autoBase = "";
+      els.baseName.value = "";
+      updateNamePreview();
+      els.baseAuto.disabled = true;
+      setSourceStatus("");
+      setProcessing(false);
+      setStatus(t("result.status.initial"));
+    } else {
+      refreshSourceStatus();
+      scheduleProcessing(60);
+    }
+  }
+
+  function clearAll() {
+    state.loadQueue.length = 0;
+    state.loadVersion++;
+    state.requestedVersion++;
+    clearTimeout(state.processTimer);
+    state.processingWanted = false;
+
+    for (const file of state.files) {
+      revokeUrl(file.url);
+      file.data = null;
+    }
+    state.files = [];
+    state.baseTouched = false;
+    state.baseName = "";
+    state.autoBase = "";
+    els.baseName.value = "";
+    invalidateResult();
+    renderFileList();
+    refreshNames();
+    setSourceStatus("");
+    setProcessing(false);
+    setStatus(t("result.status.initial"));
+  }
+
+  // -------------------------------------------------------------------------
+  // processing
+  // -------------------------------------------------------------------------
+
+  function invalidateResult() {
+    const old = state.result;
+    state.result = null;
+    state.selected = 0;
+    state.renderedResult = null;
+    state.renderedVariant = -1;
+    state.chipEls = [];
+    state.lastTimings = null;
+    state.zoom = 0;
+    state.panX = 0;
+    state.panY = 0;
+
+    els.previewStage.hidden = true;
+    els.previewStage.className = "preview-stage";
+    els.emptyPreview.hidden = false;
+    els.variantChips.replaceChildren();
+    els.originalLayer.removeAttribute("src");
+    els.maskLayer.removeAttribute("src");
+    els.colorLayer.removeAttribute("src");
+    els.resultLayer.width = 1;
+    els.resultLayer.height = 1;
+    els.outputDetails.hidden = true;
+    els.outputList.replaceChildren();
+    els.outputCount.textContent = "";
+    els.zipBtn.disabled = true;
+    els.zipLabel.textContent = t("result.zip");
+    els.previewSpec.textContent = "";
+    els.previewLegendText.textContent = t("preview.legend.split");
+    setStatsEmpty();
+    updateZoomUi();
+    if (old) revokeResultUrls(old);
+  }
+
+  function revokeResultUrls(result) {
+    revokeUrl(result.maskUrl);
+    for (const variant of result.variants || []) revokeUrl(variant.url);
+  }
+
+  function setStatsEmpty() {
+    els.statOriginal.textContent = "—";
+    els.statOriginalNote.textContent = t("result.stat.originalNote");
+    els.statTotal.textContent = "—";
+    els.statTotalNote.textContent = t("result.stat.totalNote");
+    els.statTotalNote.classList.remove("good");
+    els.statMask.textContent = "—";
+    els.statMaskNote.textContent = t("result.stat.brightnessNote");
+    els.statColors.textContent = "—";
+    els.statColorsNote.textContent = t("result.stat.colorsNote");
+  }
+
+  function scheduleProcessing(delay = 120) {
+    state.requestedVersion++;
+    state.processingWanted = true;
+    clearTimeout(state.processTimer);
+    if (!state.files.length) {
+      state.processingWanted = false;
+      invalidateResult();
+      return;
+    }
+    state.processTimer = setTimeout(tryProcess, delay);
+  }
+
+  function tryProcess() {
+    if (state.running) return;
+    if (state.loadBusy) return;
+    if (!state.files.length) {
+      state.processingWanted = false;
+      invalidateResult();
+      return;
+    }
+    state.processingWanted = false;
+    runProcessing(state.requestedVersion);
+  }
+
+  function setProcessing(show, text, sub) {
+    els.processing.hidden = !show;
+    if (text) els.processingText.textContent = text;
+    if (sub) els.processingSub.textContent = sub;
+    if (show) {
+      els.zipBtn.disabled = true;
+    } else {
+      els.zipBtn.disabled = !state.result || state.zipBusy;
+    }
+  }
+
+  function setProcessingText(text, sub) {
+    els.processingText.textContent = text;
+    if (sub) els.processingSub.textContent = sub;
+  }
+
+  function setDoneStatus() {
+    const result = state.result;
+    if (!result) return;
+    const totalSize = result.maskBlob.size + result.variants.reduce((s, v) => s + v.colorSize, 0);
+    setStatus(t("result.status.done", {
+      count: variantsText(result.variants.length),
+      size: formatBytes(totalSize),
+    }), "ok");
+  }
+
+  async function runProcessing(version) {
+    state.running = true;
+    const options = {
+      metric: els.metric.value,
+      colorMode: els.colorMode.value,
+      brightnessMode: els.brightnessMode.value,
+      downscale: Number(els.downscale.value) || 4,
+      weight: "visible",
+    };
+    state.options = options;
+    const files = state.files.slice();
+    const N = files.length;
+    const grayLayer = options.brightnessMode === "gray";
+
+    setProcessing(
+      true,
+      t("processing.build"),
+      t("processing.initialSub", { count: variantsText(N), w: files[0].width, h: files[0].height })
+    );
+    setStatus(t("result.status.processing"));
+    const startedAt = performance.now();
+    await tick();
+
+    let tempVariants = [];
+    let maskBlob = null;
+    let analysisMs = 0;
+    let maskMs = 0;
+
+    try {
+      if (version !== state.requestedVersion) return;
+      if (files.length !== state.files.length || files.some((f, i) => f !== state.files[i] || !f.data)) return;
+
+      const analysis = analyzeVariants(
+        files.map((f) => ({ width: f.width, height: f.height, data: f.data })),
+        options
+      );
+      analysisMs = performance.now() - startedAt;
+      if (version !== state.requestedVersion) return;
+
+      await tick();
+      setProcessingText(t(grayLayer ? "processing.brightness" : "processing.mask"), t("processing.maskSub"));
+      const maskCanvas = canvasFromRGBA(analysis.mask, analysis.width, analysis.height, grayLayer);
+      maskBlob = await encodeLayerBlob(
+        analysis.mask,
+        analysis.width,
+        analysis.height,
+        !grayLayer,
+        maskCanvas,
+        grayLayer
+      );
+      maskMs = performance.now() - startedAt - analysisMs;
+      if (version !== state.requestedVersion) return;
+
+      for (let i = 0; i < analysis.colors.length; i++) {
+        if (version !== state.requestedVersion) return;
+        setProcessingText(t("processing.color", { i: i + 1, n: N }), t("processing.colorSub"));
+        await tick();
+        if (version !== state.requestedVersion) return;
+
+        const layer = analysis.colors[i];
+        const colorCanvas = canvasFromRGBA(layer.data, layer.width, layer.height, true);
+        const colorBlob = await encodeLayerBlob(layer.data, layer.width, layer.height, false, colorCanvas);
+        if (version !== state.requestedVersion) return;
+
+        tempVariants.push({
+          name: files[i].variant || `color_${i + 1}`,
+          colorCanvas,
+          colorBlob,
+          colorSize: colorBlob.size,
+          url: "",
+        });
+      }
+
+      if (version !== state.requestedVersion) return;
+      if (files.length !== state.files.length || files.some((f, i) => f !== state.files[i] || !f.data)) return;
+
+      const newResult = {
+        width: analysis.width,
+        height: analysis.height,
+        colorWidth: analysis.colors[0].width,
+        colorHeight: analysis.colors[0].height,
+        downscale: options.downscale,
+        metric: options.metric,
+        colorMode: options.colorMode,
+        brightnessMode: options.brightnessMode,
+        maskBlob,
+        maskCanvas,
+        maskUrl: URL.createObjectURL(maskBlob),
+        variants: tempVariants.map((v) => ({ ...v, url: URL.createObjectURL(v.colorBlob) })),
+      };
+      tempVariants = [];
+
+      const oldResult = state.result;
+      state.result = newResult;
+      state.selected = Math.min(state.selected, newResult.variants.length - 1);
+      state.renderedResult = null;
+      state.renderedVariant = -1;
+      state.zoom = 0;
+      state.panX = 0;
+      state.panY = 0;
+
+      renderResult();
+      if (oldResult) revokeResultUrls(oldResult);
+
+      const totalMs = performance.now() - startedAt;
+      state.lastTimings = {
+        analysis: Math.round(analysisMs),
+        mask: Math.round(maskMs),
+        colors: Math.round(Math.max(0, totalMs - analysisMs - maskMs)),
+        total: Math.round(totalMs),
+      };
+      setDoneStatus();
+    } catch (error) {
+      console.error(error);
+      setProcessing(false);
+      const message = error?.code === "SIZE_MISMATCH" ? t("error.sizeMismatch") : (error.message || error);
+      setStatus(t("result.status.error", { message }), "error");
+    } finally {
+      state.running = false;
+      if (version !== state.requestedVersion && state.files.length) {
+        // A newer request arrived while this run was working. Start it and keep
+        // the processing overlay visible so the UI does not flicker.
+        state.processingWanted = true;
+        if (!state.loadBusy) tryProcess();
+      } else {
+        setProcessing(false);
+        if (version === state.requestedVersion && !state.result && state.files.length) {
+          setStatus(t("result.status.failed"), "error");
+        }
+      }
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // result / stats / outputs
+  // -------------------------------------------------------------------------
+
+  function getOutputNames() {
+    const result = state.result;
+    const base = outputBaseName();
+    const gray = result ? result.brightnessMode === "gray" : els.brightnessMode.value === "gray";
+    const variants = (result?.variants || []).map((v, i) => ({
+      ...v,
+      colorName: result.variants.length === 1
+        ? `${base}__color.png`
+        : `${base}__color_${sanitizeName(v.name) || `variant_${i + 1}`}.png`,
+    }));
+    return {
+      base,
+      brightnessName: `${base}__${gray ? "gray" : "dark"}.png`,
+      variants,
+    };
+  }
+
+  function renderResult() {
+    renderStats();
+    renderOutputs();
+    buildChips();
+    updateNamePreview();
+    renderPreview();
+    els.zipBtn.disabled = !state.result;
+    els.zipLabel.textContent = t("result.zip");
+  }
+
+  function renderStats() {
+    const result = state.result;
+    if (!result) {
+      setStatsEmpty();
+      return;
+    }
+    const originalSize = state.files.reduce((sum, f) => sum + f.size, 0);
+    const maskSize = result.maskBlob.size;
+    const colorsSize = result.variants.reduce((sum, v) => sum + v.colorSize, 0);
+    const totalSize = maskSize + colorsSize;
+    const saved = originalSize > 0 ? 1 - totalSize / originalSize : 0;
+    const n = result.variants.length;
+
+    els.statOriginal.textContent = formatBytes(originalSize);
+    els.statOriginalNote.textContent = t("result.stat.originalInfo", {
+      count: filesText(state.files.length),
+      w: result.width,
+      h: result.height,
+    });
+    els.statTotal.textContent = formatBytes(totalSize);
+    els.statTotalNote.textContent = saved > 0.005 ? t("result.stat.saved", { pct: Math.round(saved * 100) }) : t("result.stat.totalNote");
+    els.statTotalNote.classList.toggle("good", saved > 0.005);
+    els.statMask.textContent = formatBytes(maskSize);
+    els.statMaskNote.textContent = t("result.stat.brightnessInfo", {
+      w: result.width,
+      h: result.height,
+      blend: blendName(result.brightnessMode),
+    });
+    els.statColors.textContent = formatBytes(colorsSize);
+    els.statColorsNote.textContent = t("result.stat.colorsInfo", {
+      cw: result.colorWidth,
+      ch: result.colorHeight,
+      n,
+    });
+  }
+
+  function renderOutputs() {
+    const result = state.result;
+    if (!result) {
+      els.outputDetails.hidden = true;
+      els.outputList.replaceChildren();
+      els.outputCount.textContent = "";
+      return;
+    }
+
+    const names = getOutputNames();
+    const rows = [
+      { name: names.brightnessName, size: result.maskBlob.size, url: result.maskUrl },
+      ...names.variants.map((v) => ({ name: v.colorName, size: v.colorSize, url: v.url })),
+    ];
+
+    els.outputCount.textContent = t("result.outputCount", { n: rows.length });
+    els.outputList.replaceChildren();
+
+    for (const row of rows) {
+      const el = document.createElement("div");
+      el.className = "output-row";
+
+      const name = document.createElement("span");
+      name.className = "out-name";
+      name.textContent = row.name;
+      name.title = row.name;
+
+      const size = document.createElement("span");
+      size.className = "out-size";
+      size.textContent = formatBytes(row.size);
+
+      const link = document.createElement("a");
+      link.href = row.url;
+      link.download = row.name;
+      link.title = t("result.download");
+      link.setAttribute("aria-label", t("result.downloadAria", { name: row.name }));
+      link.textContent = "↓";
+
+      el.append(name, size, link);
+      els.outputList.append(el);
+    }
+    els.outputDetails.hidden = false;
+  }
+
+  function buildChips() {
+    const result = state.result;
+    els.variantChips.replaceChildren();
+    state.chipEls = [];
+    if (!result) return;
+
+    result.variants.forEach((variant, index) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "chip";
+      button.setAttribute("role", "tab");
+      button.setAttribute("aria-selected", "false");
+
+      const thumb = document.createElement("canvas");
+      thumb.width = 54;
+      thumb.height = 54;
+      const ctx = thumb.getContext("2d", { alpha: false });
+      ctx.fillStyle = "#000";
+      ctx.fillRect(0, 0, 54, 54);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(variant.colorCanvas, 0, 0, 54, 54);
+      if (result.brightnessMode === "gray") ctx.globalCompositeOperation = "multiply";
+      ctx.drawImage(result.maskCanvas, 0, 0, 54, 54);
+      ctx.globalCompositeOperation = "source-over";
+
+      const label = document.createElement("span");
+      label.textContent = variant.name;
+
+      button.append(thumb, label);
+      button.addEventListener("click", () => selectVariant(index));
+      els.variantChips.append(button);
+      state.chipEls.push(button);
+    });
+    updateChipSelection();
+  }
+
+  function updateChipSelection() {
+    state.chipEls.forEach((button, index) => {
+      const active = index === state.selected;
+      button.classList.toggle("is-active", active);
+      button.setAttribute("aria-selected", active ? "true" : "false");
+    });
+  }
+
+  function selectVariant(index) {
+    if (!state.result) return;
+    state.selected = Math.max(0, Math.min(state.result.variants.length - 1, index));
+    updateChipSelection();
+    renderPreview();
+  }
+
+  // -------------------------------------------------------------------------
+  // preview
+  // -------------------------------------------------------------------------
+
+  function setView(view) {
+    state.view = view;
+    for (const button of els.viewModes.querySelectorAll("[data-view]")) {
+      button.classList.toggle("is-active", button.dataset.view === view);
+      button.setAttribute("aria-pressed", button.dataset.view === view ? "true" : "false");
+    }
+    renderPreview();
+  }
+
+  function drawResultLayer(result, variant) {
+    const canvas = els.resultLayer;
+    canvas.width = result.width;
+    canvas.height = result.height;
+    const ctx = canvas.getContext("2d", { alpha: false });
+    if (!ctx) return;
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.globalCompositeOperation = "source-over";
+    ctx.drawImage(variant.colorCanvas, 0, 0, result.width, result.height);
+    if (result.brightnessMode === "gray") ctx.globalCompositeOperation = "multiply";
+    ctx.drawImage(result.maskCanvas, 0, 0);
+    ctx.globalCompositeOperation = "source-over";
+  }
+
+  function renderPreview() {
+    const result = state.result;
+    if (!result) {
+      els.previewStage.hidden = true;
+      els.emptyPreview.hidden = false;
+      els.previewLegendText.textContent = t("preview.legend.split");
+      return;
+    }
+
+    const variant = result.variants[state.selected] || result.variants[0];
+    if (!variant) return;
+    const gray = result.brightnessMode === "gray";
+
+    els.emptyPreview.hidden = true;
+    els.previewStage.hidden = false;
+
+    if (state.renderedResult !== result || state.renderedVariant !== state.selected) {
+      drawResultLayer(result, variant);
+      state.renderedResult = result;
+      state.renderedVariant = state.selected;
+    }
+
+    const currentFile = state.files[state.selected];
+    if (currentFile) els.originalLayer.src = currentFile.url;
+    els.maskLayer.src = result.maskUrl;
+    els.maskLayer.alt = t(gray ? "preview.alt.brightnessGray" : "preview.alt.brightnessAlpha");
+    els.colorLayer.src = variant.url;
+
+    els.previewStage.className = "preview-stage";
+    if (state.view === "split") els.previewStage.classList.add("is-split");
+    if (state.view === "mask") els.previewStage.classList.add("view-mask");
+    if (state.view === "color") els.previewStage.classList.add("view-color");
+    if (state.view === "result") els.previewStage.classList.add("view-result");
+    if (state.view === "original") els.previewStage.classList.add("view-original");
+
+    updateSplitUi();
+
+    if (state.view === "mask") {
+      const label = gray ? t("preview.badge.brightness") : t("preview.badge.mask");
+      els.badgeLeft.textContent = label;
+      els.badgeRight.textContent = `${label} · ${result.width}×${result.height}`;
+    } else if (state.view === "color") {
+      const label = t("preview.badge.color");
+      els.badgeLeft.textContent = label;
+      els.badgeRight.textContent = `${label} · ${result.colorWidth}×${result.colorHeight}`;
+    } else if (state.view === "original") {
+      els.badgeLeft.textContent = t("preview.badge.original");
+      els.badgeRight.textContent = t("preview.badge.result");
+    } else {
+      els.badgeLeft.textContent = t("preview.badge.original");
+      els.badgeRight.textContent = t("preview.badge.result");
+    }
+
+    if (state.view === "mask") {
+      els.previewLegendText.textContent = t(gray ? "preview.legend.brightness" : "preview.legend.mask");
+    } else if (state.view === "color") {
+      els.previewLegendText.textContent = t("preview.legend.color");
+    } else if (state.view === "result") {
+      els.previewLegendText.textContent = t("preview.legend.result");
+    } else if (state.view === "original") {
+      els.previewLegendText.textContent = t("preview.legend.original");
+    } else {
+      els.previewLegendText.textContent = t("preview.legend.split");
+    }
+
+    const names = getOutputNames();
+    const colorName = names.variants[state.selected]?.colorName || "";
+    els.previewSpec.textContent = t("preview.spec", {
+      w: result.width,
+      h: result.height,
+      cw: result.colorWidth,
+      ch: result.colorHeight,
+      blend: blendName(result.brightnessMode),
+    }) + (colorName ? ` · ${colorName}` : "");
+
+    updateStageSize();
+
+    // The first layout pass can report zero width when the stage was hidden.
+    requestAnimationFrame(updateStageSize);
+  }
+
+  function updateSplitUi() {
+    const pct = Math.max(0, Math.min(100, state.split));
+    let clip = `inset(0 0 0 ${pct}%)`;
+    if (state.view === "result") clip = "inset(0 0 0 0%)";
+    if (state.view === "original") clip = "inset(0 0 0 100%)";
+    els.resultLayer.style.clipPath = clip;
+    els.splitLine.style.left = `${pct}%`;
+    els.splitHandle.setAttribute("aria-valuenow", String(Math.round(pct)));
+  }
+
+  function setSplit(pct) {
+    state.split = Math.max(0, Math.min(100, pct));
+    updateSplitUi();
+  }
+
+  function updateSplitFromEvent(event) {
+    const rect = els.previewStage.getBoundingClientRect();
+    if (!rect.width) return;
+    setSplit(((event.clientX - rect.left) / rect.width) * 100);
+  }
+
+  const ZOOM_MIN = 0.1;
+  const ZOOM_MAX = 8;
+  const ZOOM_STEP = 1.25;
+  const PREVIEW_PAD = 20;
+
+  function currentScale() {
+    return state.zoom > 0 ? state.zoom : state.fitScale;
+  }
+
+  function computeFitScale() {
+    const result = state.result;
+    if (!result) return 1;
+    const frameWidth = els.previewFrame.clientWidth;
+    const frameHeight = els.previewFrame.clientHeight;
+    if (!frameWidth || !frameHeight) return 1;
+    const availableWidth = Math.max(1, frameWidth - PREVIEW_PAD * 2);
+    const availableHeight = Math.max(1, frameHeight - PREVIEW_PAD * 2);
+    return Math.max(
+      ZOOM_MIN,
+      Math.min(ZOOM_MAX, Math.min(availableWidth / result.width, availableHeight / result.height))
+    );
+  }
+
+  function clampStagePan() {
+    const frameWidth = els.previewFrame.clientWidth;
+    const frameHeight = els.previewFrame.clientHeight;
+    const stageWidth = els.previewStage.offsetWidth;
+    const stageHeight = els.previewStage.offsetHeight;
+    if (stageWidth <= frameWidth) state.panX = (frameWidth - stageWidth) / 2;
+    else state.panX = Math.min(0, Math.max(frameWidth - stageWidth, state.panX));
+    if (stageHeight <= frameHeight) state.panY = (frameHeight - stageHeight) / 2;
+    else state.panY = Math.min(0, Math.max(frameHeight - stageHeight, state.panY));
+  }
+
+  function positionStage() {
+    els.previewStage.style.left = `${state.panX}px`;
+    els.previewStage.style.top = `${state.panY}px`;
+  }
+
+  function updateZoomUi() {
+    const has = !!state.result;
+    const scale = has ? currentScale() : 1;
+    els.zoomValue.textContent = has ? `${Math.round(scale * 100)}%` : "—";
+    els.zoomOut.disabled = !has || scale <= ZOOM_MIN + 0.0001;
+    els.zoomIn.disabled = !has || scale >= ZOOM_MAX - 0.0001;
+    els.zoomReset.disabled = !has;
+    els.zoomFit.disabled = !has || state.zoom === 0;
+    if (!has) els.previewFrame.classList.remove("is-panning");
+  }
+
+  function applyStageGeometry() {
+    const result = state.result;
+    if (!result || els.previewStage.hidden) {
+      updateZoomUi();
+      return;
+    }
+    state.fitScale = computeFitScale();
+    const scale = currentScale();
+    els.previewStage.style.width = `${Math.max(1, result.width * scale)}px`;
+    els.previewStage.style.height = `${Math.max(1, result.height * scale)}px`;
+    clampStagePan();
+    positionStage();
+    updateZoomUi();
+  }
+
+  function updateStageSize() {
+    applyStageGeometry();
+  }
+
+  function zoomTo(scale, clientX, clientY) {
+    const result = state.result;
+    if (!result) return;
+    const next = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, scale));
+    const frameRect = els.previewFrame.getBoundingClientRect();
+    const anchorX = clientX === undefined ? frameRect.width / 2 : clientX - frameRect.left;
+    const anchorY = clientY === undefined ? frameRect.height / 2 : clientY - frameRect.top;
+    const oldScale = currentScale();
+    const imageX = (anchorX - state.panX) / oldScale;
+    const imageY = (anchorY - state.panY) / oldScale;
+    state.zoom = next;
+    state.panX = anchorX - imageX * next;
+    state.panY = anchorY - imageY * next;
+    applyStageGeometry();
+  }
+
+  function fitPreview() {
+    state.zoom = 0;
+    state.panX = 0;
+    state.panY = 0;
+    applyStageGeometry();
+  }
+
+  // -------------------------------------------------------------------------
+  // zip / generated files
+  // -------------------------------------------------------------------------
+
+  function makeManifest(names) {
+    const result = state.result;
+    const gray = result.brightnessMode === "gray";
+    const blend = gray ? "multiply" : "normal";
+    return {
+      generator: "Dark Alpha Color",
+      version: 2,
+      language: state.language,
+      base: names.base,
+      source: {
+        width: result.width,
+        height: result.height,
+        files: state.files.map((f) => f.name),
+      },
+      settings: {
+        brightness: result.metric,
+        colorMode: result.colorMode,
+        brightnessMode: result.brightnessMode,
+        colorDownscale: result.downscale,
+      },
+      blending: blend,
+      order: ["color", "brightness"],
+      brightnessLayer: {
+        file: names.brightnessName,
+        width: result.width,
+        height: result.height,
+        format: gray ? "PNG grayscale" : "PNG RGBA",
+        mode: gray ? "grayscale" : "alpha",
+        blend,
+        rgb: gray ? "average brightness (grayscale)" : "#000000",
+        alpha: gray ? "opaque" : "255 - average brightness",
+        order: 2,
+      },
+      colors: {
+        width: result.colorWidth,
+        height: result.colorHeight,
+        format: "PNG",
+        scaleTo: [result.width, result.height],
+      },
+      variants: names.variants.map((v) => ({ name: v.name, color: v.colorName })),
+      extras: ["README.txt", "preview.html"],
+    };
+  }
+
+  function makeReadme(names) {
+    const result = state.result;
+    const gray = result.brightnessMode === "gray";
+    const brightnessFormula = result.metric === "luma"
+      ? "0.2126*R + 0.7152*G + 0.0722*B"
+      : "max(R, G, B)";
+    const lines = [
+      "DARK ALPHA COLOR",
+      "================",
+      "",
+      t("readme.set", { base: names.base }),
+      t("readme.size", { w: result.width, h: result.height }),
+      t("readme.colors", { cw: result.colorWidth, ch: result.colorHeight, w: result.width, h: result.height }),
+      gray
+        ? t("readme.gray", { file: names.brightnessName })
+        : t("readme.alpha", { file: names.brightnessName }),
+      "",
+      t(gray ? "readme.orderMultiply" : "readme.orderNormal"),
+      t("readme.orderColor"),
+      gray
+        ? t("readme.orderGray", { file: names.brightnessName })
+        : t("readme.orderAlpha", { file: names.brightnessName }),
+      "",
+      t("readme.variants"),
+      ...names.variants.map((v) => `  ${v.name.padEnd(20, " ")} -> ${v.colorName}`),
+      "",
+      t("readme.formulas"),
+      t("readme.brightnessFormula", { formula: brightnessFormula }),
+      t(gray ? "readme.grayFormula" : "readme.alphaFormula"),
+      t(result.colorMode === "balanced" ? "readme.colorBalancedFormula" : "readme.colorVividFormula"),
+      t("readme.downscaleFormula", { d: result.downscale }),
+      "",
+      t(gray ? "readme.canvasMultiply" : "readme.canvasNormal"),
+      "",
+      t("readme.included"),
+      t("readme.includedManifest"),
+      t("readme.includedPreview"),
+      t("readme.includedReadme"),
+      "",
+      t("readme.noteDownscale"),
+      t("readme.noteDetail"),
+      t("readme.noteOpaque"),
+      "",
+    ];
+    return lines.join("\r\n");
+  }
+
+  function makePreviewHtml(names) {
+    const result = state.result;
+    const gray = result.brightnessMode === "gray";
+    const blend = gray ? "multiply" : "normal";
+    const layerLabel = t(gray ? "preview.htmlLayerGray" : "preview.htmlLayerAlpha");
+    const note = t("preview.htmlNote", {
+      layer: layerLabel,
+      file: escapeHtml(names.brightnessName),
+      blend,
+    });
+
+    const figures = names.variants.map((v) => {
+      const brightnessUrl = encodeURI(names.brightnessName);
+      const colorUrl = encodeURI(v.colorName);
+      return [
+        "    <figure>",
+        `      <div class="shot" style="background-image:url('${colorUrl}')"><span style="background-image:url('${brightnessUrl}');mix-blend-mode:${blend}"></span></div>`,
+        `      <figcaption>${escapeHtml(v.name)} <span>${escapeHtml(v.colorName)}</span></figcaption>`,
+        "    </figure>",
+      ].join("\n");
+    }).join("\n");
+
+    return `<!doctype html>
+<html lang="${state.language}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${escapeHtml(t("preview.htmlTitle", { base: names.base }))}</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px; color: #e9eef7;
+    font-family: "Segoe UI", system-ui, sans-serif;
+    background: #070a10;
+  }
+  h1 { margin: 0 0 6px; font-size: 22px; letter-spacing: -.02em; }
+  p { margin: 0 0 26px; color: #8a97ab; font-size: 13px; line-height: 1.6; }
+  code { color: #bfd0ff; font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 22px; }
+  figure { margin: 0; }
+  .shot {
+    position: relative;
+    width: 100%;
+    aspect-ratio: ${result.width} / ${result.height};
+    border-radius: 10px;
+    overflow: hidden;
+    isolation: isolate;
+    background-color: #000;
+    background-position: center;
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
+    box-shadow: 0 16px 40px -26px #000, inset 0 0 0 1px rgba(255,255,255,.07);
+  }
+  .shot span {
+    position: absolute;
+    inset: 0;
+    background-position: center;
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
+  }
+  figcaption { margin-top: 9px; color: #dce5f3; font-size: 13px; font-weight: 600; }
+  figcaption span { display: block; margin-top: 2px; color: #667386; font-size: 10px; font-weight: 400; font-family: ui-monospace, Consolas, monospace; }
+</style>
+</head>
+<body>
+  <h1>${escapeHtml(names.base)}</h1>
+  <p>${note}</p>
+  <div class="grid">
+${figures}
+  </div>
+</body>
+</html>
+`;
+  }
+
+  async function buildZipBlob() {
+    const result = state.result;
+    if (!result) throw new Error(t("result.noResult"));
+    const names = getOutputNames();
+    const encoder = new TextEncoder();
+    const entries = [];
+
+    entries.push({
+      name: names.brightnessName,
+      data: new Uint8Array(await result.maskBlob.arrayBuffer()),
+    });
+    for (const variant of names.variants) {
+      entries.push({
+        name: variant.colorName,
+        data: new Uint8Array(await variant.colorBlob.arrayBuffer()),
+      });
+    }
+
+    const manifest = JSON.stringify(makeManifest(names), null, 2) + "\n";
+    entries.push({ name: "manifest.json", data: encoder.encode(manifest) });
+    entries.push({ name: "README.txt", data: encoder.encode("\uFEFF" + makeReadme(names)) });
+    entries.push({ name: "preview.html", data: encoder.encode(makePreviewHtml(names)) });
+
+    const bytes = makeZip(entries);
+    return {
+      bytes,
+      blob: new Blob([bytes], { type: "application/zip" }),
+      name: `${names.base}_dark_alpha.zip`,
+      count: entries.length,
+    };
+  }
+
+  async function onZipClick() {
+    if (!state.result || state.zipBusy) return;
+    state.zipBusy = true;
+    els.zipBtn.disabled = true;
+    els.zipLabel.textContent = t("result.zipBusy");
+    setStatus(t("result.status.zipBuilding"));
+    await tick();
+    try {
+      const zip = await buildZipBlob();
+      const url = URL.createObjectURL(zip.blob);
+      triggerDownload(url, zip.name);
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      setStatus(t("result.status.zipDone", {
+        size: formatBytes(zip.blob.size),
+        files: filesText(zip.count),
+      }), "ok");
+    } catch (error) {
+      console.error(error);
+      setStatus(t("result.status.zipError", { message: error.message || error }), "error");
+    } finally {
+      state.zipBusy = false;
+      els.zipBtn.disabled = !state.result;
+      els.zipLabel.textContent = t("result.zip");
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // interface theme + resizable menu
+  // -------------------------------------------------------------------------
+
+  const UI_KEY_PREFIX = "dark-alpha-color:ui:";
+  const PANEL_KEY = "dark-alpha-color:panel";
+
+  function readUi(key, fallback) {
+    try {
+      const value = localStorage.getItem(UI_KEY_PREFIX + key);
+      return value === null ? fallback : value;
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  function writeUi(key, value) {
+    try { localStorage.setItem(UI_KEY_PREFIX + key, String(value)); } catch (_) { /* ignore */ }
+  }
+
+  function applyThemeValue(value) {
+    const root = document.documentElement;
+    const brightness = Math.round((Number(value) / 100) * 255);
+    root.style.setProperty("--bg", String(brightness));
+    const dark = brightness <= 127;
+    root.style.setProperty("--fg-r", dark ? "255" : "0");
+    root.style.setProperty("--fg-g", dark ? "255" : "0");
+    root.style.setProperty("--fg-b", dark ? "255" : "0");
+  }
+
+  function applyContrastValue(value) {
+    document.documentElement.style.setProperty("--contrast", String(Number(value) / 100));
+  }
+
+  function applyFontValue(value) {
+    document.documentElement.style.setProperty("--font-size", String(value));
+  }
+
+  function applyCellWidthValue(value) {
+    document.documentElement.style.setProperty("--slider-width", `${value}px`);
+  }
+
+  function applyPaddingValue(value) {
+    document.documentElement.style.setProperty("--menu-padding", `${value}px`);
+  }
+
+  function applyDividersValue(on) {
+    document.documentElement.classList.toggle("hide-dividers", !on);
+  }
+
+  function initInterfaceControls() {
+    if (!ui.theme) return;
+    const defaults = { theme: 20, contrast: 100, font: 16, cellwidth: 168, padding: 12, dividers: true };
+    const themeValue = Number(readUi("theme", defaults.theme));
+    const contrastValue = Number(readUi("contrast", defaults.contrast));
+    const fontValue = Number(readUi("font", defaults.font));
+    const cellValue = Number(readUi("cellwidth", defaults.cellwidth));
+    const paddingValue = Number(readUi("padding", defaults.padding));
+    const dividersValue = readUi("dividers", defaults.dividers ? "1" : "0") !== "0";
+
+    ui.theme.value = String(themeValue);
+    ui.contrast.value = String(contrastValue);
+    ui.fontSize.value = String(fontValue);
+    ui.cellWidth.value = String(cellValue);
+    ui.padding.value = String(paddingValue);
+    ui.dividers.checked = dividersValue;
+
+    applyThemeValue(themeValue);
+    applyContrastValue(contrastValue);
+    applyFontValue(fontValue);
+    applyCellWidthValue(cellValue);
+    applyPaddingValue(paddingValue);
+    applyDividersValue(dividersValue);
+
+    ui.theme.addEventListener("input", () => { applyThemeValue(ui.theme.value); writeUi("theme", ui.theme.value); scheduleStageResize(); });
+    ui.contrast.addEventListener("input", () => { applyContrastValue(ui.contrast.value); writeUi("contrast", ui.contrast.value); scheduleStageResize(); });
+    ui.fontSize.addEventListener("input", () => { applyFontValue(ui.fontSize.value); writeUi("font", ui.fontSize.value); scheduleStageResize(); });
+    ui.cellWidth.addEventListener("input", () => { applyCellWidthValue(ui.cellWidth.value); writeUi("cellwidth", ui.cellWidth.value); scheduleStageResize(); });
+    ui.padding.addEventListener("input", () => { applyPaddingValue(ui.padding.value); writeUi("padding", ui.padding.value); scheduleStageResize(); });
+    ui.dividers.addEventListener("change", () => { applyDividersValue(ui.dividers.checked); writeUi("dividers", ui.dividers.checked ? "1" : "0"); });
+  }
+
+  function initMenuResizer() {
+    if (!els.resizer || !els.panelLeft || !els.layout) return;
+    const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+    const narrow = () => window.matchMedia("(max-width: 900px)").matches;
+    let percent = 32;
+    try {
+      const saved = parseFloat(localStorage.getItem(PANEL_KEY));
+      if (Number.isFinite(saved)) percent = clamp(saved, 10, 60);
+    } catch (_) { /* ignore */ }
+
+    const basis = () => Math.max(1, els.layout.getBoundingClientRect().width - els.resizer.offsetWidth);
+    const save = () => {
+      percent = clamp((els.panelLeft.getBoundingClientRect().width / basis()) * 100, 10, 60);
+      try { localStorage.setItem(PANEL_KEY, String(percent)); } catch (_) { /* ignore */ }
+    };
+    const aria = () => {
+      const actual = clamp((els.panelLeft.getBoundingClientRect().width / basis()) * 100, 10, 60);
+      els.resizer.setAttribute("aria-valuenow", String(Math.round(actual)));
+    };
+    const setWidth = (px) => {
+      const max = Math.max(360, Math.min(560, els.layout.getBoundingClientRect().width - els.resizer.offsetWidth - 260));
+      els.panelLeft.style.width = `${Math.round(clamp(px, 360, max))}px`;
+      aria();
+    };
+    const applyPercent = () => {
+      if (narrow()) {
+        els.panelLeft.style.width = "";
+        return;
+      }
+      setWidth((basis() * percent) / 100);
+    };
+
+    let drag = null;
+    els.resizer.addEventListener("pointerdown", (event) => {
+      if (event.button !== 0 || narrow()) return;
+      event.preventDefault();
+      drag = {
+        id: event.pointerId,
+        x: event.clientX,
+        width: els.panelLeft.getBoundingClientRect().width,
+      };
+      try { els.resizer.setPointerCapture(event.pointerId); } catch (_) { /* ignore */ }
+      document.body.style.cursor = "col-resize";
+      document.body.style.userSelect = "none";
+    });
+    els.resizer.addEventListener("pointermove", (event) => {
+      if (!drag || drag.id !== event.pointerId) return;
+      setWidth(drag.width + (event.clientX - drag.x));
+      scheduleStageResize();
+    });
+    const endDrag = (event) => {
+      if (!drag || drag.id !== event.pointerId) return;
+      drag = null;
+      try { els.resizer.releasePointerCapture(event.pointerId); } catch (_) { /* ignore */ }
+      document.body.style.cursor = "";
+      document.body.style.userSelect = "";
+      save();
+      scheduleStageResize();
+    };
+    els.resizer.addEventListener("pointerup", endDrag);
+    els.resizer.addEventListener("pointercancel", endDrag);
+    els.resizer.addEventListener("keydown", (event) => {
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      event.preventDefault();
+      const step = event.shiftKey ? 48 : 16;
+      setWidth(els.panelLeft.getBoundingClientRect().width + (event.key === "ArrowRight" ? step : -step));
+      save();
+      scheduleStageResize();
+    });
+
+    window.addEventListener("resize", () => {
+      applyPercent();
+      scheduleStageResize();
+    });
+    applyPercent();
+  }
+
+  // -------------------------------------------------------------------------
+  // events
+  // -------------------------------------------------------------------------
+
+  if (els.langSelect) {
+    els.langSelect.addEventListener("change", () => setLanguage(els.langSelect.value));
+  }
+
+  els.dropzone.addEventListener("click", () => els.fileInput.click());
+  els.dropzone.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      els.fileInput.click();
+    }
+  });
+  els.fileInput.addEventListener("click", (event) => event.stopPropagation());
+  els.fileInput.addEventListener("change", () => {
+    queueFiles(els.fileInput.files);
+    els.fileInput.value = "";
+  });
+
+  els.clearBtn.addEventListener("click", clearAll);
+  els.addMoreBtn.addEventListener("click", () => els.fileInput.click());
+
+  els.baseName.addEventListener("input", () => {
+    state.baseTouched = true;
+    state.baseName = els.baseName.value;
+    els.baseAuto.disabled = !state.files.length;
+    updateNamePreview();
+    if (state.result) {
+      renderOutputs();
+      renderPreview();
+    }
+  });
+
+  els.baseName.addEventListener("blur", () => {
+    if (!state.files.length) return;
+    const clean = outputBaseName();
+    state.baseName = clean;
+    els.baseName.value = clean;
+    updateNamePreview();
+    if (state.result) {
+      renderOutputs();
+      renderPreview();
+    }
+  });
+
+  els.baseAuto.addEventListener("click", () => {
+    if (!state.files.length) return;
+    state.baseTouched = false;
+    state.baseName = state.autoBase || "background";
+    els.baseName.value = state.baseName;
+    els.baseAuto.disabled = true;
+    updateNamePreview();
+    if (state.result) {
+      renderOutputs();
+      renderPreview();
+    }
+  });
+
+  for (const select of [els.metric, els.colorMode, els.brightnessMode, els.downscale]) {
+    select.addEventListener("change", () => {
+      refreshSettingsHints();
+      updateNamePreview();
+      scheduleProcessing(120);
+    });
+  }
+
+  els.viewModes.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-view]");
+    if (!button) return;
+    setView(button.dataset.view);
+  });
+
+  // preview pan / split dragging / zoom
+  let dragPointer = null;
+  let panPointer = null;
+  let panStartX = 0;
+  let panStartY = 0;
+  let panStartLeft = 0;
+  let panStartTop = 0;
+
+  function startSplitDrag(event) {
+    if (state.view !== "split" || !state.result) return;
+    event.preventDefault();
+    dragPointer = event.pointerId;
+    try { els.previewFrame.setPointerCapture(event.pointerId); } catch (_) { /* ignore */ }
+    updateSplitFromEvent(event);
+  }
+
+  function beginPan(event) {
+    panPointer = event.pointerId;
+    panStartX = event.clientX;
+    panStartY = event.clientY;
+    panStartLeft = state.panX;
+    panStartTop = state.panY;
+    els.previewFrame.classList.add("is-panning");
+    try { els.previewFrame.setPointerCapture(event.pointerId); } catch (_) { /* ignore */ }
+  }
+
+  // right mouse button (or a touch drag) pans the view;
+  // left button drags the comparison divider
+  els.previewFrame.addEventListener("pointerdown", (event) => {
+    if (!state.result) return;
+    if (event.button === 2 || event.pointerType === "touch") {
+      event.preventDefault();
+      beginPan(event);
+      return;
+    }
+    if (event.button !== 0) return;
+    if (event.target.closest("#splitLine")) return;
+    if (state.view === "split" && els.previewStage.contains(event.target)) {
+      startSplitDrag(event);
+    }
+  });
+
+  els.previewFrame.addEventListener("contextmenu", (event) => {
+    if (state.result) event.preventDefault();
+  });
+
+  els.previewFrame.addEventListener("pointermove", (event) => {
+    if (panPointer === event.pointerId) {
+      state.panX = panStartLeft + (event.clientX - panStartX);
+      state.panY = panStartTop + (event.clientY - panStartY);
+      clampStagePan();
+      positionStage();
+      return;
+    }
+    if (dragPointer === event.pointerId) updateSplitFromEvent(event);
+  });
+
+  const endPreviewDrag = (event) => {
+    if (panPointer === event.pointerId) {
+      panPointer = null;
+      els.previewFrame.classList.remove("is-panning");
+      try { els.previewFrame.releasePointerCapture(event.pointerId); } catch (_) { /* ignore */ }
+    }
+    if (dragPointer === event.pointerId) {
+      dragPointer = null;
+      try { els.previewFrame.releasePointerCapture(event.pointerId); } catch (_) { /* ignore */ }
+    }
+  };
+  els.previewFrame.addEventListener("pointerup", endPreviewDrag);
+  els.previewFrame.addEventListener("pointercancel", endPreviewDrag);
+
+  els.splitLine.addEventListener("pointerdown", (event) => {
+    if (!state.result || event.button !== 0) return;
+    event.stopPropagation();
+    startSplitDrag(event);
+  });
+
+  els.previewFrame.addEventListener("wheel", (event) => {
+    if (!state.result) return;
+    event.preventDefault();
+    const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? els.previewFrame.clientHeight : 1;
+    const factor = Math.exp(-event.deltaY * unit * 0.0015);
+    zoomTo(currentScale() * factor, event.clientX, event.clientY);
+  }, { passive: false });
+
+  els.previewFrame.addEventListener("dblclick", (event) => {
+    if (!state.result || event.target.closest("#splitLine")) return;
+    if (state.zoom === 0) zoomTo(1, event.clientX, event.clientY);
+    else fitPreview();
+  });
+
+  els.zoomIn.addEventListener("click", () => zoomTo(currentScale() * ZOOM_STEP));
+  els.zoomOut.addEventListener("click", () => zoomTo(currentScale() / ZOOM_STEP));
+  els.zoomFit.addEventListener("click", fitPreview);
+  els.zoomReset.addEventListener("click", () => zoomTo(1));
+
+  els.splitHandle.addEventListener("keydown", (event) => {
+    const step = event.shiftKey ? 10 : 2;
+    if (event.key === "ArrowLeft") { event.preventDefault(); setSplit(state.split - step); }
+    else if (event.key === "ArrowRight") { event.preventDefault(); setSplit(state.split + step); }
+    else if (event.key === "Home") { event.preventDefault(); setSplit(0); }
+    else if (event.key === "End") { event.preventDefault(); setSplit(100); }
+  });
+
+  // drag & drop anywhere
+  let dragDepth = 0;
+  const hasFiles = (event) => {
+    const types = event.dataTransfer?.types;
+    if (!types) return false;
+    return Array.from(types).includes("Files");
+  };
+  const hideDragOverlay = () => {
+    dragDepth = 0;
+    els.dragOverlay.classList.remove("is-visible");
+  };
+  window.addEventListener("dragenter", (event) => {
+    if (!hasFiles(event)) return;
+    event.preventDefault();
+    if (dragDepth === 0) els.dragOverlay.classList.add("is-visible");
+    dragDepth++;
+  });
+  window.addEventListener("dragover", (event) => {
+    if (!hasFiles(event)) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "copy";
+  });
+  window.addEventListener("dragleave", () => {
+    dragDepth = Math.max(0, dragDepth - 1);
+    if (dragDepth === 0) els.dragOverlay.classList.remove("is-visible");
+  });
+  window.addEventListener("drop", (event) => {
+    if (!hasFiles(event)) return;
+    event.preventDefault();
+    hideDragOverlay();
+    if (event.dataTransfer.files?.length) queueFiles(event.dataTransfer.files);
+  });
+
+  // keep the preview fitted to the available space
+  let stageResizeRaf = 0;
+  function scheduleStageResize() {
+    if (stageResizeRaf) return;
+    stageResizeRaf = requestAnimationFrame(() => {
+      stageResizeRaf = 0;
+      updateStageSize();
+    });
+  }
+  if (typeof ResizeObserver === "function") {
+    new ResizeObserver(scheduleStageResize).observe(els.previewFrame);
+  }
+  window.addEventListener("resize", scheduleStageResize);
+
+  els.zipBtn.addEventListener("click", onZipClick);
+
+  // -------------------------------------------------------------------------
+  // init
+  // -------------------------------------------------------------------------
+
+  initInterfaceControls();
+  initMenuResizer();
+  applyStaticText();
+  refreshSettingsHints();
+  setView("split");
+  setStatsEmpty();
+  renderFileList();
+  invalidateResult();
+  updateNamePreview();
+  setStatus(t("result.status.initial"));
+
+  // small test/debug surface, also handy for automation
+  window.DarkAlphaColor = {
+    addFiles: (list) => queueFiles(list),
+    clearFiles: clearAll,
+    setLanguage: (lang) => setLanguage(lang),
+    getState: () => {
+      const r = state.result;
+      return {
+        language: state.language,
+        fileCount: state.files.length,
+        fileNames: state.files.map((f) => f.name),
+        variants: state.files.map((f) => f.variant),
+        baseName: outputBaseName(),
+        ready: !!r,
+        width: r?.width || null,
+        height: r?.height || null,
+        colorWidth: r?.colorWidth || null,
+        colorHeight: r?.colorHeight || null,
+        brightnessMode: r?.brightnessMode || els.brightnessMode.value,
+        blend: blendName(r?.brightnessMode || els.brightnessMode.value),
+        maskBytes: r?.maskBlob?.size || 0,
+        colorBytes: r ? r.variants.reduce((s, v) => s + v.colorSize, 0) : 0,
+        timings: state.lastTimings,
+        zipLabel: els.zipLabel.textContent,
+        status: els.status.textContent,
+      };
+    },
+    buildZip: async () => {
+      const zip = await buildZipBlob();
+      return { name: zip.name, size: zip.blob.size, count: zip.count };
+    },
+    inspectPngs: async () => {
+      const r = state.result;
+      if (!r) return null;
+      const readType = async (blob) => {
+        const bytes = new Uint8Array(await blob.slice(0, 34).arrayBuffer());
+        return { colorType: bytes[25], width: (bytes[16] << 24) | (bytes[17] << 16) | (bytes[18] << 8) | bytes[19], height: (bytes[20] << 24) | (bytes[21] << 16) | (bytes[22] << 8) | bytes[23] };
+      };
+      return {
+        brightness: await readType(r.maskBlob),
+        color: await readType(r.variants[0].colorBlob),
+      };
+    },
+    selectVariant,
+    setView,
+    setZoom: (percentValue) => {
+      const value = Number(percentValue);
+      if (Number.isFinite(value)) zoomTo(value / 100);
+    },
+    fitPreview,
+    getPreview: () => ({
+      scale: currentScale(),
+      fitScale: state.fitScale,
+      zoom: state.zoom,
+      panX: state.panX,
+      panY: state.panY,
+      stageWidth: els.previewStage.offsetWidth,
+      stageHeight: els.previewStage.offsetHeight,
+      frameWidth: els.previewFrame.clientWidth,
+      frameHeight: els.previewFrame.clientHeight,
+    }),
+  };
+})();
+
+</script>
+</body>
+</html>
