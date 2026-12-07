@@ -464,6 +464,71 @@
             color: var(--fg);
         }
 
+        .area-block {
+            margin-bottom: 6px;
+            padding: 7px 8px;
+            background: var(--n1);
+            border: 1px solid var(--n2);
+            border-radius: 4px;
+        }
+
+        .area-block:last-child {
+            margin-bottom: 0;
+        }
+
+        .area-head {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 4px;
+            color: var(--n-text);
+            font-family: monospace;
+            font-size: 10px;
+            font-weight: bold;
+            line-height: 1.2;
+        }
+
+        .area-head-name {
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .area-count {
+            flex: 0 0 auto;
+            color: var(--n-text-dim);
+            font-size: 9px;
+            font-weight: normal;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .area-line {
+            display: flex;
+            align-items: baseline;
+            gap: 6px;
+            color: var(--n-text);
+            font-family: monospace;
+            font-size: 10px;
+            line-height: 1.5;
+            white-space: nowrap;
+        }
+
+        .area-tag {
+            flex: 0 0 27px;
+            color: var(--n-text-dim);
+            font-size: 9px;
+            text-transform: uppercase;
+        }
+
+        .area-value {
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            font-variant-numeric: tabular-nums;
+        }
+
         .texture-list {
             flex: 1 1 170px;
             min-height: 100px;
@@ -940,6 +1005,38 @@
                 </div>
             </div>
 
+            <div id="areaSection" class="panel-section hidden">
+                <div class="section-label">Area</div>
+                <div class="area-block">
+                    <div class="area-head">
+                        <span class="area-head-name">All textures</span>
+                        <span id="areaAllCount" class="area-count"></span>
+                    </div>
+                    <div class="area-line">
+                        <span class="area-tag">Real</span>
+                        <span id="areaAllReal" class="area-value">&mdash;</span>
+                    </div>
+                    <div class="area-line">
+                        <span class="area-tag">GPU</span>
+                        <span id="areaAllGpu" class="area-value">&mdash;</span>
+                    </div>
+                </div>
+                <div class="area-block">
+                    <div class="area-head">
+                        <span id="areaGroupLabel" class="area-head-name">Selected atlas</span>
+                        <span id="areaGroupCount" class="area-count"></span>
+                    </div>
+                    <div class="area-line">
+                        <span class="area-tag">Real</span>
+                        <span id="areaGroupReal" class="area-value">&mdash;</span>
+                    </div>
+                    <div class="area-line">
+                        <span class="area-tag">GPU</span>
+                        <span id="areaGroupGpu" class="area-value">&mdash;</span>
+                    </div>
+                </div>
+            </div>
+
             <div id="textureList" class="texture-list hidden" role="listbox" aria-label="Textures"></div>
 
             <div id="selectionPanel" class="selected-info hidden">
@@ -981,6 +1078,10 @@
                 <div class="checkbox-item">
                     <input id="over2048Checkbox" type="checkbox" checked>
                     <label for="over2048Checkbox">Show over 2048</label>
+                </div>
+                <div class="checkbox-item">
+                    <input id="gpuAreaCheckbox" type="checkbox">
+                    <label for="gpuAreaCheckbox">Show GPU area</label>
                 </div>
                 <div class="checkbox-item map-only">
                     <input id="snapCheckbox" type="checkbox" checked>
@@ -1049,6 +1150,7 @@
             var GRID_KEY = 'textureBoardShowGrid';
             var AXES_KEY = 'textureBoardShowAxes';
             var OVER_2048_KEY = 'textureBoardShowOver2048';
+            var GPU_AREA_KEY = 'textureBoardShowGpuArea';
             var SNAP_KEY = 'textureBoardSnapToGrid';
             var DEFAULT_PANEL_WIDTH = 300;
 
@@ -1082,6 +1184,7 @@
                 showGrid: false,
                 showAxes: false,
                 showOver2048: true,
+                showGpuArea: false,
                 snap: true,
                 dragDepth: 0,
                 toastTimer: null
@@ -1131,7 +1234,9 @@
                     'mapTab', 'listTab', 'groupSection', 'groupTabs', 'sortSection', 'sortSelect', 'arrangeButton',
                     'textureList', 'selectionPanel', 'selectedName', 'selectedDims', 'selectedGroup', 'selectedPath',
                     'selectedX', 'selectedY', 'scaleSlider', 'scaleValue', 'resetViewButton', 'scale100Button',
-                    'gridCheckbox', 'axesCheckbox', 'over2048Checkbox', 'snapCheckbox', 'themeSlider',
+                    'gridCheckbox', 'axesCheckbox', 'over2048Checkbox', 'gpuAreaCheckbox', 'snapCheckbox', 'themeSlider',
+                    'areaSection', 'areaAllCount', 'areaAllReal', 'areaAllGpu',
+                    'areaGroupLabel', 'areaGroupCount', 'areaGroupReal', 'areaGroupGpu',
                     'gridCanvas', 'mapLayer', 'listLayer', 'overlayCanvas',
                     'infoOverlay', 'infoTitle', 'infoSub', 'hoverTip', 'viewHint',
                     'emptyState', 'loadingOverlay', 'loadingText', 'dragOverlay', 'toast'
@@ -1172,10 +1277,12 @@
                 state.showGrid = getStoredBool(GRID_KEY, false);
                 state.showAxes = getStoredBool(AXES_KEY, false);
                 state.showOver2048 = getStoredBool(OVER_2048_KEY, true);
+                state.showGpuArea = getStoredBool(GPU_AREA_KEY, false);
                 state.snap = getStoredBool(SNAP_KEY, true);
                 ui.gridCheckbox.checked = state.showGrid;
                 ui.axesCheckbox.checked = state.showAxes;
                 ui.over2048Checkbox.checked = state.showOver2048;
+                ui.gpuAreaCheckbox.checked = state.showGpuArea;
                 ui.snapCheckbox.checked = state.snap;
             }
 
@@ -1250,6 +1357,12 @@
                 ui.over2048Checkbox.addEventListener('change', function () {
                     state.showOver2048 = !!ui.over2048Checkbox.checked;
                     setStoredBool(OVER_2048_KEY, state.showOver2048);
+                    drawScene();
+                });
+
+                ui.gpuAreaCheckbox.addEventListener('change', function () {
+                    state.showGpuArea = !!ui.gpuAreaCheckbox.checked;
+                    setStoredBool(GPU_AREA_KEY, state.showGpuArea);
                     drawScene();
                 });
 
@@ -1441,6 +1554,68 @@
                 return base + ' ' + quality;
             }
 
+            function nextPowerOfTwo(value) {
+                var result = 1;
+                while (result < value) result *= 2;
+                return result;
+            }
+
+            function computeAreaStats(textures) {
+                var stats = { count: textures.length, real: 0, gpu: 0 };
+                textures.forEach(function (texture) {
+                    stats.real += texture.realArea;
+                    stats.gpu += texture.gpuArea;
+                });
+                return stats;
+            }
+
+            function formatAreaValue(area) {
+                var megapixels = area / 1000000;
+                var mpText;
+                if (megapixels >= 100) {
+                    mpText = String(Math.round(megapixels));
+                } else if (megapixels >= 10) {
+                    mpText = megapixels.toFixed(1);
+                } else if (megapixels >= 1) {
+                    mpText = megapixels.toFixed(2);
+                } else if (megapixels >= 0.001) {
+                    mpText = megapixels.toFixed(3);
+                } else {
+                    mpText = '<0.001';
+                }
+                return area.toLocaleString('en-US') + ' px\u00b2 \u00b7 ' + mpText + ' MP';
+            }
+
+            function updateAreaInfo() {
+                var hasTextures = state.textures.length > 0 && !!state.activeGroup;
+                ui.areaSection.classList.toggle('hidden', !hasTextures);
+
+                if (!hasTextures) {
+                    ui.areaAllCount.textContent = '';
+                    ui.areaAllReal.textContent = '\u2014';
+                    ui.areaAllGpu.textContent = '\u2014';
+                    ui.areaGroupLabel.textContent = 'Selected atlas';
+                    ui.areaGroupLabel.title = '';
+                    ui.areaGroupCount.textContent = '';
+                    ui.areaGroupReal.textContent = '\u2014';
+                    ui.areaGroupGpu.textContent = '\u2014';
+                    return;
+                }
+
+                var all = computeAreaStats(state.textures);
+                var group = computeAreaStats(state.activeGroup.textures);
+
+                ui.areaAllCount.textContent = all.count + ' tex';
+                ui.areaAllReal.textContent = formatAreaValue(all.real);
+                ui.areaAllGpu.textContent = formatAreaValue(all.gpu);
+
+                ui.areaGroupLabel.textContent = 'Selected \u00b7 ' + state.activeGroup.label;
+                ui.areaGroupLabel.title = state.activeGroup.label;
+                ui.areaGroupCount.textContent = group.count + ' tex';
+                ui.areaGroupReal.textContent = formatAreaValue(group.real);
+                ui.areaGroupGpu.textContent = formatAreaValue(group.gpu);
+            }
+
             async function loadFiles(entries) {
                 if (!entries || !entries.length) return;
 
@@ -1497,6 +1672,9 @@
                         var url = URL.createObjectURL(candidate.file);
                         newUrls.push(url);
 
+                        var gpuWidth = nextPowerOfTwo(size.width);
+                        var gpuHeight = nextPowerOfTwo(size.height);
+
                         return {
                             file: candidate.file,
                             format: candidate.format,
@@ -1507,6 +1685,10 @@
                             key: candidate.key,
                             width: size.width,
                             height: size.height,
+                            gpuWidth: gpuWidth,
+                            gpuHeight: gpuHeight,
+                            realArea: size.width * size.height,
+                            gpuArea: gpuWidth * gpuHeight,
                             url: url,
                             groupId: candidate.format + ':' + candidate.quality,
                             uid: candidate.format + ':' + candidate.quality + '|' + candidate.path.toLowerCase()
@@ -1645,6 +1827,7 @@
                 ui.groupSection.classList.toggle('hidden', !state.groups.length);
                 ui.sortSection.classList.toggle('hidden', !hasGroup);
                 ui.textureList.classList.toggle('hidden', !hasGroup);
+                updateAreaInfo();
 
                 ui.emptyState.classList.toggle('visible', !hasGroup || !state.listed.length);
                 ui.infoOverlay.classList.toggle('visible', !!hasGroup && state.listed.length > 0);
@@ -2777,6 +2960,10 @@
                     }
                 }
 
+                if (state.showGpuArea) {
+                    drawGpuAreaFrames(ctx, cam);
+                }
+
                 if (state.mode === 'map' && state.map.hovered && !state.selected.has(state.map.hovered)) {
                     var hoveredTexture = findTexture(state.map.hovered);
                     if (hoveredTexture) {
@@ -2821,6 +3008,35 @@
                     w: texture.width * cam.scale,
                     h: texture.height * cam.scale
                 };
+            }
+
+            function drawGpuAreaFrames(ctx, cam) {
+                var textures;
+                if (state.mode === 'list') {
+                    var primaryTexture = findTexture(state.primary);
+                    textures = primaryTexture ? [primaryTexture] : [];
+                } else {
+                    textures = state.listed;
+                }
+
+                var frameRgb = state.themeFg === 0 ? '0, 0, 0' : '255, 255, 255';
+                var hasAny = false;
+
+                ctx.beginPath();
+                textures.forEach(function (texture) {
+                    if (texture.gpuArea === texture.realArea) return;
+                    var rect = textureScreenRect(texture, cam);
+                    var gpuW = texture.gpuWidth * cam.scale;
+                    var gpuH = texture.gpuHeight * cam.scale;
+                    if (gpuW < 1 || gpuH < 1) return;
+                    ctx.rect(rect.x, rect.y, gpuW, gpuH);
+                    hasAny = true;
+                });
+
+                if (!hasAny) return;
+                ctx.strokeStyle = 'rgba(' + frameRgb + ', 0.55)';
+                ctx.lineWidth = 1;
+                ctx.stroke();
             }
 
             function strokeSelected(ctx, rect) {
