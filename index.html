@@ -2187,6 +2187,74 @@
             max-width: 55%;
         }
 
+        .perf-anim-dc {
+            display: none;
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px solid var(--n2);
+        }
+
+        .perf-anim-dc.visible {
+            display: block;
+        }
+
+        .perf-anim-dc-title {
+            font-size: 9px;
+            color: var(--n-text-dim);
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+            margin-bottom: 4px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .perf-anim-dc-list {
+            height: 54px;
+            overflow-y: auto;
+            overflow-x: hidden;
+            scrollbar-width: thin;
+            scrollbar-color: var(--n4) transparent;
+        }
+
+        .perf-anim-dc-list::-webkit-scrollbar {
+            width: 5px;
+        }
+
+        .perf-anim-dc-list::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .perf-anim-dc-list::-webkit-scrollbar-thumb {
+            background-color: var(--n4);
+            border-radius: 3px;
+        }
+
+        .perf-anim-dc-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            height: 18px;
+            padding: 0 2px;
+            box-sizing: border-box;
+            font-family: monospace;
+            font-size: 10px;
+            color: var(--n-text);
+        }
+
+        .perf-anim-dc-name {
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .perf-anim-dc-value {
+            flex-shrink: 0;
+            color: var(--fg);
+        }
+
         .perf-detail-playback {
             display: flex;
             align-items: center;
@@ -2227,20 +2295,67 @@
             pointer-events: none;
         }
 
-        .perf-progress {
+        .perf-progress-slider {
             flex: 1;
             min-width: 0;
+            height: 24px;
+            margin: 0;
+            padding: 0;
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+            outline: none;
+            cursor: pointer;
+        }
+
+        .perf-progress-slider::-webkit-slider-runnable-track {
+            height: 6px;
+            border-radius: 3px;
+            background: linear-gradient(
+                to right,
+                var(--n5) 0%,
+                var(--n5) var(--perf-progress, 0%),
+                var(--n2) var(--perf-progress, 0%),
+                var(--n2) 100%
+            );
+        }
+
+        .perf-progress-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 12px;
+            height: 12px;
+            margin-top: -3px;
+            border-radius: 50%;
+            background: var(--fg);
+            border: 2px solid var(--bg);
+            cursor: pointer;
+        }
+
+        .perf-progress-slider::-moz-range-track {
             height: 6px;
             border-radius: 3px;
             background: var(--n2);
-            overflow: hidden;
         }
 
-        .perf-progress-fill {
-            width: 0;
-            height: 100%;
+        .perf-progress-slider::-moz-range-progress {
+            height: 6px;
             border-radius: 3px;
             background: var(--n5);
+        }
+
+        .perf-progress-slider::-moz-range-thumb {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: var(--fg);
+            border: 2px solid var(--bg);
+            cursor: pointer;
+        }
+
+        .perf-progress-slider:disabled {
+            opacity: 0.4;
+            cursor: default;
         }
 
         .perf-list {
@@ -2658,7 +2773,7 @@
                                     <span class="perf-stat-label">Mesh pts</span>
                                 </div>
                                 <div class="perf-stat">
-                                    <span class="perf-stat-value" id="perfDetailDrawCalls" title="Estimated as texture/blend switches in the draw order">&mdash;</span>
+                                    <span class="perf-stat-value" id="perfDetailDrawCalls" title="Current (max) estimated as texture/blend switches in the draw order">&mdash;</span>
                                     <span class="perf-stat-label">Draw calls</span>
                                 </div>
                                 <div class="perf-stat">
@@ -2682,13 +2797,15 @@
                                     <span class="perf-stat-label">CPU share</span>
                                 </div>
                             </div>
+                            <div id="perfAnimDrawCalls" class="perf-anim-dc" title="Max draw calls collected per animation">
+                                <div class="perf-anim-dc-title">Max draw calls by animation</div>
+                                <div id="perfAnimDrawCallsList" class="perf-anim-dc-list"></div>
+                            </div>
                             <div class="perf-detail-playback">
                                 <button type="button" id="perfPlayPauseBtn" class="perf-playback-btn" title="Pause" aria-label="Pause">
                                     <svg viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="3" width="4" height="18"/><rect x="15" y="3" width="4" height="18"/></svg>
                                 </button>
-                                <div id="perfProgress" class="perf-progress" title="Current position across all animations">
-                                    <div id="perfProgressFill" class="perf-progress-fill"></div>
-                                </div>
+                                <input type="range" id="perfProgress" class="perf-progress-slider" min="0" max="1000" value="0" step="1" title="Current position across all animations" aria-label="Current position across all animations">
                             </div>
                         </div>
                         <div id="perfSkeletonList" class="perf-list"></div>
@@ -2703,11 +2820,12 @@
                                 <option value="slots">Slots</option>
                                 <option value="points">Mesh pts</option>
                                 <option value="drawCalls">Draw calls</option>
+                                <option value="drawCallsMax">Max draw calls</option>
                                 <option value="triangles">Triangles</option>
                                 <option value="meshes">Meshes</option>
                                 <option value="textures">Textures</option>
                             </select>
-                            <span class="perf-chart-window">avg 20 s</span>
+                            <span id="perfChartWindow" class="perf-chart-window">avg 20 s</span>
                         </div>
                         <div id="perfChartList" class="perf-list"></div>
                     </div>
@@ -5744,6 +5862,11 @@
                 lastChartRenderTime: 0,
                 progressCache: null,
                 progressButtonPlaying: null,
+                drawCallMax: new Map(),
+                animDrawCallMax: new Map(),
+                animDrawCallsSignature: null,
+                animDrawCallsSkeleton: null,
+                _perfSeeking: false,
                 overlayGraphics: null,
                 meshVertexCache: new WeakMap(),
                 forcedStates: null,
@@ -5781,6 +5904,26 @@
                     const playPauseBtn = document.getElementById('perfPlayPauseBtn');
                     if (playPauseBtn) {
                         playPauseBtn.addEventListener('click', () => this.toggleSelectedPlay());
+                    }
+
+                    const progressSlider = document.getElementById('perfProgress');
+                    if (progressSlider) {
+                        progressSlider.addEventListener('mousedown', (e) => {
+                            e.stopPropagation();
+                            this._perfSeeking = true;
+                        });
+                        progressSlider.addEventListener('touchstart', () => {
+                            this._perfSeeking = true;
+                        }, { passive: true });
+                        progressSlider.addEventListener('input', () => {
+                            this.seekSelectedProgress(progressSlider.value / 1000);
+                        });
+                        const endProgressSeek = () => { this._perfSeeking = false; };
+                        progressSlider.addEventListener('mouseup', endProgressSeek);
+                        progressSlider.addEventListener('touchend', endProgressSeek);
+                        progressSlider.addEventListener('change', endProgressSeek);
+                        window.addEventListener('mouseup', endProgressSeek);
+                        window.addEventListener('touchend', endProgressSeek);
                     }
                 },
 
@@ -5881,33 +6024,38 @@
                 },
 
                 updateSelectedProgress() {
-                    const fill = document.getElementById('perfProgressFill');
-                    const progressEl = document.getElementById('perfProgress');
+                    const slider = document.getElementById('perfProgress');
                     this.updateSelectedPlaybackButton();
-                    if (!fill) return;
+                    if (!slider) return;
+
+                    const resetProgress = (title) => {
+                        slider.disabled = true;
+                        slider.style.setProperty('--perf-progress', '0%');
+                        if (!this._perfSeeking) slider.value = '0';
+                        slider.title = title;
+                    };
 
                     if (!this.selectedName || state.activeMode !== 'performance') {
-                        fill.style.width = '0%';
-                        if (progressEl) progressEl.title = 'Current position across all animations';
+                        resetProgress('Current position across all animations');
                         return;
                     }
 
                     const item = state.museum.skeletons.find(entry => entry.skeletonName === this.selectedName);
                     const sk = state.skeletons[this.selectedName];
                     if (!item || !sk || sk.destroyed || !sk.state) {
-                        fill.style.width = '0%';
+                        resetProgress('Current position across all animations');
                         return;
                     }
 
                     const track = sk.state.getCurrent(0);
                     if (!track || !track.animation) {
-                        fill.style.width = '0%';
+                        resetProgress('Current position across all animations');
                         return;
                     }
 
                     const data = this.getProgressData(this.selectedName);
                     if (!data || data.animations.length === 0 || data.total <= 0) {
-                        fill.style.width = '0%';
+                        resetProgress('Current position across all animations');
                         return;
                     }
 
@@ -5921,7 +6069,7 @@
                     }
 
                     if (index < 0) {
-                        fill.style.width = '0%';
+                        resetProgress('Current position across all animations');
                         return;
                     }
 
@@ -5938,10 +6086,61 @@
                         ? Math.max(0, Math.min(1, progress / data.total))
                         : 0;
 
-                    fill.style.width = (ratio * 100).toFixed(2) + '%';
-                    if (progressEl) {
-                        progressEl.title = progress.toFixed(2) + ' / ' + data.total.toFixed(2) + ' s';
+                    slider.disabled = false;
+                    slider.style.setProperty('--perf-progress', (ratio * 100).toFixed(2) + '%');
+                    if (!this._perfSeeking) {
+                        slider.value = String(Math.round(ratio * 1000));
                     }
+                    slider.title = progress.toFixed(2) + ' / ' + data.total.toFixed(2) + ' s';
+                },
+
+                seekSelectedProgress(ratio) {
+                    if (state.activeMode !== 'performance' || !this.selectedName) return;
+
+                    const data = this.getProgressData(this.selectedName);
+                    if (!data || data.animations.length === 0 || data.total <= 0) return;
+
+                    const item = state.museum.skeletons.find(entry => entry.skeletonName === this.selectedName);
+                    const sk = state.skeletons[this.selectedName];
+                    if (!item || !sk || sk.destroyed || !sk.state) return;
+
+                    const clamped = Math.max(0, Math.min(1, Number(ratio) || 0));
+                    const targetTime = clamped * data.total;
+                    let index = 0;
+                    while (index < data.animations.length - 1
+                        && targetTime >= data.starts[index] + data.durations[index]) {
+                        index++;
+                    }
+
+                    const localTime = Math.max(0, Math.min(
+                        data.durations[index],
+                        targetTime - data.starts[index]
+                    ));
+                    const animation = data.animations[index];
+                    const currentTrack = sk.state.getCurrent(0);
+                    const sameAnimation = !!currentTrack
+                        && !!currentTrack.animation
+                        && currentTrack.animation.name === animation.name
+                        && !!currentTrack.listener
+                        && !!item.playAll;
+
+                    item.playAllIndex = index;
+                    item.animation = animation.name;
+
+                    if (!sameAnimation) {
+                        item.playAll = true;
+                        museumManager._playAllStep(this.selectedName);
+                    }
+
+                    const track = sk.state.getCurrent(0);
+                    if (track) {
+                        track.trackTime = localTime;
+                        // Pause must be controlled by the state time scale; a zero
+                        // track time scale would keep the animation frozen after resume.
+                        track.timeScale = 1;
+                        sk.state.timeScale = item.isPlaying ? 1 : 0;
+                    }
+                    this.updateSelectedProgress();
                 },
 
                 toggleSelectedPlay() {
@@ -6030,6 +6229,11 @@
 
                     this.progressCache = null;
                     this.progressButtonPlaying = null;
+                    this.drawCallMax.clear();
+                    this.animDrawCallMax.clear();
+                    this.animDrawCallsSignature = null;
+                    this.animDrawCallsSkeleton = null;
+                    this._perfSeeking = false;
 
                     if (this.savedShowTitles === null) {
                         this.savedShowTitles = state.museum.showTitles;
@@ -6402,8 +6606,17 @@
                     this.allowAutoSelect = true;
                     this.progressCache = null;
                     this.progressButtonPlaying = null;
-                    const progressFill = document.getElementById('perfProgressFill');
-                    if (progressFill) progressFill.style.width = '0%';
+                    this.drawCallMax.clear();
+                    this.animDrawCallMax.clear();
+                    this.animDrawCallsSignature = null;
+                    this.animDrawCallsSkeleton = null;
+                    this._perfSeeking = false;
+                    const progressSlider = document.getElementById('perfProgress');
+                    if (progressSlider) {
+                        progressSlider.value = '0';
+                        progressSlider.disabled = true;
+                        progressSlider.style.setProperty('--perf-progress', '0%');
+                    }
                     this.hideOverlay();
                     this.resetChart();
                 },
@@ -6511,18 +6724,34 @@
                     const track = sk.state ? sk.state.getCurrent(0) : null;
                     const cpuMs = cpuSample ? cpuSample.ms : 0;
                     const frameMs = this.frameMs > 0 ? this.frameMs : this.FRAME_BUDGET;
+                    const drawCallsMax = Math.max(this.drawCallMax.get(name) || 0, render.drawCalls);
+                    this.drawCallMax.set(name, drawCallsMax);
+
+                    const animationName = track && track.animation ? track.animation.name : '';
+                    if (animationName) {
+                        let animationMax = this.animDrawCallMax.get(name);
+                        if (!animationMax) {
+                            animationMax = new Map();
+                            this.animDrawCallMax.set(name, animationMax);
+                        }
+                        const previousMax = animationMax.get(animationName) || 0;
+                        if (render.drawCalls > previousMax) {
+                            animationMax.set(animationName, render.drawCalls);
+                        }
+                    }
 
                     return {
                         name: name,
                         bones: data.bones ? data.bones.length : 0,
                         slots: data.slots ? data.slots.length : 0,
-                        animation: track && track.animation ? track.animation.name : '',
+                        animation: animationName,
                         cpuMs: cpuMs,
                         cpuCount: cpuSample ? cpuSample.count : 0,
                         cpuPct: (cpuMs / frameMs) * 100,
                         points: render.points,
                         triangles: render.triangles,
                         drawCalls: render.drawCalls,
+                        drawCallsMax: drawCallsMax,
                         drawKeys: render.drawKeys,
                         textures: render.textures,
                         meshes: render.meshes,
@@ -6581,6 +6810,7 @@
                         let cpuWeight = 0;
                         let cpuSum = 0;
                         let frameSum = 0;
+                        let drawCallsMax = 0;
                         const totals = {};
                         for (const key of totalKeys) totals[key] = 0;
 
@@ -6592,6 +6822,8 @@
                             const sampleCpuWeight = sample.cpuCount > 0 ? sample.cpuCount : 0;
                             cpuWeight += sampleCpuWeight;
                             cpuSum += sample.cpuMs * sampleCpuWeight;
+
+                            if (sample.drawCalls > drawCallsMax) drawCallsMax = sample.drawCalls;
 
                             for (const key of totalKeys) {
                                 totals[key] += sample[key] * weight;
@@ -6610,6 +6842,7 @@
                             slots: totals.slots / timeWeight,
                             points: totals.points / timeWeight,
                             drawCalls: totals.drawCalls / timeWeight,
+                            drawCallsMax: drawCallsMax,
                             triangles: totals.triangles / timeWeight,
                             meshes: totals.meshes / timeWeight,
                             textures: totals.textures / timeWeight
@@ -6642,6 +6875,11 @@
                     this.lastChartRenderTime = performance.now();
 
                     const metric = state.performance.chartMetric || 'cpuMs';
+                    const windowEl = document.getElementById('perfChartWindow');
+                    if (windowEl) {
+                        const mode = metric === 'drawCallsMax' ? 'max' : 'avg';
+                        windowEl.textContent = mode + ' ' + (this.CHART_WINDOW / 1000) + ' s';
+                    }
                     const entries = this.computeChartEntries();
                     entries.sort((a, b) => {
                         const av = Number(a[metric]) || 0;
@@ -6890,6 +7128,7 @@
 
                     if (!entry) {
                         container.classList.remove('visible');
+                        this.renderAnimDrawCalls(null);
                         this.updateSelectedProgress();
                         return;
                     }
@@ -6900,13 +7139,70 @@
                     this.setText('perfDetailBones', this.formatInt(entry.bones));
                     this.setText('perfDetailSlots', this.formatInt(entry.slots));
                     this.setText('perfDetailPoints', this.formatInt(entry.points));
-                    this.setText('perfDetailDrawCalls', this.formatInt(entry.drawCalls));
+                    this.setText('perfDetailDrawCalls', this.formatInt(entry.drawCalls)
+                        + ' (max ' + this.formatInt(entry.drawCallsMax) + ')');
                     this.setText('perfDetailTriangles', this.formatInt(entry.triangles));
                     this.setText('perfDetailMeshes', this.formatInt(entry.meshes));
                     this.setText('perfDetailTextures', this.formatInt(entry.textures));
                     this.setText('perfDetailCpu', entry.cpuMs.toFixed(2) + ' ms');
                     this.setText('perfDetailCpuPct', entry.cpuPct.toFixed(1) + '%');
+                    this.renderAnimDrawCalls(entry.name);
                     this.updateSelectedProgress();
+                },
+
+                renderAnimDrawCalls(name) {
+                    const block = document.getElementById('perfAnimDrawCalls');
+                    const list = document.getElementById('perfAnimDrawCallsList');
+                    if (!block || !list) return;
+
+                    const perAnimation = name ? this.animDrawCallMax.get(name) : null;
+                    const entries = perAnimation
+                        ? Array.from(perAnimation.entries())
+                            .filter(([, max]) => max > 1)
+                            .sort((a, b) => (b[1] - a[1]) || a[0].localeCompare(b[0]))
+                        : [];
+
+                    if (entries.length === 0) {
+                        block.classList.remove('visible');
+                        list.innerHTML = '';
+                        this.animDrawCallsSignature = null;
+                        this.animDrawCallsSkeleton = null;
+                        return;
+                    }
+
+                    const signature = name + '\u0001'
+                        + entries.map(([animation, max]) => animation + ':' + max).join('\u0001');
+                    if (signature === this.animDrawCallsSignature) {
+                        block.classList.add('visible');
+                        return;
+                    }
+
+                    const skeletonChanged = this.animDrawCallsSkeleton !== name;
+                    const scrollTop = skeletonChanged ? 0 : list.scrollTop;
+                    this.animDrawCallsSignature = signature;
+                    this.animDrawCallsSkeleton = name;
+
+                    list.innerHTML = '';
+                    for (const [animation, max] of entries) {
+                        const row = document.createElement('div');
+                        row.className = 'perf-anim-dc-row';
+                        row.title = animation + ': max ' + this.formatInt(max) + ' draw calls';
+
+                        const nameEl = document.createElement('span');
+                        nameEl.className = 'perf-anim-dc-name';
+                        nameEl.textContent = animation;
+
+                        const valueEl = document.createElement('span');
+                        valueEl.className = 'perf-anim-dc-value';
+                        valueEl.textContent = this.formatInt(max);
+
+                        row.appendChild(nameEl);
+                        row.appendChild(valueEl);
+                        list.appendChild(row);
+                    }
+
+                    block.classList.add('visible');
+                    list.scrollTop = scrollTop;
                 },
 
                 renderList(entries) {
@@ -6944,6 +7240,7 @@
 
                                 const statsEl = document.createElement('div');
                                 statsEl.className = 'perf-item-stats';
+                                statsEl.title = 'B bones \u00b7 S slots \u00b7 P mesh points \u00b7 DC draw calls: current (max)';
 
                                 item.appendChild(top);
                                 item.appendChild(statsEl);
@@ -6974,7 +7271,8 @@
                         row.stats.textContent = 'B ' + this.formatInt(entry.bones)
                             + ' \u00b7 S ' + this.formatInt(entry.slots)
                             + ' \u00b7 P ' + this.formatInt(entry.points)
-                            + ' \u00b7 DC ' + this.formatInt(entry.drawCalls);
+                            + ' \u00b7 DC ' + this.formatInt(entry.drawCalls)
+                            + ' (max ' + this.formatInt(entry.drawCallsMax) + ')';
                     }
                 },
 
