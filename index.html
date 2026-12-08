@@ -2635,6 +2635,365 @@
             text-overflow: ellipsis;
             white-space: nowrap;
         }
+
+        /* ---------- Mobile forecast ---------- */
+
+        .perf-device-scroll {
+            flex: 1;
+            min-height: 0;
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding-right: 2px;
+            scrollbar-width: thin;
+            scrollbar-color: var(--n4) transparent;
+        }
+
+        .perf-device-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .perf-device-scroll::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .perf-device-scroll::-webkit-scrollbar-thumb {
+            background-color: var(--n3);
+            border-radius: 3px;
+        }
+
+        .perf-device-panel {
+            background: var(--n1);
+            border: 1px solid var(--n2);
+            border-radius: 6px;
+            padding: 8px 10px;
+            margin-bottom: 8px;
+        }
+
+        .perf-device-topline {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            margin-bottom: 4px;
+        }
+
+        .perf-device-kicker {
+            font-size: 9px;
+            color: var(--n-text-dim);
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .perf-device-band {
+            flex-shrink: 0;
+            font-family: monospace;
+            font-size: 9px;
+            color: #79c98a;
+            white-space: nowrap;
+        }
+
+        .perf-device-band.untrusted {
+            color: #d9a441;
+        }
+
+        .perf-device-select {
+            width: 100%;
+            margin-bottom: 6px;
+        }
+
+        .perf-device-only {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin: -2px 0 6px;
+            font-size: 10px;
+            color: var(--n-text);
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .perf-device-only input[type="checkbox"] {
+            margin: 0;
+            accent-color: var(--n-text);
+            transform: scale(1.05);
+            cursor: pointer;
+        }
+
+        .perf-device-value-row {
+            display: flex;
+            align-items: baseline;
+            gap: 5px;
+            min-width: 0;
+        }
+
+        .perf-device-value {
+            font-family: monospace;
+            font-size: 22px;
+            font-weight: bold;
+            line-height: 1;
+            color: var(--fg);
+            white-space: nowrap;
+        }
+
+        .perf-device-unit {
+            font-size: 9px;
+            color: var(--n-text-dim);
+            white-space: nowrap;
+        }
+
+        .perf-device-status {
+            margin-left: auto;
+            font-size: 9px;
+            font-weight: bold;
+            letter-spacing: 0.04em;
+            white-space: nowrap;
+        }
+
+        .perf-device-status.ok {
+            color: #79c98a;
+        }
+
+        .perf-device-status.warn {
+            color: #d9a441;
+        }
+
+        .perf-device-status.over {
+            color: #e05a4e;
+        }
+
+        .perf-device-bar {
+            height: 5px;
+            margin-top: 6px;
+            border-radius: 3px;
+            background: var(--n2);
+            overflow: hidden;
+        }
+
+        .perf-device-bar-fill {
+            height: 100%;
+            width: 0;
+            border-radius: 3px;
+            background: #79c98a;
+        }
+
+        .perf-device-bar-fill.warn {
+            background: #d9a441;
+        }
+
+        .perf-device-bar-fill.over {
+            background: #e05a4e;
+        }
+
+        .perf-device-meta {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 6px;
+            margin-top: 3px;
+            font-family: monospace;
+            font-size: 9px;
+            color: var(--n-text-dim);
+            white-space: nowrap;
+        }
+
+        .perf-device-breakdown {
+            margin-top: 4px;
+            font-size: 9px;
+            color: var(--n-text-dim);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .perf-device-provenance {
+            margin-top: 5px;
+            padding-top: 5px;
+            border-top: 1px solid var(--n2);
+            font-size: 9px;
+            line-height: 1.35;
+            color: var(--n-text-dim);
+        }
+
+        .perf-device-provenance.warn {
+            color: #d9a441;
+        }
+
+        .perf-device-section-title {
+            margin: 9px 0 4px;
+            font-size: 9px;
+            color: var(--n-text-dim);
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .perf-device-tier {
+            padding: 6px 7px;
+            margin-bottom: 3px;
+            border: 1px solid var(--n2);
+            border-radius: 4px;
+            background: var(--n1);
+            cursor: pointer;
+        }
+
+        .perf-device-tier:hover {
+            background: var(--n2);
+        }
+
+        .perf-device-tier-top {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 6px;
+            min-width: 0;
+        }
+
+        .perf-device-tier-name {
+            font-size: 10px;
+            font-weight: bold;
+            color: var(--n-text);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .perf-device-tier-range {
+            flex-shrink: 0;
+            font-family: monospace;
+            font-size: 10px;
+            color: var(--fg);
+            white-space: nowrap;
+        }
+
+        .perf-device-tier-sub {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 6px;
+            margin-top: 2px;
+            font-size: 9px;
+            color: var(--n-text-dim);
+            min-width: 0;
+        }
+
+        .perf-device-tier-sub span:first-child {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .perf-device-tier-sub span:last-child {
+            flex-shrink: 0;
+        }
+
+        .perf-device-tier-bar {
+            height: 3px;
+            margin-top: 4px;
+            border-radius: 2px;
+            background: var(--n2);
+            overflow: hidden;
+        }
+
+        .perf-device-tier-fill {
+            height: 100%;
+            width: 0;
+            border-radius: 2px;
+            background: var(--n5);
+        }
+
+        .perf-device-tier-fill.ok {
+            background: #79c98a;
+        }
+
+        .perf-device-tier-fill.warn {
+            background: #d9a441;
+        }
+
+        .perf-device-tier-fill.over {
+            background: #e05a4e;
+        }
+
+        .perf-device-list {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .perf-device-row {
+            padding: 5px 7px;
+            border: 1px solid transparent;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .perf-device-row:hover {
+            background: var(--n1);
+        }
+
+        .perf-device-row.selected {
+            background: var(--n2);
+            border-color: var(--n3);
+        }
+
+        .perf-device-row-top {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 8px;
+            min-width: 0;
+        }
+
+        .perf-device-row-name {
+            font-size: 11px;
+            color: var(--n-text);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .perf-device-row.selected .perf-device-row-name {
+            color: var(--fg);
+        }
+
+        .perf-device-row-ms {
+            flex-shrink: 0;
+            font-family: monospace;
+            font-size: 10px;
+            color: var(--fg);
+            white-space: nowrap;
+        }
+
+        .perf-device-row-ms.hot {
+            color: #d9a441;
+        }
+
+        .perf-device-row-ms.critical {
+            color: #e05a4e;
+        }
+
+        .perf-device-row-stats {
+            margin-top: 2px;
+            font-family: monospace;
+            font-size: 9px;
+            color: var(--n-text-dim);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .perf-device-foot {
+            margin-top: 8px;
+            padding-top: 7px;
+            border-top: 1px solid var(--n2);
+            font-size: 9px;
+            line-height: 1.4;
+            color: var(--n-text-dim);
+        }
     </style>
 </head>
 <body>
@@ -2725,10 +3084,6 @@
                                 <span class="perf-stat-label">Mesh pts</span>
                             </div>
                             <div class="perf-stat">
-                                <span class="perf-stat-value" id="perfAllDrawCalls" title="Stage-wide texture/blend switches in the current draw order">&mdash;</span>
-                                <span class="perf-stat-label" title="Stage-wide texture/blend switches in the current draw order">Draw calls</span>
-                            </div>
-                            <div class="perf-stat">
                                 <span class="perf-stat-value" id="perfAllCpu" title="All spine animation updates + renderer.render() per frame">&mdash;</span>
                                 <span class="perf-stat-label">CPU / frame</span>
                             </div>
@@ -2736,11 +3091,28 @@
                                 <span class="perf-stat-value" id="perfAllCpuPct" title="Measured CPU time divided by the measured frame time">&mdash;</span>
                                 <span class="perf-stat-label">CPU load</span>
                             </div>
+                            <div class="perf-stat">
+                                <span class="perf-stat-value" id="perfAllDrawCalls" title="Stage-wide texture/blend switches in the current draw order">&mdash;</span>
+                                <span class="perf-stat-label" title="Stage-wide texture/blend switches in the current draw order">Draw calls</span>
+                            </div>
+                            <div class="perf-stat">
+                                <span class="perf-stat-value" id="perfAllGpu" title="GPU time per frame">&mdash;</span>
+                                <span class="perf-stat-label" title="GPU time per frame">GPU / frame</span>
+                            </div>
+                            <div class="perf-stat">
+                                <span class="perf-stat-value" id="perfAllGpuPct" title="GPU time divided by the measured frame time">&mdash;</span>
+                                <span class="perf-stat-label" title="GPU time divided by the measured frame time">GPU load</span>
+                            </div>
+                            <div class="perf-stat">
+                                <span class="perf-stat-value" id="perfAllArea" title="Total screen-space area of visible region/mesh attachments">&mdash;</span>
+                                <span class="perf-stat-label" title="Total screen-space area of visible region/mesh attachments">Render area</span>
+                            </div>
                         </div>
                     </div>
                     <div class="perf-view-tabs">
                         <button type="button" id="perfElementsTab" class="perf-view-tab active">Elements</button>
                         <button type="button" id="perfChartTab" class="perf-view-tab">Chart</button>
+                        <button type="button" id="perfDevicesTab" class="perf-view-tab" title="Approximate CPU cost on real mobile devices">Mobile</button>
                     </div>
                     <div class="perf-render-row">
                         <label for="perfRenderMode">Render</label>
@@ -2789,6 +3161,10 @@
                                     <span class="perf-stat-label">Textures</span>
                                 </div>
                                 <div class="perf-stat">
+                                    <span class="perf-stat-value" id="perfDetailArea" title="Screen-space area of visible region/mesh attachments">&mdash;</span>
+                                    <span class="perf-stat-label" title="Screen-space area of visible region/mesh attachments">Render area</span>
+                                </div>
+                                <div class="perf-stat">
                                     <span class="perf-stat-value" id="perfDetailCpu" title="Spine animation update time per frame">&mdash;</span>
                                     <span class="perf-stat-label">Anim CPU</span>
                                 </div>
@@ -2819,6 +3195,7 @@
                                 <option value="bones">Bones</option>
                                 <option value="slots">Slots</option>
                                 <option value="points">Mesh pts</option>
+                                <option value="area">Render area</option>
                                 <option value="drawCalls">Draw calls</option>
                                 <option value="drawCallsMax">Max draw calls</option>
                                 <option value="triangles">Triangles</option>
@@ -2828,6 +3205,41 @@
                             <span id="perfChartWindow" class="perf-chart-window">avg 20 s</span>
                         </div>
                         <div id="perfChartList" class="perf-list"></div>
+                    </div>
+                    <div id="perfDevicesView" class="perf-view">
+                        <div class="perf-device-scroll">
+                            <div class="perf-device-panel">
+                                <div class="perf-device-topline">
+                                    <span class="perf-device-kicker">Mobile CPU forecast</span>
+                                    <span id="perfDeviceBand" class="perf-device-band">&mdash;</span>
+                                </div>
+                                <select id="perfDeviceSelect" class="perf-chart-select perf-device-select" aria-label="Target mobile device"></select>
+                                <label class="perf-device-only" title="Estimate only the skeletons currently selected in Performance mode">
+                                    <input type="checkbox" id="perfDeviceOnlySelected">
+                                    <span>Only selected</span>
+                                </label>
+                                <div class="perf-device-value-row">
+                                    <span id="perfDeviceCpu" class="perf-device-value">&mdash;</span>
+                                    <span class="perf-device-unit">ms / frame</span>
+                                    <span id="perfDeviceStatus" class="perf-device-status">&mdash;</span>
+                                </div>
+                                <div class="perf-device-bar">
+                                    <div id="perfDeviceBarFill" class="perf-device-bar-fill"></div>
+                                </div>
+                                <div class="perf-device-meta">
+                                    <span id="perfDevicePct">&mdash;</span>
+                                    <span id="perfDevicePeak">peak &mdash;</span>
+                                    <span>8 ms CPU budget</span>
+                                </div>
+                                <div id="perfDeviceBreakdown" class="perf-device-breakdown">&mdash;</div>
+                                <div id="perfDeviceProvenance" class="perf-device-provenance">&mdash;</div>
+                            </div>
+                            <div class="perf-device-section-title">Device tier ranges</div>
+                            <div id="perfDeviceTiers"></div>
+                            <div class="perf-device-section-title">Per skeleton &middot; marginal CPU</div>
+                            <div id="perfDeviceList" class="perf-device-list"></div>
+                            <div id="perfDeviceFoot" class="perf-device-foot"></div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -3713,7 +4125,9 @@
                     selectedName: null,
                     view: 'elements',
                     chartMetric: 'cpuMs',
-                    renderMode: 'normal'
+                    renderMode: 'normal',
+                    deviceLabel: null,
+                    mobileOnlySelected: false
                 }
             };
 
@@ -5833,6 +6247,912 @@
                 }
             };
 
+            /**
+             * Mobile CPU forecast.
+             *
+             * The cost model and device table come from spine-benchmark's
+             * measured calibration (packages/metrics-analyzers/data/
+             * device-calibration.json): every device was benchmarked on real
+             * scenes, then its frame CPU time was OLS-fit against the same pose
+             * features this app extracts (vertices, deformed meshes, weighted
+             * meshes, draw calls, coverage). The feature walk and the
+             * bounds-based coverage estimator mirror metrics-impact-formula's
+             * extractPoseFeatures / estimatePoseCoverage. The held-out MAPE is
+             * the honest error band; fits outside the trust bar stay pickable
+             * but are flagged.
+             *
+             * Scope is deliberately CPU only. Browsers withhold the WebGL GPU
+             * timer on mobile, so the benchmark does not publish a GPU fit; we
+             * do not invent one here either. Source: spine-benchmark (MIT).
+             */
+            const mobileDeviceForecast = {
+                BUDGET_MS: 8,
+                FRAME_MS: 1000 / 60,
+                STORAGE_KEY: 'spineViewerMobileDevice',
+                GROUP_ORDER: ['Budget Android', 'Flagship Android', 'iPhone / iPad'],
+                DEFAULT_LABEL: 'SM-A155F (ARM, Mali-G57 MC2, OpenGL ES 3.2)',
+                SUM_KEYS: [
+                    'vertices', 'nonNormalBlends', 'clippingMasks', 'meshes',
+                    'weightedMeshes', 'deformedMeshes', 'regions', 'ik',
+                    'transform', 'path', 'physics', 'drawCallEst', 'coveredFraction'
+                ],
+                DEVICES: [
+                    {
+                        label: 'TECNO LI6 (ARM, Mali-G57 MC2, OpenGL ES 3.2)',
+                        name: 'TECNO LI6',
+                        gpu: 'Mali-G57 MC2',
+                        group: 'Budget Android',
+                        screen: [720, 1600],
+                        weights: [5.673678, 0.000996, -0.005038, 0.001098, -0.000062, 0.019917],
+                        error: 0.232,
+                        r2: 0.71,
+                        trusted: true,
+                        scenes: 34,
+                        version: '0.6.1'
+                    },
+                    {
+                        label: 'SM-A155F (ARM, Mali-G57 MC2, OpenGL ES 3.2)',
+                        name: 'Samsung Galaxy A15',
+                        gpu: 'Mali-G57 MC2',
+                        group: 'Budget Android',
+                        screen: [1080, 2340],
+                        weights: [3.734204, 0.000903, 0.004294, 0.002026, -0.000028, 0.009566],
+                        error: 0.233,
+                        r2: 0.70,
+                        trusted: true,
+                        scenes: 34,
+                        version: '0.6.1'
+                    },
+                    {
+                        label: 'TECNO CL6 (ARM, Mali-G57 MC2, OpenGL ES 3.2)',
+                        name: 'TECNO CL6',
+                        gpu: 'Mali-G57 MC2',
+                        group: 'Budget Android',
+                        screen: [720, 1600],
+                        weights: [3.297949, 0.00088, 0.002298, 0.00105, -0.000022, 0.012837],
+                        error: 0.243,
+                        r2: 0.72,
+                        trusted: true,
+                        scenes: 34,
+                        version: '0.6.1'
+                    },
+                    {
+                        label: 'RMX3760 (Mali-G57)',
+                        name: 'Realme RMX3760',
+                        gpu: 'Mali-G57',
+                        group: 'Budget Android',
+                        screen: [720, 1600],
+                        weights: [4.730086, 0.001505, -0.000942, -0.001931, -0.0001, -0.007637],
+                        error: 0.396,
+                        r2: 0.49,
+                        trusted: false,
+                        scenes: 34,
+                        version: '0.6.0'
+                    },
+                    {
+                        label: 'TECNO AD8 (Mali-G710 MC10)',
+                        name: 'TECNO Phantom X2',
+                        gpu: 'Mali-G710 MC10',
+                        group: 'Flagship Android',
+                        screen: [1080, 2400],
+                        weights: [5.191257, 0.000826, -0.000412, 0.000953, -0.000032, -0.011978],
+                        error: 0.192,
+                        r2: 0.72,
+                        trusted: true,
+                        scenes: 34,
+                        version: '0.6.1'
+                    },
+                    {
+                        label: 'Pixel 7 (Mali-G710)',
+                        name: 'Pixel 7',
+                        gpu: 'Mali-G710',
+                        group: 'Flagship Android',
+                        screen: [1080, 2400],
+                        weights: [2.154578, 0.000435, -0.002206, 0.003463, -0.000022, -0.004665],
+                        error: 0.235,
+                        r2: 0.70,
+                        trusted: true,
+                        scenes: 34,
+                        version: '0.6.1'
+                    },
+                    {
+                        label: 'Pixel 9a (Mali-G715)',
+                        name: 'Pixel 9a',
+                        gpu: 'Mali-G715',
+                        group: 'Flagship Android',
+                        screen: [1080, 2424],
+                        weights: [2.281309, 0.00057, 0.000759, 0.002227, -0.000021, -0.00301],
+                        error: 0.247,
+                        r2: 0.72,
+                        trusted: true,
+                        scenes: 34,
+                        version: '0.6.1'
+                    },
+                    {
+                        label: 'Pixel 9 (Mali-G715)',
+                        name: 'Pixel 9',
+                        gpu: 'Mali-G715',
+                        group: 'Flagship Android',
+                        screen: [1080, 2424],
+                        weights: [2.392026, 0.000549, 0.003123, 0.00265, -0.000024, -0.005597],
+                        error: 0.265,
+                        r2: 0.68,
+                        trusted: true,
+                        scenes: 34,
+                        version: '0.6.1'
+                    },
+                    {
+                        label: 'SM-S921B (Samsung Xclipse 940) on Vulkan 1.3.231)',
+                        name: 'Samsung Galaxy S24',
+                        gpu: 'Samsung Xclipse 940',
+                        group: 'Flagship Android',
+                        screen: [1080, 2340],
+                        weights: [3.32319, 0.0005, -0.007166, 0.003748, -0.000048, -0.015801],
+                        error: 0.324,
+                        r2: 0.62,
+                        trusted: false,
+                        scenes: 33,
+                        version: '0.6.1'
+                    },
+                    {
+                        label: 'iPhone (Apple GPU)',
+                        name: 'iPhone',
+                        gpu: 'Apple GPU',
+                        group: 'iPhone / iPad',
+                        screen: [1170, 2532],
+                        weights: [2.696577, 0.000125, -0.000866, 0.000856, -0.000002, -0.000239],
+                        error: 0.162,
+                        r2: 0.28,
+                        trusted: false,
+                        scenes: 34,
+                        version: '0.6.0'
+                    }
+                ],
+                _byLabel: null,
+                _selectBuilt: false,
+                _rowEls: new Map(),
+                _rowSignature: null,
+                _peaks: new Map(),
+                _scenePeaks: new Map(),
+                _scratch: [],
+
+                emptyFeatures() {
+                    return {
+                        vertices: 0,
+                        nonNormalBlends: 0,
+                        clippingMasks: 0,
+                        meshes: 0,
+                        weightedMeshes: 0,
+                        deformedMeshes: 0,
+                        regions: 0,
+                        ik: 0,
+                        transform: 0,
+                        path: 0,
+                        physics: 0,
+                        drawCallEst: 0,
+                        coveredFraction: 0,
+                        overdrawFactor: 1
+                    };
+                },
+
+                deviceByLabel(label) {
+                    if (!this._byLabel) {
+                        this._byLabel = {};
+                        for (const device of this.DEVICES) this._byLabel[device.label] = device;
+                    }
+                    return this._byLabel[label] || null;
+                },
+
+                getSelectedDevice() {
+                    const select = document.getElementById('perfDeviceSelect');
+                    const label = select ? select.value : state.performance.deviceLabel;
+                    return this.deviceByLabel(label)
+                        || this.deviceByLabel(this.DEFAULT_LABEL)
+                        || this.DEVICES[0];
+                },
+
+                initSelect() {
+                    if (this._selectBuilt) return;
+                    const select = document.getElementById('perfDeviceSelect');
+                    if (!select) return;
+
+                    for (const groupName of this.GROUP_ORDER) {
+                        const groupDevices = this.DEVICES.filter(device => device.group === groupName);
+                        if (groupDevices.length === 0) continue;
+                        const optgroup = document.createElement('optgroup');
+                        optgroup.label = groupName;
+                        for (const device of groupDevices) {
+                            const option = document.createElement('option');
+                            option.value = device.label;
+                            option.textContent = this.optionLabel(device);
+                            optgroup.appendChild(option);
+                        }
+                        select.appendChild(optgroup);
+                    }
+
+                    let saved = null;
+                    try { saved = localStorage.getItem(this.STORAGE_KEY); } catch (e) {}
+                    if (!this.deviceByLabel(saved)) saved = state.performance.deviceLabel;
+                    if (!this.deviceByLabel(saved)) saved = this.DEFAULT_LABEL;
+                    select.value = saved;
+                    state.performance.deviceLabel = saved;
+
+                    select.addEventListener('change', () => {
+                        this.setDevice(select.value);
+                    });
+                    this._selectBuilt = true;
+                },
+
+                optionLabel(device) {
+                    return device.name
+                        + ' +/-' + Math.round(device.error * 100) + '%'
+                        + (device.trusted ? '' : ' unverified');
+                },
+
+                setDevice(label) {
+                    if (!this.deviceByLabel(label)) return;
+                    const select = document.getElementById('perfDeviceSelect');
+                    if (select) select.value = label;
+                    state.performance.deviceLabel = label;
+                    try { localStorage.setItem(this.STORAGE_KEY, label); } catch (e) {}
+                    if (typeof performanceManager !== 'undefined') performanceManager.renderDevices();
+                },
+
+                formatMs(ms) {
+                    const value = Math.max(0, Number(ms) || 0);
+                    if (value >= 10) return value.toFixed(1);
+                    if (value >= 1) return value.toFixed(2);
+                    return value.toFixed(3);
+                },
+
+                formatCount(value) {
+                    const number = Math.round(Number(value) || 0);
+                    if (number >= 10000) return (number / 1000).toFixed(0) + 'k';
+                    if (number >= 1000) return (number / 1000).toFixed(1) + 'k';
+                    return String(number);
+                },
+
+                statusOf(ms) {
+                    const ratio = ms / this.BUDGET_MS;
+                    return ratio >= 1 ? 'over' : (ratio >= 0.8 ? 'warn' : 'ok');
+                },
+
+                statusLabel(status) {
+                    return status === 'over' ? 'OVER' : (status === 'warn' ? 'TIGHT' : 'OK');
+                },
+
+                resetPeaks() {
+                    this._peaks.clear();
+                    this._scenePeaks.clear();
+                },
+
+                predict(device, features, includeFixed) {
+                    const weights = device.weights;
+                    let coveredKpx = 0;
+                    if (device.screen && features.coveredFraction) {
+                        coveredKpx = features.coveredFraction
+                            * device.screen[0] * device.screen[1] / 1000;
+                    }
+                    let ms = includeFixed ? weights[0] : 0;
+                    ms += (features.vertices || 0) * weights[1];
+                    ms += (features.deformedMeshes || 0) * weights[2];
+                    ms += (features.weightedMeshes || 0) * weights[3];
+                    ms += coveredKpx * weights[4];
+                    ms += (features.drawCallEst || 0) * weights[5];
+                    return Math.max(0, ms);
+                },
+
+                attachmentBox(attachment, slot, isMesh) {
+                    const fn = attachment.computeWorldVertices;
+                    if (typeof fn !== 'function') return null;
+                    const scratch = this._scratch;
+                    let count = 8;
+
+                    try {
+                        if (isMesh) {
+                            count = attachment.worldVerticesLength || 0;
+                            if (count < 4) return null;
+                            if (scratch.length < count) scratch.length = count;
+                            fn.call(attachment, slot, 0, count, scratch, 0, 2);
+                        } else {
+                            if (scratch.length < count) scratch.length = count;
+                            fn.call(attachment, slot, scratch, 0, 2);
+                        }
+                    } catch (e) {
+                        return null;
+                    }
+
+                    let minX = Infinity;
+                    let minY = Infinity;
+                    let maxX = -Infinity;
+                    let maxY = -Infinity;
+                    for (let i = 0; i < count; i += 2) {
+                        const x = scratch[i];
+                        const y = scratch[i + 1];
+                        if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+                        if (x < minX) minX = x;
+                        if (x > maxX) maxX = x;
+                        if (y < minY) minY = y;
+                        if (y > maxY) maxY = y;
+                    }
+                    if (!(maxX > minX) || !(maxY > minY)) return null;
+                    return { minX: minX, minY: minY, maxX: maxX, maxY: maxY };
+                },
+
+                coverageFromBoxes(boxes, canvasW, canvasH) {
+                    if (!boxes.length || canvasW <= 0 || canvasH <= 0) {
+                        return { coveredPx: 0, overdrawFactor: 1 };
+                    }
+
+                    let minX = Infinity;
+                    let minY = Infinity;
+                    let maxX = -Infinity;
+                    let maxY = -Infinity;
+                    for (const box of boxes) {
+                        if (box.minX < minX) minX = box.minX;
+                        if (box.minY < minY) minY = box.minY;
+                        if (box.maxX > maxX) maxX = box.maxX;
+                        if (box.maxY > maxY) maxY = box.maxY;
+                    }
+                    const width = maxX - minX;
+                    const height = maxY - minY;
+                    if (!(width > 0) || !(height > 0)) {
+                        return { coveredPx: 0, overdrawFactor: 1 };
+                    }
+
+                    const grid = 32;
+                    const cellW = width / grid;
+                    const cellH = height / grid;
+                    const hits = new Uint16Array(grid * grid);
+
+                    for (const box of boxes) {
+                        const x0 = Math.max(0, Math.floor((box.minX - minX) / cellW));
+                        const x1 = Math.min(grid - 1, Math.ceil((box.maxX - minX) / cellW) - 1);
+                        const y0 = Math.max(0, Math.floor((box.minY - minY) / cellH));
+                        const y1 = Math.min(grid - 1, Math.ceil((box.maxY - minY) / cellH) - 1);
+                        for (let y = y0; y <= y1; y++) {
+                            const row = y * grid;
+                            for (let x = x0; x <= x1; x++) hits[row + x]++;
+                        }
+                    }
+
+                    let coveredCells = 0;
+                    let paintedCells = 0;
+                    for (let i = 0; i < hits.length; i++) {
+                        if (hits[i] > 0) {
+                            coveredCells++;
+                            paintedCells += hits[i];
+                        }
+                    }
+                    if (coveredCells === 0) {
+                        return { coveredPx: 0, overdrawFactor: 1 };
+                    }
+                    return {
+                        coveredPx: coveredCells * cellW * cellH,
+                        overdrawFactor: Math.max(1, Math.round((paintedCells / coveredCells) * 100) / 100)
+                    };
+                },
+
+                collectSkeletonFeatures(sk, canvasW, canvasH) {
+                    const features = this.emptyFeatures();
+                    if (typeof spine === 'undefined') return { features: features, boxes: [] };
+                    const skeleton = sk.skeleton;
+                    if (!skeleton) return { features: features, boxes: [] };
+
+                    const goAlpha = sk.alpha == null ? 1 : sk.alpha;
+                    const skeletonAlpha = skeleton.color ? skeleton.color.a : 1;
+                    if (goAlpha <= 0 || skeletonAlpha <= 0) return { features: features, boxes: [] };
+
+                    const drawOrder = skeleton.drawOrder || skeleton.slots || [];
+                    const matrix = sk.worldTransform || null;
+                    const useMatrix = !!matrix
+                        && Number.isFinite(matrix.a) && Number.isFinite(matrix.b)
+                        && Number.isFinite(matrix.c) && Number.isFinite(matrix.d)
+                        && Number.isFinite(matrix.tx) && Number.isFinite(matrix.ty);
+                    const fallbackScaleX = sk.scale ? sk.scale.x : 1;
+                    const fallbackScaleY = sk.scale ? sk.scale.y : 1;
+                    const boxes = [];
+                    let prevPage = null;
+                    let prevBlend = -1;
+
+                    for (const slot of drawOrder) {
+                        const attachment = slot.getAttachment
+                            ? slot.getAttachment()
+                            : slot.attachment;
+                        if (!attachment) continue;
+
+                        const slotAlpha = slot.color ? slot.color.a : 1;
+                        const attachmentAlpha = attachment.color ? attachment.color.a : 1;
+                        if (skeletonAlpha * slotAlpha * attachmentAlpha <= 0) continue;
+                        if (slot.bone && slot.bone.active === false) continue;
+
+                        const isClipping = spine.ClippingAttachment
+                            && attachment instanceof spine.ClippingAttachment;
+                        if (isClipping) {
+                            features.clippingMasks++;
+                            continue;
+                        }
+
+                        const isMesh = spine.MeshAttachment
+                            && attachment instanceof spine.MeshAttachment;
+                        const isRegion = spine.RegionAttachment
+                            && attachment instanceof spine.RegionAttachment;
+                        if (!isMesh && !isRegion) continue;
+
+                        const blend = slot.data && slot.data.blendMode != null
+                            ? slot.data.blendMode
+                            : 0;
+                        if (blend !== 0) features.nonNormalBlends++;
+
+                        let page = null;
+                        try {
+                            page = attachment.region && attachment.region.page
+                                ? attachment.region.page
+                                : null;
+                        } catch (e) {}
+                        if (page != null) {
+                            if (features.drawCallEst === 0 || page !== prevPage || blend !== prevBlend) {
+                                features.drawCallEst++;
+                            }
+                            prevPage = page;
+                            prevBlend = blend;
+                        }
+
+                        if (isMesh) {
+                            features.meshes++;
+                            features.vertices += (attachment.worldVerticesLength || 0) / 2;
+                            if (attachment.bones && attachment.bones.length > 0) {
+                                features.weightedMeshes++;
+                            }
+                            if (slot.deform && slot.deform.length > 0) {
+                                features.deformedMeshes++;
+                            }
+                        } else {
+                            features.regions++;
+                            features.vertices += 4;
+                        }
+
+                        const box = this.attachmentBox(attachment, slot, isMesh);
+                        if (!box) continue;
+
+                        let boxMinX = Infinity;
+                        let boxMinY = Infinity;
+                        let boxMaxX = -Infinity;
+                        let boxMaxY = -Infinity;
+                        const corners = [
+                            [box.minX, box.minY],
+                            [box.maxX, box.minY],
+                            [box.minX, box.maxY],
+                            [box.maxX, box.maxY]
+                        ];
+                        for (const corner of corners) {
+                            const screenX = useMatrix
+                                ? matrix.a * corner[0] + matrix.c * corner[1] + matrix.tx
+                                : sk.x + corner[0] * fallbackScaleX;
+                            const screenY = useMatrix
+                                ? matrix.b * corner[0] + matrix.d * corner[1] + matrix.ty
+                                : sk.y + corner[1] * fallbackScaleY;
+                            if (screenX < boxMinX) boxMinX = screenX;
+                            if (screenX > boxMaxX) boxMaxX = screenX;
+                            if (screenY < boxMinY) boxMinY = screenY;
+                            if (screenY > boxMaxY) boxMaxY = screenY;
+                        }
+                        if (boxMaxX < 0 || boxMaxY < 0 || boxMinX > canvasW || boxMinY > canvasH) continue;
+                        boxes.push({
+                            minX: Math.max(0, boxMinX),
+                            minY: Math.max(0, boxMinY),
+                            maxX: Math.min(canvasW, boxMaxX),
+                            maxY: Math.min(canvasH, boxMaxY)
+                        });
+                    }
+
+                    const countActive = (list) => {
+                        let count = 0;
+                        if (!list) return 0;
+                        for (const constraint of list) {
+                            if (constraint.active) count++;
+                        }
+                        return count;
+                    };
+                    features.ik = countActive(skeleton.ikConstraints);
+                    features.transform = countActive(skeleton.transformConstraints);
+                    features.path = countActive(skeleton.pathConstraints);
+                    features.physics = countActive(skeleton.physicsConstraints);
+
+                    const coverage = this.coverageFromBoxes(boxes, canvasW, canvasH);
+                    if (coverage.coveredPx > 0) {
+                        features.coveredFraction = Math.min(
+                            1,
+                            coverage.coveredPx / (canvasW * canvasH)
+                        );
+                        features.overdrawFactor = coverage.overdrawFactor;
+                    }
+                    return { features: features, boxes: boxes };
+                },
+
+                collectScene(entries) {
+                    const totals = this.emptyFeatures();
+                    const perSkeleton = [];
+                    const allBoxes = [];
+                    const canvasW = state.app ? state.app.screen.width : 0;
+                    const canvasH = state.app ? state.app.screen.height : 0;
+                    const emptyCoverage = { coveredFraction: 0, overdrawFactor: 1 };
+                    if (!entries || entries.length === 0 || canvasW <= 0 || canvasH <= 0) {
+                        return {
+                            totals: totals,
+                            perSkeleton: perSkeleton,
+                            count: 0,
+                            coverage: emptyCoverage
+                        };
+                    }
+
+                    let overdrawWeight = 0;
+                    for (const entry of entries) {
+                        const item = state.museum.skeletons.find(
+                            candidate => candidate.skeletonName === entry.name
+                        );
+                        if (item && item.visible === false) continue;
+                        const sk = state.skeletons[entry.name];
+                        if (!sk || sk.destroyed || !sk.skeleton) continue;
+
+                        const sample = this.collectSkeletonFeatures(sk, canvasW, canvasH);
+                        const features = sample.features;
+                        for (const key of this.SUM_KEYS) totals[key] += features[key];
+                        overdrawWeight += features.overdrawFactor * features.coveredFraction;
+                        for (const box of sample.boxes) allBoxes.push(box);
+                        perSkeleton.push({
+                            name: entry.name,
+                            animation: entry.animation || '',
+                            features: features
+                        });
+                    }
+
+                    totals.overdrawFactor = totals.coveredFraction > 0
+                        ? overdrawWeight / totals.coveredFraction
+                        : 1;
+                    const sceneCoverage = this.coverageFromBoxes(allBoxes, canvasW, canvasH);
+                    return {
+                        totals: totals,
+                        perSkeleton: perSkeleton,
+                        count: perSkeleton.length,
+                        coverage: {
+                            coveredFraction: Math.min(
+                                1,
+                                sceneCoverage.coveredPx / (canvasW * canvasH)
+                            ),
+                            overdrawFactor: sceneCoverage.overdrawFactor
+                        }
+                    };
+                },
+
+                filterEntries(entries) {
+                    const list = entries || [];
+                    if (!state.performance.mobileOnlySelected) return list;
+                    const selected = new Set(state.museum.selectedSkeletons || []);
+                    return list.filter(entry => selected.has(entry.name));
+                },
+
+                render(entries, onSelect) {
+                    if (state.performance.view !== 'devices') return;
+                    this.initSelect();
+                    const select = document.getElementById('perfDeviceSelect');
+                    const device = this.getSelectedDevice();
+                    if (select && select.value !== device.label) select.value = device.label;
+
+                    const evaluated = this.filterEntries(entries);
+                    const scene = this.collectScene(evaluated);
+                    const cpu = this.predict(device, scene.totals, true);
+                    const marginal = this.predict(device, scene.totals, false);
+                    const fixed = Math.max(0, cpu - marginal);
+                    const ratio = cpu / this.BUDGET_MS;
+                    const status = this.statusOf(cpu);
+                    const selectionKey = state.performance.mobileOnlySelected
+                        ? (state.museum.selectedSkeletons || []).slice().sort().join('\u0001')
+                        : '*';
+                    const scenePeakKey = device.label + '\u0001' + selectionKey;
+                    const scenePeak = scene.count > 0
+                        ? Math.max(this._scenePeaks.get(scenePeakKey) || 0, cpu)
+                        : 0;
+                    if (scene.count > 0) this._scenePeaks.set(scenePeakKey, scenePeak);
+
+                    const bandEl = document.getElementById('perfDeviceBand');
+                    if (bandEl) {
+                        bandEl.textContent = '+/-' + Math.round(device.error * 100) + '%';
+                        bandEl.className = 'perf-device-band' + (device.trusted ? '' : ' untrusted');
+                        bandEl.title = device.trusted
+                            ? 'Held-out error of the measured calibration (trusted fit)'
+                            : 'Held-out error of an unverified fit - treat as a rough estimate';
+                    }
+
+                    const cpuEl = document.getElementById('perfDeviceCpu');
+                    if (cpuEl) {
+                        cpuEl.textContent = scene.count > 0 ? this.formatMs(cpu) : '\u2014';
+                        cpuEl.title = 'Predicted Spine CPU per frame for the current '
+                            + (state.performance.mobileOnlySelected ? 'selection' : 'scene')
+                            + ' on ' + device.name + '.';
+                    }
+
+                    const statusEl = document.getElementById('perfDeviceStatus');
+                    if (statusEl) {
+                        statusEl.textContent = scene.count > 0 ? this.statusLabel(status) : '\u2014';
+                        statusEl.className = 'perf-device-status ' + status;
+                    }
+
+                    const fillEl = document.getElementById('perfDeviceBarFill');
+                    if (fillEl) {
+                        fillEl.style.width = scene.count > 0
+                            ? Math.max(0, Math.min(100, ratio * 100)) + '%'
+                            : '0%';
+                        fillEl.className = 'perf-device-bar-fill ' + status;
+                    }
+
+                    const pctEl = document.getElementById('perfDevicePct');
+                    if (pctEl) {
+                        pctEl.textContent = scene.count > 0
+                            ? (ratio * 100).toFixed(0) + '%'
+                            : '\u2014';
+                        pctEl.title = 'Share of the 8 ms CPU budget used by the predicted Spine cost.';
+                    }
+
+                    const peakEl = document.getElementById('perfDevicePeak');
+                    if (peakEl) {
+                        peakEl.textContent = scene.count > 0
+                            ? 'peak ' + this.formatMs(scenePeak) + ' ms'
+                            : 'peak \u2014';
+                        peakEl.title = 'Worst '
+                            + (state.performance.mobileOnlySelected ? 'selection' : 'scene')
+                            + ' CPU seen while the performance preview cycles animations on '
+                            + device.name + '.';
+                    }
+
+                    const breakdownEl = document.getElementById('perfDeviceBreakdown');
+                    if (breakdownEl) {
+                        if (scene.count > 0) {
+                            const countWord = state.performance.mobileOnlySelected
+                                ? 'selected'
+                                : (scene.count === 1 ? 'spine' : 'spines');
+                            breakdownEl.textContent = scene.count + ' ' + countWord
+                                + ' \u00b7 marginal ' + this.formatMs(marginal)
+                                + ' \u00b7 fixed +' + this.formatMs(fixed);
+                            breakdownEl.title = 'Scene forecast = marginal cost of '
+                                + (state.performance.mobileOnlySelected ? 'the selected spines' : 'every visible spine')
+                                + ' + the fixed per-frame overhead baked into the device fit. The fixed part was measured on board-scale scenes, so with only a few spines it is a conservative upper bound.';
+                        } else {
+                            breakdownEl.textContent = state.performance.mobileOnlySelected
+                                ? 'No selected skeletons'
+                                : 'No visible skeletons';
+                            breakdownEl.title = '';
+                        }
+                    }
+
+                    const provenanceEl = document.getElementById('perfDeviceProvenance');
+                    if (provenanceEl) {
+                        provenanceEl.title = 'R2 is how much variance the fit explains on its calibration scenes; held-out error is the out-of-sample error band from 5-fold validation.';
+                        if (device.trusted) {
+                            provenanceEl.className = 'perf-device-provenance';
+                            provenanceEl.textContent = 'Measured fit: ' + device.name
+                                + ' (' + device.gpu + ') \u00b7 ' + device.scenes + ' scenes \u00b7 R2 '
+                                + device.r2.toFixed(2) + ' \u00b7 held-out error +/-'
+                                + Math.round(device.error * 100) + '%. CPU only - GPU time is not predicted.';
+                        } else {
+                            provenanceEl.className = 'perf-device-provenance warn';
+                            provenanceEl.textContent = 'Unverified fit: ' + device.name
+                                + ' (' + device.gpu + ') \u00b7 ' + device.scenes + ' scenes \u00b7 R2 '
+                                + device.r2.toFixed(2) + ' \u00b7 held-out error +/-'
+                                + Math.round(device.error * 100)
+                                + '%. Above the trust bar or a pre-fix capture - treat as a rough estimate.';
+                        }
+                    }
+
+                    this.renderTiers(scene.totals, scene.count);
+                    this.renderList(evaluated, scene.perSkeleton, device, onSelect);
+                    this.renderFoot(scene.totals, scene.count, scene.coverage);
+                },
+
+                renderTiers(totals, count) {
+                    const container = document.getElementById('perfDeviceTiers');
+                    if (!container) return;
+                    container.innerHTML = '';
+
+                    for (const groupName of this.GROUP_ORDER) {
+                        const devices = this.DEVICES.filter(device => device.group === groupName);
+                        if (devices.length === 0) continue;
+                        const trusted = devices.filter(device => device.trusted);
+                        const pool = trusted.length > 0 ? trusted : devices;
+                        const values = pool.map(device => this.predict(device, totals, true));
+                        const min = values.length ? Math.min.apply(null, values) : 0;
+                        const max = values.length ? Math.max.apply(null, values) : 0;
+                        const worstStatus = this.statusOf(max);
+                        const rangeText = count > 0
+                            ? (max - min < 0.005
+                                ? this.formatMs(max) + ' ms'
+                                : this.formatMs(min) + ' - ' + this.formatMs(max) + ' ms')
+                            : '\u2014';
+
+                        const row = document.createElement('div');
+                        row.className = 'perf-device-tier';
+                        row.title = groupName + ': click to pick the lowest-error calibrated device in this tier';
+
+                        const top = document.createElement('div');
+                        top.className = 'perf-device-tier-top';
+                        const nameEl = document.createElement('span');
+                        nameEl.className = 'perf-device-tier-name';
+                        nameEl.textContent = groupName;
+                        const rangeEl = document.createElement('span');
+                        rangeEl.className = 'perf-device-tier-range';
+                        rangeEl.textContent = rangeText;
+                        top.appendChild(nameEl);
+                        top.appendChild(rangeEl);
+
+                        const sub = document.createElement('div');
+                        sub.className = 'perf-device-tier-sub';
+                        const trustEl = document.createElement('span');
+                        trustEl.textContent = trusted.length > 0
+                            ? trusted.length + '/' + devices.length + ' trusted'
+                            : devices.length + ' tested \u00b7 unverified';
+                        const sampleEl = document.createElement('span');
+                        sampleEl.textContent = pool.length + ' used';
+                        sub.appendChild(trustEl);
+                        sub.appendChild(sampleEl);
+
+                        const bar = document.createElement('div');
+                        bar.className = 'perf-device-tier-bar';
+                        const fill = document.createElement('div');
+                        fill.className = 'perf-device-tier-fill ' + (count > 0 ? worstStatus : '');
+                        fill.style.width = count > 0
+                            ? Math.max(0, Math.min(100, (max / this.BUDGET_MS) * 100)) + '%'
+                            : '0%';
+                        bar.appendChild(fill);
+
+                        row.appendChild(top);
+                        row.appendChild(sub);
+                        row.appendChild(bar);
+                        row.addEventListener('click', () => {
+                            if (pool.length > 0) this.setDevice(pool[0].label);
+                        });
+                        container.appendChild(row);
+                    }
+                },
+
+                renderList(entries, perSkeleton, device, onSelect) {
+                    const container = document.getElementById('perfDeviceList');
+                    if (!container) return;
+
+                    const byName = new Map(perSkeleton.map(item => [item.name, item]));
+                    const signature = entries.map(entry => entry.name).join('\u0001');
+                    if (signature !== this._rowSignature) {
+                        container.innerHTML = '';
+                        this._rowEls.clear();
+                        this._rowSignature = signature;
+
+                        if (entries.length === 0) {
+                            const empty = document.createElement('div');
+                            empty.className = 'perf-empty';
+                            empty.textContent = state.performance.mobileOnlySelected
+                                ? 'No selected skeletons'
+                                : 'No skeletons loaded';
+                            container.appendChild(empty);
+                        } else {
+                            for (const entry of entries) {
+                                const row = document.createElement('div');
+                                row.className = 'perf-device-row';
+
+                                const top = document.createElement('div');
+                                top.className = 'perf-device-row-top';
+                                const nameEl = document.createElement('span');
+                                nameEl.className = 'perf-device-row-name';
+                                nameEl.textContent = entry.name;
+                                const msEl = document.createElement('span');
+                                msEl.className = 'perf-device-row-ms';
+                                top.appendChild(nameEl);
+                                top.appendChild(msEl);
+
+                                const stats = document.createElement('div');
+                                stats.className = 'perf-device-row-stats';
+
+                                row.appendChild(top);
+                                row.appendChild(stats);
+                                row.addEventListener('click', () => {
+                                    if (typeof onSelect === 'function') onSelect(entry.name);
+                                });
+
+                                container.appendChild(row);
+                                this._rowEls.set(entry.name, {
+                                    el: row,
+                                    ms: msEl,
+                                    stats: stats
+                                });
+                            }
+                        }
+                    }
+
+                    const selectedSet = new Set(state.museum.selectedSkeletons || []);
+                    for (const entry of entries) {
+                        const row = this._rowEls.get(entry.name);
+                        if (!row) continue;
+                        const item = byName.get(entry.name);
+                        if (!item) {
+                            row.ms.textContent = '\u2014';
+                            row.stats.textContent = '';
+                            continue;
+                        }
+
+                        const ms = this.predict(device, item.features, false);
+                        const peakKey = device.label + '\u0001' + entry.name;
+                        const peak = Math.max(this._peaks.get(peakKey) || 0, ms);
+                        this._peaks.set(peakKey, peak);
+                        row.ms.textContent = this.formatMs(ms) + ' ms';
+                        row.ms.className = 'perf-device-row-ms'
+                            + (ms >= 1 ? ' critical' : (ms >= 0.5 ? ' hot' : ''));
+
+                        const f = item.features;
+                        let stats = 'V ' + this.formatCount(f.vertices)
+                            + ' \u00b7 DC ' + this.formatCount(f.drawCallEst)
+                            + ' \u00b7 M ' + this.formatCount(f.meshes);
+                        let detail = 'Verts ' + this.formatCount(f.vertices)
+                            + ' \u00b7 draws ' + this.formatCount(f.drawCallEst)
+                            + ' \u00b7 meshes ' + this.formatCount(f.meshes);
+                        if (f.weightedMeshes > 0) {
+                            stats += ' \u00b7 W ' + this.formatCount(f.weightedMeshes);
+                            detail += ' \u00b7 weighted ' + this.formatCount(f.weightedMeshes);
+                        }
+                        if (f.nonNormalBlends > 0) {
+                            stats += ' \u00b7 B ' + this.formatCount(f.nonNormalBlends);
+                            detail += ' \u00b7 blends ' + this.formatCount(f.nonNormalBlends);
+                        }
+                        if (f.clippingMasks > 0) {
+                            stats += ' \u00b7 C ' + this.formatCount(f.clippingMasks);
+                            detail += ' \u00b7 clips ' + this.formatCount(f.clippingMasks);
+                        }
+                        if (f.ik + f.transform + f.path + f.physics > 0) {
+                            stats += ' \u00b7 K ' + this.formatCount(f.ik + f.transform + f.path + f.physics);
+                            detail += ' \u00b7 constraints ' + this.formatCount(f.ik + f.transform + f.path + f.physics);
+                        }
+                        detail += ' \u00b7 coverage ' + (f.coveredFraction * 100).toFixed(1) + '%';
+                        row.stats.textContent = 'peak ' + this.formatMs(peak) + ' \u00b7 ' + stats;
+                        row.el.title = 'Peak seen: ' + this.formatMs(peak) + ' ms\n'
+                            + detail
+                            + '\n\nMarginal cost of adding one more copy of this spine on ' + device.name + '.';
+
+                        const isSelected = selectedSet.size > 0
+                            ? selectedSet.has(entry.name)
+                            : false;
+                        row.el.classList.toggle('selected', isSelected);
+                    }
+                },
+
+                syncSelection() {
+                    const selectedSet = new Set(state.museum.selectedSkeletons || []);
+                    for (const [name, row] of this._rowEls) {
+                        row.el.classList.toggle('selected', selectedSet.has(name));
+                    }
+                },
+
+                renderFoot(totals, count, coverage) {
+                    const foot = document.getElementById('perfDeviceFoot');
+                    if (!foot) return;
+                    if (count === 0) {
+                        foot.textContent = state.performance.mobileOnlySelected
+                            ? 'No selected skeletons. Select one or more skeletons in Performance mode, or turn off "Only selected".'
+                            : 'Load skeletons to forecast a mobile device. The model is CPU only; mobile browsers do not expose GPU time.';
+                        return;
+                    }
+                    const sceneCoverage = coverage || { coveredFraction: 0, overdrawFactor: 1 };
+                    foot.textContent = 'Scene work: '
+                        + this.formatCount(totals.vertices) + ' verts \u00b7 '
+                        + this.formatCount(totals.drawCallEst) + ' draws \u00b7 '
+                        + (sceneCoverage.coveredFraction * 100).toFixed(1) + '% screen coverage \u00b7 '
+                        + sceneCoverage.overdrawFactor.toFixed(2) + 'x overdraw \u00b7 '
+                        + this.formatCount(totals.nonNormalBlends) + ' blends \u00b7 '
+                        + this.formatCount(totals.clippingMasks) + ' clips. '
+                        + 'Coverage is estimated from attachment bounds on the current composition, scaled to the device screen. '
+                        + 'Budget is ' + this.BUDGET_MS + ' ms of a '
+                        + this.FRAME_MS.toFixed(1) + ' ms 60 FPS frame. '
+                        + 'CPU only: mobile browsers do not expose GPU time. '
+                        + 'Assumes normal rendering. Fits: spine-benchmark device calibration, 2026-07.';
+                }
+            };
+
             const performanceManager = {
                 REFRESH_INTERVAL: 400,
                 FRAME_BUDGET: 16.667,
@@ -5871,6 +7191,19 @@
                 meshVertexCache: new WeakMap(),
                 forcedStates: null,
                 savedShowTitles: null,
+                gpuTimer: {
+                    gl: null,
+                    ext: null,
+                    isWebGL2: false,
+                    checked: false,
+                    supported: false,
+                    reason: 'GPU timing not initialized',
+                    active: null,
+                    pending: null,
+                    sum: 0,
+                    count: 0,
+                    displayMs: 0
+                },
 
                 init() {
                     this.installHooks();
@@ -5879,8 +7212,20 @@
 
                     const elementsTab = document.getElementById('perfElementsTab');
                     const chartTab = document.getElementById('perfChartTab');
+                    const devicesTab = document.getElementById('perfDevicesTab');
                     if (elementsTab) elementsTab.addEventListener('click', () => this.setView('elements'));
                     if (chartTab) chartTab.addEventListener('click', () => this.setView('chart'));
+                    if (devicesTab) devicesTab.addEventListener('click', () => this.setView('devices'));
+                    mobileDeviceForecast.initSelect();
+
+                    const onlySelected = document.getElementById('perfDeviceOnlySelected');
+                    if (onlySelected) {
+                        onlySelected.checked = !!state.performance.mobileOnlySelected;
+                        onlySelected.addEventListener('change', () => {
+                            state.performance.mobileOnlySelected = onlySelected.checked;
+                            this.renderDevices();
+                        });
+                    }
 
                     const metricSelect = document.getElementById('perfChartMetric');
                     if (metricSelect) {
@@ -5928,25 +7273,35 @@
                 },
 
                 setView(view) {
-                    if (view !== 'elements' && view !== 'chart') return;
+                    if (view !== 'elements' && view !== 'chart' && view !== 'devices') return;
                     state.performance.view = view;
 
                     const elementsTab = document.getElementById('perfElementsTab');
                     const chartTab = document.getElementById('perfChartTab');
+                    const devicesTab = document.getElementById('perfDevicesTab');
                     const elementsView = document.getElementById('perfElementsView');
                     const chartView = document.getElementById('perfChartView');
+                    const devicesView = document.getElementById('perfDevicesView');
 
                     if (elementsTab) elementsTab.classList.toggle('active', view === 'elements');
                     if (chartTab) chartTab.classList.toggle('active', view === 'chart');
+                    if (devicesTab) devicesTab.classList.toggle('active', view === 'devices');
                     if (elementsView) elementsView.classList.toggle('active', view === 'elements');
                     if (chartView) chartView.classList.toggle('active', view === 'chart');
+                    if (devicesView) devicesView.classList.toggle('active', view === 'devices');
 
                     if (view === 'chart') {
                         this.updateChartIfDue(true);
+                    } else if (view === 'devices') {
+                        this.renderDevices();
                     } else {
                         this.renderList(this.entries);
                         this.renderDetail(this.entries.find(entry => entry.name === this.selectedName) || null);
                     }
+                },
+
+                renderDevices() {
+                    mobileDeviceForecast.render(this.entries, (name) => this.select(name));
                 },
 
                 syncSelectionFromMuseum() {
@@ -5971,6 +7326,7 @@
                     for (const [rowName, row] of this.chartRowEls) {
                         row.el.classList.toggle('selected', selectedSet.has(rowName));
                     }
+                    mobileDeviceForecast.syncSelection();
 
                     const entry = this.entries.find(item => item.name === primary) || null;
                     this.renderDetail(entry);
@@ -6198,6 +7554,173 @@
                     this.renderSample.count++;
                 },
 
+                initGpuTimer() {
+                    const timer = this.gpuTimer;
+                    const renderer = state.app ? state.app.renderer : null;
+                    const gl = renderer && renderer.gl ? renderer.gl : null;
+                    if (!gl) {
+                        timer.supported = false;
+                        timer.reason = 'no WebGL context';
+                        this.updateGpuTitle();
+                        return;
+                    }
+                    if (timer.checked && timer.gl === gl) return;
+
+                    this.discardGpuQueries();
+                    timer.gl = gl;
+                    timer.ext = null;
+                    timer.checked = true;
+                    timer.isWebGL2 = typeof WebGL2RenderingContext !== 'undefined'
+                        && gl instanceof WebGL2RenderingContext;
+                    try {
+                        timer.ext = timer.isWebGL2
+                            ? gl.getExtension('EXT_disjoint_timer_query_webgl2')
+                            : gl.getExtension('EXT_disjoint_timer_query');
+                    } catch (e) {
+                        timer.ext = null;
+                    }
+                    timer.supported = !!timer.ext;
+                    timer.reason = timer.supported ? '' : (timer.isWebGL2
+                        ? 'EXT_disjoint_timer_query_webgl2 is not available'
+                        : 'EXT_disjoint_timer_query is not available');
+                    this.updateGpuTitle();
+                },
+
+                updateGpuTitle() {
+                    const timer = this.gpuTimer;
+                    const title = timer.supported
+                        ? 'GPU time per frame measured with '
+                            + (timer.isWebGL2 ? 'EXT_disjoint_timer_query_webgl2' : 'EXT_disjoint_timer_query')
+                        : 'GPU timing unavailable: ' + timer.reason;
+                    const gpuEl = document.getElementById('perfAllGpu');
+                    const pctEl = document.getElementById('perfAllGpuPct');
+                    if (gpuEl) gpuEl.title = title;
+                    if (pctEl) {
+                        pctEl.title = timer.supported
+                            ? 'GPU time divided by the measured frame time'
+                            : 'GPU timing unavailable: ' + timer.reason;
+                    }
+                },
+
+                deleteGpuQuery(query) {
+                    const timer = this.gpuTimer;
+                    if (!query) return;
+                    try {
+                        if (timer.isWebGL2) {
+                            timer.gl.deleteQuery(query);
+                        } else if (timer.ext) {
+                            timer.ext.deleteQueryEXT(query);
+                        }
+                    } catch (e) {}
+                },
+
+                discardGpuQueries() {
+                    const timer = this.gpuTimer;
+                    const queries = [timer.active, timer.pending];
+                    timer.active = null;
+                    timer.pending = null;
+                    for (const query of queries) this.deleteGpuQuery(query);
+                },
+
+                beginGpuFrame() {
+                    const timer = this.gpuTimer;
+                    if (!timer.supported) return;
+                    this.pollGpuQuery();
+                    if (timer.active || timer.pending) return;
+                    try {
+                        const query = timer.isWebGL2
+                            ? timer.gl.createQuery()
+                            : timer.ext.createQueryEXT();
+                        if (!query) return;
+                        timer.active = query;
+                        if (timer.isWebGL2) {
+                            timer.gl.beginQuery(timer.ext.TIME_ELAPSED_EXT, query);
+                        } else {
+                            timer.ext.beginQueryEXT(timer.ext.TIME_ELAPSED_EXT, query);
+                        }
+                    } catch (e) {
+                        this.deleteGpuQuery(timer.active);
+                        timer.active = null;
+                        timer.supported = false;
+                        timer.reason = 'failed to start a timer query';
+                        this.updateGpuTitle();
+                    }
+                },
+
+                endGpuFrame() {
+                    const timer = this.gpuTimer;
+                    if (!timer.active) return;
+                    try {
+                        if (timer.isWebGL2) {
+                            timer.gl.endQuery(timer.ext.TIME_ELAPSED_EXT);
+                        } else {
+                            timer.ext.endQueryEXT(timer.ext.TIME_ELAPSED_EXT);
+                        }
+                        timer.pending = timer.active;
+                    } catch (e) {
+                        this.deleteGpuQuery(timer.active);
+                    } finally {
+                        timer.active = null;
+                    }
+                },
+
+                pollGpuQuery() {
+                    const timer = this.gpuTimer;
+                    const query = timer.pending;
+                    if (!query || !timer.ext) return;
+                    try {
+                        const gl = timer.gl;
+                        const ext = timer.ext;
+                        const disjoint = !!gl.getParameter(ext.GPU_DISJOINT_EXT);
+                        const available = timer.isWebGL2
+                            ? gl.getQueryParameter(query, gl.QUERY_RESULT_AVAILABLE)
+                            : ext.getQueryObjectEXT(query, ext.QUERY_RESULT_AVAILABLE_EXT);
+                        if (!available) {
+                            if (disjoint) {
+                                this.deleteGpuQuery(query);
+                                timer.pending = null;
+                            }
+                            return;
+                        }
+                        const ns = timer.isWebGL2
+                            ? gl.getQueryParameter(query, gl.QUERY_RESULT)
+                            : ext.getQueryObjectEXT(query, ext.QUERY_RESULT_EXT);
+                        this.deleteGpuQuery(query);
+                        timer.pending = null;
+                        if (!disjoint && Number.isFinite(ns) && ns >= 0) {
+                            this.recordGpuSample(ns / 1e6);
+                        }
+                    } catch (e) {
+                        this.deleteGpuQuery(query);
+                        timer.pending = null;
+                    }
+                },
+
+                recordGpuSample(ms) {
+                    const timer = this.gpuTimer;
+                    if (!Number.isFinite(ms) || ms < 0) return;
+                    timer.sum += ms;
+                    timer.count++;
+                },
+
+                consumeGpuSample() {
+                    const timer = this.gpuTimer;
+                    if (!timer.supported) return null;
+                    if (timer.count > 0) {
+                        timer.displayMs = timer.sum / timer.count;
+                        timer.sum = 0;
+                        timer.count = 0;
+                    }
+                    return timer.displayMs > 0 ? timer.displayMs : null;
+                },
+
+                resetGpuSamples() {
+                    const timer = this.gpuTimer;
+                    timer.sum = 0;
+                    timer.count = 0;
+                    timer.displayMs = 0;
+                },
+
                 activate() {
                     if (state.activeMode === 'performance') return;
                     if (state.loadedSkeletons.size === 0) return;
@@ -6234,6 +7757,7 @@
                     this.animDrawCallsSignature = null;
                     this.animDrawCallsSkeleton = null;
                     this._perfSeeking = false;
+                    mobileDeviceForecast.resetPeaks();
 
                     if (this.savedShowTitles === null) {
                         this.savedShowTitles = state.museum.showTitles;
@@ -6515,6 +8039,8 @@
                 startLoop() {
                     this.stopLoop();
                     this.measuring = true;
+                    this.initGpuTimer();
+                    this.resetGpuSamples();
                     this.frameMs = 0;
                     this.lastRafTime = 0;
                     this.lastRefreshTime = 0;
@@ -6561,6 +8087,8 @@
                     this.lastRefreshTime = 0;
                     this.samples.clear();
                     this.renderSample = { sum: 0, count: 0 };
+                    this.discardGpuQueries();
+                    this.resetGpuSamples();
                 },
 
                 resetChart() {
@@ -6749,6 +8277,7 @@
                         cpuCount: cpuSample ? cpuSample.count : 0,
                         cpuPct: (cpuMs / frameMs) * 100,
                         points: render.points,
+                        area: render.area,
                         triangles: render.triangles,
                         drawCalls: render.drawCalls,
                         drawCallsMax: drawCallsMax,
@@ -6788,6 +8317,7 @@
                             bones: entry.bones,
                             slots: entry.slots,
                             points: entry.points,
+                            area: entry.area,
                             drawCalls: entry.drawCalls,
                             triangles: entry.triangles,
                             meshes: entry.meshes,
@@ -6801,7 +8331,7 @@
 
                 computeChartEntries() {
                     const result = [];
-                    const totalKeys = ['bones', 'slots', 'points', 'drawCalls', 'triangles', 'meshes', 'textures'];
+                    const totalKeys = ['bones', 'slots', 'points', 'area', 'drawCalls', 'triangles', 'meshes', 'textures'];
 
                     for (const [name, list] of this.chartHistory) {
                         if (list.length === 0) continue;
@@ -6841,6 +8371,7 @@
                             bones: totals.bones / timeWeight,
                             slots: totals.slots / timeWeight,
                             points: totals.points / timeWeight,
+                            area: totals.area / timeWeight,
                             drawCalls: totals.drawCalls / timeWeight,
                             drawCallsMax: drawCallsMax,
                             triangles: totals.triangles / timeWeight,
@@ -6856,6 +8387,7 @@
                     const number = Number(value) || 0;
                     if (metric === 'cpuMs') return number.toFixed(2) + ' ms';
                     if (metric === 'cpuPct') return number.toFixed(1) + '%';
+                    if (metric === 'area') return this.formatArea(number);
                     return this.formatInt(number);
                 },
 
@@ -6975,6 +8507,7 @@
                         row.stats.textContent = 'B ' + this.formatInt(entry.bones)
                             + ' \u00b7 S ' + this.formatInt(entry.slots)
                             + ' \u00b7 P ' + this.formatInt(entry.points)
+                            + ' \u00b7 A ' + this.formatArea(entry.area)
                             + ' \u00b7 DC ' + this.formatInt(entry.drawCalls)
                             + ' \u00b7 Tr ' + this.formatInt(entry.triangles)
                             + ' \u00b7 M ' + this.formatInt(entry.meshes)
@@ -6989,6 +8522,7 @@
                     const result = {
                         points: 0,
                         triangles: 0,
+                        area: 0,
                         drawCalls: 0,
                         drawKeys: [],
                         textures: 0,
@@ -7003,6 +8537,9 @@
                         const drawOrder = skeleton.drawOrder || [];
                         const skeletonAlpha = skeleton.color ? skeleton.color.a : 1;
                         const goAlpha = sk.alpha == null ? 1 : sk.alpha;
+                        const scaleX = sk.scale ? sk.scale.x : 1;
+                        const scaleY = sk.scale ? sk.scale.y : 1;
+                        const areaScale = Math.abs(scaleX * scaleY);
                         const seenTextures = new Set();
                         let lastKey = null;
 
@@ -7027,12 +8564,16 @@
                                 result.regions++;
                                 result.points += 4;
                                 result.triangles += 2;
+                                const vertices = this.getAttachmentWorldVertices(attachment, slot, false);
+                                if (vertices) result.area += this.polygonArea(vertices, 8) * areaScale;
                             } else {
                                 result.meshes++;
                                 result.points += Math.floor((attachment.worldVerticesLength || 0) / 2);
                                 if (attachment.triangles) {
                                     result.triangles += attachment.triangles.length / 3;
                                 }
+                                const vertices = this.getAttachmentWorldVertices(attachment, slot, true);
+                                if (vertices) result.area += this.meshSurfaceArea(vertices, attachment.triangles) * areaScale;
                             }
 
                             let texture = null;
@@ -7061,11 +8602,66 @@
                     return result;
                 },
 
+                getAttachmentWorldVertices(attachment, slot, isMesh) {
+                    const length = isMesh ? (attachment.worldVerticesLength || 0) : 8;
+                    if (length < 6) return null;
+                    let vertices = this.meshVertexCache.get(attachment);
+                    if (!vertices || vertices.length !== length) {
+                        vertices = new Float32Array(length);
+                        this.meshVertexCache.set(attachment, vertices);
+                    }
+                    if (isMesh) {
+                        attachment.computeWorldVertices(slot, 0, length, vertices, 0, 2);
+                    } else {
+                        attachment.computeWorldVertices(slot, vertices, 0, 2);
+                    }
+                    return vertices;
+                },
+
+                polygonArea(vertices, length) {
+                    const count = Math.floor(length / 2);
+                    if (count < 3) return 0;
+                    let sum = 0;
+                    for (let i = 0; i < count; i++) {
+                        const j = (i + 1) % count;
+                        const x1 = vertices[i * 2];
+                        const y1 = vertices[i * 2 + 1];
+                        const x2 = vertices[j * 2];
+                        const y2 = vertices[j * 2 + 1];
+                        if (!Number.isFinite(x1) || !Number.isFinite(y1)
+                            || !Number.isFinite(x2) || !Number.isFinite(y2)) continue;
+                        sum += x1 * y2 - x2 * y1;
+                    }
+                    return Math.abs(sum) * 0.5;
+                },
+
+                meshSurfaceArea(vertices, triangles) {
+                    if (!triangles || triangles.length < 3) return 0;
+                    let area = 0;
+                    for (let i = 0; i + 2 < triangles.length; i += 3) {
+                        const a = triangles[i] * 2;
+                        const b = triangles[i + 1] * 2;
+                        const c = triangles[i + 2] * 2;
+                        if (a + 1 >= vertices.length
+                            || b + 1 >= vertices.length
+                            || c + 1 >= vertices.length) continue;
+                        const x1 = vertices[a];
+                        const y1 = vertices[a + 1];
+                        const x2 = vertices[b];
+                        const y2 = vertices[b + 1];
+                        const x3 = vertices[c];
+                        const y3 = vertices[c + 1];
+                        area += Math.abs((x2 - x1) * (y3 - y1) - (x3 - x1) * (y2 - y1)) * 0.5;
+                    }
+                    return area;
+                },
+
                 renderAll(renderMs) {
                     const entries = this.entries;
                     let totalBones = 0;
                     let totalSlots = 0;
                     let totalPoints = 0;
+                    let totalArea = 0;
                     let totalCpu = 0;
                     let summedDrawCalls = 0;
 
@@ -7073,6 +8669,7 @@
                         totalBones += entry.bones;
                         totalSlots += entry.slots;
                         totalPoints += entry.points;
+                        totalArea += entry.area;
                         totalCpu += entry.cpuMs;
                         summedDrawCalls += entry.drawCalls;
                     }
@@ -7114,12 +8711,27 @@
                     this.setText('perfAllSlots', this.formatInt(totalSlots));
                     this.setText('perfAllPoints', this.formatInt(totalPoints));
                     this.setText('perfAllDrawCalls', this.formatInt(totalDrawCalls));
+                    this.setText('perfAllArea', this.formatArea(totalArea));
+                    const areaEl = document.getElementById('perfAllArea');
+                    if (areaEl) {
+                        areaEl.title = 'Total rendered attachment area: ' + this.formatAreaTitle(totalArea);
+                    }
                     this.setText('perfAllCpu', totalWithRender.toFixed(2) + ' ms');
                     this.setText('perfAllCpuPct', cpuPct.toFixed(1) + '%');
+
+                    const gpuMs = this.consumeGpuSample();
+                    if (gpuMs == null) {
+                        this.setText('perfAllGpu', '\u2014');
+                        this.setText('perfAllGpuPct', '\u2014');
+                    } else {
+                        this.setText('perfAllGpu', gpuMs.toFixed(2) + ' ms');
+                        this.setText('perfAllGpuPct', ((gpuMs / frameMs) * 100).toFixed(1) + '%');
+                    }
 
                     this.renderList(entries);
                     this.renderDetail(entries.find(entry => entry.name === this.selectedName) || null);
                     this.updateChartIfDue();
+                    if (state.performance.view === 'devices') this.renderDevices();
                 },
 
                 renderDetail(entry) {
@@ -7144,6 +8756,11 @@
                     this.setText('perfDetailTriangles', this.formatInt(entry.triangles));
                     this.setText('perfDetailMeshes', this.formatInt(entry.meshes));
                     this.setText('perfDetailTextures', this.formatInt(entry.textures));
+                    this.setText('perfDetailArea', this.formatArea(entry.area));
+                    const detailAreaEl = document.getElementById('perfDetailArea');
+                    if (detailAreaEl) {
+                        detailAreaEl.title = 'Rendered attachment area: ' + this.formatAreaTitle(entry.area);
+                    }
                     this.setText('perfDetailCpu', entry.cpuMs.toFixed(2) + ' ms');
                     this.setText('perfDetailCpuPct', entry.cpuPct.toFixed(1) + '%');
                     this.renderAnimDrawCalls(entry.name);
@@ -7271,6 +8888,7 @@
                         row.stats.textContent = 'B ' + this.formatInt(entry.bones)
                             + ' \u00b7 S ' + this.formatInt(entry.slots)
                             + ' \u00b7 P ' + this.formatInt(entry.points)
+                            + ' \u00b7 A ' + this.formatArea(entry.area)
                             + ' \u00b7 DC ' + this.formatInt(entry.drawCalls)
                             + ' (max ' + this.formatInt(entry.drawCallsMax) + ')';
                     }
@@ -7298,11 +8916,33 @@
                         state.museum.hoveredSkeleton = null;
                         museumManager.updateDiamondPosition();
                     }
+                    mobileDeviceForecast.syncSelection();
                 },
 
                 formatInt(value) {
                     const number = Math.round(Number(value) || 0);
                     return number.toLocaleString('en-US');
+                },
+
+                formatArea(value) {
+                    const number = Math.max(0, Number(value) || 0);
+                    if (number >= 1e6) return (number / 1e6).toFixed(2) + ' Mpx';
+                    if (number >= 1e3) return (number / 1e3).toFixed(1) + ' Kpx';
+                    return Math.round(number) + ' px';
+                },
+
+                getCanvasArea() {
+                    const screen = state.app ? state.app.screen : null;
+                    if (!screen) return 0;
+                    return Math.max(0, (screen.width || 0) * (screen.height || 0));
+                },
+
+                formatAreaTitle(value) {
+                    const number = Math.max(0, Number(value) || 0);
+                    const canvasArea = this.getCanvasArea();
+                    const pixels = this.formatInt(number) + ' px\u00b2';
+                    if (canvasArea <= 0) return pixels;
+                    return pixels + ' \u00b7 ' + ((number / canvasArea) * 100).toFixed(1) + '% of canvas';
                 },
 
                 setText(id, text) {
@@ -13474,6 +15114,7 @@
                 renderer.render = function(options) {
                     const measuring = performanceManager.measuring;
                     const start = measuring ? performance.now() : 0;
+                    if (measuring) performanceManager.beginGpuFrame();
                     try {
                         return origRendererRender(options);
                     } catch (e) {
@@ -13484,6 +15125,7 @@
                         }
                     } finally {
                         if (measuring) {
+                            performanceManager.endGpuFrame();
                             performanceManager.sampleRender(performance.now() - start);
                         }
                     }
