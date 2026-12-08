@@ -2722,6 +2722,29 @@
             cursor: pointer;
         }
 
+        #museumContent .museum-position-io,
+        #performanceContent .museum-position-io {
+            flex-wrap: nowrap;
+        }
+
+        #museumContent .museum-position-btn,
+        #performanceContent .museum-position-btn {
+            width: auto;
+            flex: 0 0 auto;
+        }
+
+        #museumContent .museum-position-input,
+        #performanceContent .museum-position-input {
+            flex: 1 1 auto;
+            width: auto;
+            min-width: 0;
+        }
+
+        .perf-position-controls {
+            flex-shrink: 0;
+            margin-bottom: 8px;
+        }
+
         .perf-device-value-row {
             display: flex;
             align-items: baseline;
@@ -2797,6 +2820,37 @@
             font-size: 9px;
             color: var(--n-text-dim);
             white-space: nowrap;
+        }
+
+        .perf-device-gpu {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 6px;
+            margin-top: 5px;
+            padding-top: 5px;
+            border-top: 1px dashed var(--n2);
+            font-size: 9px;
+            color: var(--n-text-dim);
+            white-space: nowrap;
+        }
+
+        .perf-device-gpu-tag {
+            font-size: 8px;
+            color: #d9a441;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+
+        .perf-device-gpu-value {
+            font-family: monospace;
+            font-size: 11px;
+            color: var(--fg);
+        }
+
+        .perf-device-gpu-pct {
+            font-family: monospace;
+            color: var(--n-text-dim);
         }
 
         .perf-device-breakdown {
@@ -3112,7 +3166,7 @@
                     <div class="perf-view-tabs">
                         <button type="button" id="perfElementsTab" class="perf-view-tab active">Elements</button>
                         <button type="button" id="perfChartTab" class="perf-view-tab">Chart</button>
-                        <button type="button" id="perfDevicesTab" class="perf-view-tab" title="Approximate CPU cost on real mobile devices">Mobile</button>
+                        <button type="button" id="perfDevicesTab" class="perf-view-tab" title="Approximate CPU and GPU cost on real mobile devices">Mobile</button>
                     </div>
                     <div class="perf-render-row">
                         <label for="perfRenderMode">Render</label>
@@ -3124,6 +3178,13 @@
                             <option value="normalBones">Normal + Bone points</option>
                             <option value="normalWireframeBones">Normal + Mesh lines + Bone points</option>
                         </select>
+                    </div>
+                    <div class="perf-position-controls">
+                        <div class="museum-position-io">
+                            <input type="text" id="perfPositionInput" class="museum-position-input" placeholder="Paste state here..." title="Paste a state copied with To buffer. In Performance only object positions and camera are applied.">
+                            <button id="perfCopyBtn" class="museum-position-btn">To buffer</button>
+                            <button id="perfResetBtn" class="museum-position-btn">Purge</button>
+                        </div>
                     </div>
                     <div id="perfElementsView" class="perf-view active">
                         <div id="perfDetail" class="perf-detail">
@@ -3177,7 +3238,7 @@
                                 <div class="perf-anim-dc-title">Max draw calls by animation</div>
                                 <div id="perfAnimDrawCallsList" class="perf-anim-dc-list"></div>
                             </div>
-                            <div class="perf-detail-playback">
+                            <div id="perfDetailPlayback" class="perf-detail-playback">
                                 <button type="button" id="perfPlayPauseBtn" class="perf-playback-btn" title="Pause" aria-label="Pause">
                                     <svg viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="3" width="4" height="18"/><rect x="15" y="3" width="4" height="18"/></svg>
                                 </button>
@@ -3210,7 +3271,7 @@
                         <div class="perf-device-scroll">
                             <div class="perf-device-panel">
                                 <div class="perf-device-topline">
-                                    <span class="perf-device-kicker">Mobile CPU forecast</span>
+                                    <span class="perf-device-kicker">Mobile forecast</span>
                                     <span id="perfDeviceBand" class="perf-device-band">&mdash;</span>
                                 </div>
                                 <select id="perfDeviceSelect" class="perf-chart-select perf-device-select" aria-label="Target mobile device"></select>
@@ -3220,7 +3281,7 @@
                                 </label>
                                 <div class="perf-device-value-row">
                                     <span id="perfDeviceCpu" class="perf-device-value">&mdash;</span>
-                                    <span class="perf-device-unit">ms / frame</span>
+                                    <span class="perf-device-unit">ms CPU / frame</span>
                                     <span id="perfDeviceStatus" class="perf-device-status">&mdash;</span>
                                 </div>
                                 <div class="perf-device-bar">
@@ -3231,12 +3292,19 @@
                                     <span id="perfDevicePeak">peak &mdash;</span>
                                     <span>8 ms CPU budget</span>
                                 </div>
+                                <div class="perf-device-gpu">
+                                    <span>GPU rough <span class="perf-device-gpu-tag">heuristic</span></span>
+                                    <span>
+                                        <span id="perfDeviceGpu" class="perf-device-gpu-value">&mdash;</span>
+                                        <span id="perfDeviceGpuPct" class="perf-device-gpu-pct">&mdash;</span>
+                                    </span>
+                                </div>
                                 <div id="perfDeviceBreakdown" class="perf-device-breakdown">&mdash;</div>
                                 <div id="perfDeviceProvenance" class="perf-device-provenance">&mdash;</div>
                             </div>
-                            <div class="perf-device-section-title">Device tier ranges</div>
+                            <div class="perf-device-section-title">Device tier ranges &middot; CPU</div>
                             <div id="perfDeviceTiers"></div>
-                            <div class="perf-device-section-title">Per skeleton &middot; marginal CPU</div>
+                            <div class="perf-device-section-title">Per skeleton &middot; marginal CPU / rough GPU</div>
                             <div id="perfDeviceList" class="perf-device-list"></div>
                             <div id="perfDeviceFoot" class="perf-device-foot"></div>
                         </div>
@@ -5962,7 +6030,7 @@
                 },
 
                 saveState() {
-                    if (state.activeMode !== 'museum') return;
+                    if (state.activeMode !== 'museum' && state.activeMode !== 'performance') return;
                     if (this._stateSaveTimer) clearTimeout(this._stateSaveTimer);
                     this._stateSaveTimer = setTimeout(() => {
                         this._stateSaveTimer = null;
@@ -5971,19 +6039,59 @@
                 },
 
                 _saveStateNow() {
-                    if (state.activeMode !== 'museum') return;
+                    const mode = state.activeMode;
+                    if (mode !== 'museum' && mode !== 'performance') return;
                     if (!state.museum || state.museum.skeletons.length === 0) return;
                     try {
-                        localStorage.setItem(this.STORAGE_KEY, this.serializeState());
+                        if (mode === 'performance') {
+                            // Performance cycles animations and forces all objects
+                            // visible, so persist ONLY positions + camera there and
+                            // preserve the animation/visibility fields from the last
+                            // Museum save.
+                            const existing = this.loadState(true);
+                            if (existing && existing.skeletonStates
+                                && Object.keys(existing.skeletonStates).length > 0) {
+                                const merged = existing.skeletonStates;
+                                for (const item of state.museum.skeletons) {
+                                    let saved = merged[item.skeletonName];
+                                    if (!saved) {
+                                        saved = {
+                                            animation: item.animation || '',
+                                            isPlaying: item.isPlaying !== false,
+                                            trackTime: this.getCurrentTrackTime(item.skeletonName),
+                                            visible: item.visible !== false
+                                        };
+                                        merged[item.skeletonName] = saved;
+                                    }
+                                    saved.x = Math.round(item.worldX);
+                                    saved.y = Math.round(item.worldY);
+                                }
+                                const order = state.museum.skeletons.map(item => item.skeletonName);
+                                const camera = {
+                                    cameraOffsetX: state.museum.cameraOffsetX,
+                                    cameraOffsetY: state.museum.cameraOffsetY,
+                                    cameraScale: state.museum.cameraScale,
+                                    snapToGrid: state.museum.snapToGrid
+                                };
+                                localStorage.setItem(
+                                    this.STORAGE_KEY,
+                                    this.serializeStateMap(merged, order, camera)
+                                );
+                            } else {
+                                localStorage.setItem(this.STORAGE_KEY, this.serializeState());
+                            }
+                        } else {
+                            localStorage.setItem(this.STORAGE_KEY, this.serializeState());
+                        }
                     } catch (e) {}
                 },
 
-                loadState() {
+                loadState(silent = false) {
                     let raw = null;
                     try { raw = localStorage.getItem(this.STORAGE_KEY); } catch (e) {}
                     if (!raw) return null;
                     try {
-                        const parsed = this.parseStateText(raw);
+                        const parsed = this.parseStateText(raw, silent);
                         if (!parsed || !parsed.skeletonStates || Object.keys(parsed.skeletonStates).length === 0) {
                             return null;
                         }
@@ -6018,7 +6126,41 @@
                     return JSON.stringify(stateObj);
                 },
 
-                parseStateText(text) {
+                serializeStateMap(skeletonStates, skeletonOrder, cameraState) {
+                    const map = skeletonStates || {};
+                    const order = Array.isArray(skeletonOrder) && skeletonOrder.length > 0
+                        ? skeletonOrder
+                        : Object.keys(map);
+                    const skeletons = order
+                        .filter(name => !!map[name])
+                        .map(name => {
+                            const entry = map[name];
+                            const x = Math.round(Number(entry.x) || 0);
+                            const y = Math.round(Number(entry.y) || 0);
+                            const anim = entry.animation || '';
+                            const playing = entry.isPlaying ? 1 : 0;
+                            const trackTime = Number(entry.trackTime) || 0;
+                            const visible = entry.visible === false ? 0 : 1;
+                            return `${name}:${x},${y}:${anim}:${playing}:${trackTime.toFixed(3)}:${visible}`;
+                        })
+                        .join('|');
+                    const camera = cameraState || {};
+                    const stateObj = {
+                        skeletons: skeletons,
+                        skeletonOrder: order.join(','),
+                        cameraOffsetX: camera.cameraOffsetX !== undefined
+                            ? camera.cameraOffsetX : state.museum.cameraOffsetX,
+                        cameraOffsetY: camera.cameraOffsetY !== undefined
+                            ? camera.cameraOffsetY : state.museum.cameraOffsetY,
+                        cameraScale: camera.cameraScale !== undefined
+                            ? camera.cameraScale : state.museum.cameraScale,
+                        snapToGrid: camera.snapToGrid !== undefined
+                            ? camera.snapToGrid : state.museum.snapToGrid
+                    };
+                    return JSON.stringify(stateObj);
+                },
+
+                parseStateText(text, silent = false) {
                     const result = {};
                     let skeletonOrder = [];
                     let cameraState = {};
@@ -6027,7 +6169,7 @@
                         try {
                             const trimmed = text.trim();
                             if (trimmed.startsWith('{')) {
-                                console.log('Parsing museum state (JSON format):', text);
+                                if (!silent) console.log('Parsing museum state (JSON format):', text);
                                 const stateObj = JSON.parse(text);
                                 
                                 if (stateObj.skeletons) {
@@ -6062,9 +6204,9 @@
                                 if (stateObj.cameraScale !== undefined) cameraState.cameraScale = stateObj.cameraScale;
                                 if (stateObj.snapToGrid !== undefined) cameraState.snapToGrid = stateObj.snapToGrid;
                                 
-                                console.log('Parsed museum state:', { skeletonStates: result, skeletonOrder, cameraState });
+                                if (!silent) console.log('Parsed museum state:', { skeletonStates: result, skeletonOrder, cameraState });
                             } else {
-                                console.log('Parsing museum state (legacy format):', text);
+                                if (!silent) console.log('Parsing museum state (legacy format):', text);
                                 text.split('|').forEach(part => {
                                     part = part.trim();
                                     if (!part) return;
@@ -6084,7 +6226,7 @@
                                     }
                                     result[name] = entry;
                                 });
-                                console.log('Parsed museum state (legacy):', { skeletonStates: result });
+                                if (!silent) console.log('Parsed museum state (legacy):', { skeletonStates: result });
                             }
                         } catch (e) {
                             console.error('Failed to parse museum state:', e);
@@ -6094,8 +6236,9 @@
                     return { skeletonStates: result, skeletonOrder, cameraState };
                 },
 
-                applyStateMap(stateData) {
+                applyStateMap(stateData, options = {}) {
                     const stateMap = stateData.skeletonStates || {};
+                    const positionsOnly = !!options.positionsOnly;
                     
                     for (const name of Object.keys(stateMap)) {
                         const item = state.museum.skeletons.find(s => s.skeletonName === name);
@@ -6105,11 +6248,18 @@
                         item.worldX = saved.x;
                         item.worldY = saved.y;
 
+                        const skeleton = state.skeletons[name];
+                        if (positionsOnly) {
+                            if (skeleton) {
+                                this.applyCameraTransform(skeleton, item.worldX, item.worldY);
+                            }
+                            continue;
+                        }
+
                         if (saved.visible !== undefined) {
                             item.visible = saved.visible;
                         }
 
-                        const skeleton = state.skeletons[name];
                         if (!skeleton) continue;
 
                         if (saved.animation !== undefined && this.hasAnimation(name, saved.animation)) {
@@ -6168,8 +6318,13 @@
                 resetMuseumState() {
                     state.museum.skeletons = [];
                     state.museum.selectedSkeletons = [];
+                    this.syncPositionInputs('');
                     try { localStorage.removeItem(this.STORAGE_KEY); } catch (e) {}
-                    this.setupMuseumView();
+                    if (state.activeMode === 'performance') {
+                        performanceManager.rebuildAfterLoad();
+                    } else {
+                        this.setupMuseumView();
+                    }
                 },
 
                 initResetButton() {
@@ -6198,9 +6353,17 @@
                     }
                 },
 
-                parsePositions(text) {
+                syncPositionInputs(text) {
+                    const museumInput = document.getElementById('museumPositionInput');
+                    const perfInput = document.getElementById('perfPositionInput');
+                    if (museumInput && museumInput.value !== text) museumInput.value = text;
+                    if (perfInput && perfInput.value !== text) perfInput.value = text;
+                },
+
+                parsePositions(text, options = {}) {
+                    this.syncPositionInputs(text);
                     const stateMap = this.parseStateText(text);
-                    this.applyStateMap(stateMap);
+                    this.applyStateMap(stateMap, options);
                 },
 
                 exitMuseum() {
@@ -6261,14 +6424,16 @@
              * the honest error band; fits outside the trust bar stay pickable
              * but are flagged.
              *
-             * Scope is deliberately CPU only. Browsers withhold the WebGL GPU
-             * timer on mobile, so the benchmark does not publish a GPU fit; we
-             * do not invent one here either. Source: spine-benchmark (MIT).
+             * CPU is calibrated. GPU is a first-pass heuristic with no error
+             * band because mobile browsers withhold the WebGL GPU timer; it is
+             * derived from painted coverage, vertices, draw calls and blends,
+             * scaled by device class. Source: spine-benchmark (MIT).
              */
             const mobileDeviceForecast = {
                 BUDGET_MS: 8,
                 FRAME_MS: 1000 / 60,
                 STORAGE_KEY: 'spineViewerMobileDevice',
+                ONLY_SELECTED_KEY: 'spineViewerMobileOnlySelected',
                 GROUP_ORDER: ['Budget Android', 'Flagship Android', 'iPhone / iPad'],
                 DEFAULT_LABEL: 'SM-A155F (ARM, Mali-G57 MC2, OpenGL ES 3.2)',
                 SUM_KEYS: [
@@ -6276,6 +6441,24 @@
                     'weightedMeshes', 'deformedMeshes', 'regions', 'ik',
                     'transform', 'path', 'physics', 'drawCallEst', 'coveredFraction'
                 ],
+                /* First-pass GPU heuristic, NOT calibrated on devices.
+                 * Base weights are the benchmark's placeholder GPU coefficients
+                 * (ms per painted kpx / vertex / draw / blend), scaled by a
+                 * coarse device-class factor: flagship = 1.0, budget Android =
+                 * 1.8 (slower fill), iPhone/iPad = 0.8 (faster fill). These are
+                 * first-pass estimates for relative comparison only - no error
+                 * band and no trust status. */
+                GPU_WEIGHTS: {
+                    fill: 0.0004,   // ms per painted kpx (coverage x overdraw)
+                    vertex: 0.0005, // ms per pose vertex
+                    draw: 0.02,     // ms per draw call
+                    blend: 0.003    // ms per non-normal blend
+                },
+                GPU_CLASS_SCALE: {
+                    'Budget Android': 1.8,
+                    'Flagship Android': 1.0,
+                    'iPhone / iPad': 0.8
+                },
                 DEVICES: [
                     {
                         label: 'TECNO LI6 (ARM, Mali-G57 MC2, OpenGL ES 3.2)',
@@ -6540,6 +6723,26 @@
                     ms += coveredKpx * weights[4];
                     ms += (features.drawCallEst || 0) * weights[5];
                     return Math.max(0, ms);
+                },
+
+                predictGpu(device, features) {
+                    const scale = this.GPU_CLASS_SCALE[device.group] || 1;
+                    const screenArea = device.screen
+                        ? device.screen[0] * device.screen[1]
+                        : 0;
+                    const paintedKpx = (features.coveredFraction || 0)
+                        * Math.max(1, features.overdrawFactor || 1)
+                        * screenArea / 1000;
+                    const weights = this.GPU_WEIGHTS;
+                    const ms = paintedKpx * weights.fill
+                        + (features.vertices || 0) * weights.vertex
+                        + (features.drawCallEst || 0) * weights.draw
+                        + (features.nonNormalBlends || 0) * weights.blend;
+                    return Math.max(0, ms * scale);
+                },
+
+                gpuScale(device) {
+                    return this.GPU_CLASS_SCALE[device.group] || 1;
                 },
 
                 attachmentBox(attachment, slot, isMesh) {
@@ -6844,6 +7047,7 @@
                     const cpu = this.predict(device, scene.totals, true);
                     const marginal = this.predict(device, scene.totals, false);
                     const fixed = Math.max(0, cpu - marginal);
+                    const gpu = this.predictGpu(device, scene.totals);
                     const ratio = cpu / this.BUDGET_MS;
                     const status = this.statusOf(cpu);
                     const selectionKey = state.performance.mobileOnlySelected
@@ -6905,6 +7109,27 @@
                             + device.name + '.';
                     }
 
+                    const gpuEl = document.getElementById('perfDeviceGpu');
+                    if (gpuEl) {
+                        gpuEl.textContent = scene.count > 0
+                            ? '~' + this.formatMs(gpu) + ' ms'
+                            : '\u2014';
+                        gpuEl.title = 'Heuristic GPU estimate: painted coverage x fill weight '
+                            + '+ vertices x vertex weight + draw calls x draw weight '
+                            + '+ blends x blend weight, scaled by the ' + device.group
+                            + ' factor x' + this.gpuScale(device) + '. Not calibrated; no error band.';
+                    }
+
+                    const gpuPctEl = document.getElementById('perfDeviceGpuPct');
+                    if (gpuPctEl) {
+                        gpuPctEl.textContent = scene.count > 0
+                            ? ' \u00b7 ' + ((gpu / this.BUDGET_MS) * 100).toFixed(0)
+                                + '% of ' + this.BUDGET_MS + ' ms'
+                            : '';
+                        gpuPctEl.title = 'Heuristic GPU estimate as a share of the 8 ms GPU budget. '
+                            + 'No measured error band.';
+                    }
+
                     const breakdownEl = document.getElementById('perfDeviceBreakdown');
                     if (breakdownEl) {
                         if (scene.count > 0) {
@@ -6933,14 +7158,15 @@
                             provenanceEl.textContent = 'Measured fit: ' + device.name
                                 + ' (' + device.gpu + ') \u00b7 ' + device.scenes + ' scenes \u00b7 R2 '
                                 + device.r2.toFixed(2) + ' \u00b7 held-out error +/-'
-                                + Math.round(device.error * 100) + '%. CPU only - GPU time is not predicted.';
+                                + Math.round(device.error * 100)
+                                + '%. CPU fit calibrated; GPU is a rough heuristic.';
                         } else {
                             provenanceEl.className = 'perf-device-provenance warn';
                             provenanceEl.textContent = 'Unverified fit: ' + device.name
                                 + ' (' + device.gpu + ') \u00b7 ' + device.scenes + ' scenes \u00b7 R2 '
                                 + device.r2.toFixed(2) + ' \u00b7 held-out error +/-'
                                 + Math.round(device.error * 100)
-                                + '%. Above the trust bar or a pre-fix capture - treat as a rough estimate.';
+                                + '%. Above the trust bar or a pre-fix capture - CPU fit unverified; GPU is a rough heuristic.';
                         }
                     }
 
@@ -7078,6 +7304,7 @@
                         }
 
                         const ms = this.predict(device, item.features, false);
+                        const gpu = this.predictGpu(device, item.features);
                         const peakKey = device.label + '\u0001' + entry.name;
                         const peak = Math.max(this._peaks.get(peakKey) || 0, ms);
                         this._peaks.set(peakKey, peak);
@@ -7109,10 +7336,12 @@
                             detail += ' \u00b7 constraints ' + this.formatCount(f.ik + f.transform + f.path + f.physics);
                         }
                         detail += ' \u00b7 coverage ' + (f.coveredFraction * 100).toFixed(1) + '%';
-                        row.stats.textContent = 'peak ' + this.formatMs(peak) + ' \u00b7 ' + stats;
-                        row.el.title = 'Peak seen: ' + this.formatMs(peak) + ' ms\n'
+                        row.stats.textContent = 'GPU ~' + this.formatMs(gpu)
+                            + ' \u00b7 peak ' + this.formatMs(peak) + ' \u00b7 ' + stats;
+                        row.el.title = 'GPU rough: ' + this.formatMs(gpu) + ' ms (heuristic, no error band)\n'
+                            + 'Peak CPU seen: ' + this.formatMs(peak) + ' ms\n'
                             + detail
-                            + '\n\nMarginal cost of adding one more copy of this spine on ' + device.name + '.';
+                            + '\n\nMarginal CPU of adding one more copy of this spine on ' + device.name + '.';
 
                         const isSelected = selectedSet.size > 0
                             ? selectedSet.has(entry.name)
@@ -7134,7 +7363,7 @@
                     if (count === 0) {
                         foot.textContent = state.performance.mobileOnlySelected
                             ? 'No selected skeletons. Select one or more skeletons in Performance mode, or turn off "Only selected".'
-                            : 'Load skeletons to forecast a mobile device. The model is CPU only; mobile browsers do not expose GPU time.';
+                            : 'Load skeletons to forecast a mobile device. CPU is calibrated; GPU is a rough heuristic because mobile browsers do not expose GPU time.';
                         return;
                     }
                     const sceneCoverage = coverage || { coveredFraction: 0, overdrawFactor: 1 };
@@ -7148,8 +7377,9 @@
                         + 'Coverage is estimated from attachment bounds on the current composition, scaled to the device screen. '
                         + 'Budget is ' + this.BUDGET_MS + ' ms of a '
                         + this.FRAME_MS.toFixed(1) + ' ms 60 FPS frame. '
-                        + 'CPU only: mobile browsers do not expose GPU time. '
-                        + 'Assumes normal rendering. Fits: spine-benchmark device calibration, 2026-07.';
+                        + 'CPU is calibrated; GPU rough = painted coverage x fill + vertices x vertex + draws x draw + blends x blend, scaled by device class. '
+                        + 'GPU is not calibrated and has no error band. '
+                        + 'Assumes normal rendering. CPU fits: spine-benchmark device calibration, 2026-07.';
                 }
             };
 
@@ -7220,11 +7450,39 @@
 
                     const onlySelected = document.getElementById('perfDeviceOnlySelected');
                     if (onlySelected) {
-                        onlySelected.checked = !!state.performance.mobileOnlySelected;
+                        let savedOnlySelected = null;
+                        try {
+                            savedOnlySelected = localStorage.getItem(
+                                mobileDeviceForecast.ONLY_SELECTED_KEY
+                            );
+                        } catch (e) {}
+                        state.performance.mobileOnlySelected = savedOnlySelected === '1';
+                        onlySelected.checked = state.performance.mobileOnlySelected;
                         onlySelected.addEventListener('change', () => {
                             state.performance.mobileOnlySelected = onlySelected.checked;
+                            try {
+                                localStorage.setItem(
+                                    mobileDeviceForecast.ONLY_SELECTED_KEY,
+                                    onlySelected.checked ? '1' : '0'
+                                );
+                            } catch (e) {}
                             this.renderDevices();
                         });
+                    }
+
+                    const positionInput = document.getElementById('perfPositionInput');
+                    if (positionInput) {
+                        positionInput.addEventListener('input', () => {
+                            museumManager.parsePositions(positionInput.value, { positionsOnly: true });
+                        });
+                    }
+                    const copyBtn = document.getElementById('perfCopyBtn');
+                    if (copyBtn) {
+                        copyBtn.addEventListener('click', () => museumManager.copyPositions());
+                    }
+                    const resetBtn = document.getElementById('perfResetBtn');
+                    if (resetBtn) {
+                        resetBtn.addEventListener('click', () => museumManager.resetMuseumState());
                     }
 
                     const metricSelect = document.getElementById('perfChartMetric');
@@ -7296,7 +7554,7 @@
                         this.renderDevices();
                     } else {
                         this.renderList(this.entries);
-                        this.renderDetail(this.entries.find(entry => entry.name === this.selectedName) || null);
+                        this.renderDetailSelection(this.entries);
                     }
                 },
 
@@ -7327,9 +7585,7 @@
                         row.el.classList.toggle('selected', selectedSet.has(rowName));
                     }
                     mobileDeviceForecast.syncSelection();
-
-                    const entry = this.entries.find(item => item.name === primary) || null;
-                    this.renderDetail(entry);
+                    this.renderDetailSelection(this.entries);
                 },
 
                 getProgressData(name) {
@@ -8729,9 +8985,107 @@
                     }
 
                     this.renderList(entries);
-                    this.renderDetail(entries.find(entry => entry.name === this.selectedName) || null);
+                    this.renderDetailSelection(entries);
                     this.updateChartIfDue();
                     if (state.performance.view === 'devices') this.renderDevices();
+                },
+
+                renderDetailSelection(entries) {
+                    const list = entries || [];
+                    const selected = Array.isArray(state.museum.selectedSkeletons)
+                        ? state.museum.selectedSkeletons.slice()
+                        : [];
+                    const selectedSet = new Set(selected);
+                    let chosen = list.filter(entry => selectedSet.has(entry.name));
+
+                    if (chosen.length === 0 && this.selectedName) {
+                        const fallback = list.find(entry => entry.name === this.selectedName);
+                        if (fallback) chosen = [fallback];
+                    }
+                    if (chosen.length === 0) {
+                        this.renderDetail(null);
+                        return;
+                    }
+                    if (chosen.length === 1) {
+                        this.renderDetail(chosen[0]);
+                        return;
+                    }
+                    this.renderDetailAggregate(chosen);
+                },
+
+                renderDetailAggregate(entries) {
+                    const container = document.getElementById('perfDetail');
+                    if (!container) return;
+
+                    const totals = {
+                        bones: 0,
+                        slots: 0,
+                        points: 0,
+                        triangles: 0,
+                        meshes: 0,
+                        textures: 0,
+                        area: 0,
+                        cpuMs: 0,
+                        drawCalls: 0,
+                        drawCallsMax: 0
+                    };
+                    const animations = new Set();
+                    for (const entry of entries) {
+                        totals.bones += entry.bones || 0;
+                        totals.slots += entry.slots || 0;
+                        totals.points += entry.points || 0;
+                        totals.triangles += entry.triangles || 0;
+                        totals.meshes += entry.meshes || 0;
+                        totals.textures += entry.textures || 0;
+                        totals.area += entry.area || 0;
+                        totals.cpuMs += entry.cpuMs || 0;
+                        totals.drawCalls += entry.drawCalls || 0;
+                        totals.drawCallsMax += entry.drawCallsMax || 0;
+                        if (entry.animation) animations.add(entry.animation);
+                    }
+
+                    const frameMs = this.frameMs > 0 ? this.frameMs : this.FRAME_BUDGET;
+                    const cpuPct = (totals.cpuMs / frameMs) * 100;
+                    const animationLabel = animations.size === 0
+                        ? '\u2014'
+                        : (animations.size === 1 ? Array.from(animations)[0] : 'mixed');
+
+                    container.classList.add('visible');
+                    this.setText('perfDetailName', entries.length + ' selected');
+                    const nameEl = document.getElementById('perfDetailName');
+                    if (nameEl) nameEl.title = entries.map(entry => entry.name).join(', ');
+                    this.setText('perfDetailAnim', animationLabel);
+                    const animEl = document.getElementById('perfDetailAnim');
+                    if (animEl) animEl.title = Array.from(animations).join(', ');
+                    this.setText('perfDetailBones', this.formatInt(totals.bones));
+                    this.setText('perfDetailSlots', this.formatInt(totals.slots));
+                    this.setText('perfDetailPoints', this.formatInt(totals.points));
+                    this.setText('perfDetailDrawCalls', this.formatInt(totals.drawCalls)
+                        + ' (max ' + this.formatInt(totals.drawCallsMax) + ')');
+                    const drawCallsEl = document.getElementById('perfDetailDrawCalls');
+                    if (drawCallsEl) {
+                        drawCallsEl.title = 'Sum of current draw-call estimates for the selected skeletons (sum of per-skeleton maxima in parentheses)';
+                    }
+                    this.setText('perfDetailTriangles', this.formatInt(totals.triangles));
+                    this.setText('perfDetailMeshes', this.formatInt(totals.meshes));
+                    this.setText('perfDetailTextures', this.formatInt(totals.textures));
+                    const texturesEl = document.getElementById('perfDetailTextures');
+                    if (texturesEl) {
+                        texturesEl.title = 'Sum of per-skeleton texture/blend keys; shared textures may repeat.';
+                    }
+                    this.setText('perfDetailArea', this.formatArea(totals.area));
+                    const detailAreaEl = document.getElementById('perfDetailArea');
+                    if (detailAreaEl) {
+                        detailAreaEl.title = 'Total rendered attachment area for selected: '
+                            + this.formatAreaTitle(totals.area);
+                    }
+                    this.setText('perfDetailCpu', totals.cpuMs.toFixed(2) + ' ms');
+                    this.setText('perfDetailCpuPct', cpuPct.toFixed(1) + '%');
+
+                    const playback = document.getElementById('perfDetailPlayback');
+                    if (playback) playback.style.display = 'none';
+                    this.renderAnimDrawCalls(null);
+                    this.updateSelectedProgress();
                 },
 
                 renderDetail(entry) {
@@ -8747,15 +9101,25 @@
 
                     container.classList.add('visible');
                     this.setText('perfDetailName', entry.name);
+                    const nameEl = document.getElementById('perfDetailName');
+                    if (nameEl) nameEl.title = entry.name;
                     this.setText('perfDetailAnim', entry.animation || '\u2014');
+                    const animEl = document.getElementById('perfDetailAnim');
+                    if (animEl) animEl.title = entry.animation || '';
                     this.setText('perfDetailBones', this.formatInt(entry.bones));
                     this.setText('perfDetailSlots', this.formatInt(entry.slots));
                     this.setText('perfDetailPoints', this.formatInt(entry.points));
                     this.setText('perfDetailDrawCalls', this.formatInt(entry.drawCalls)
                         + ' (max ' + this.formatInt(entry.drawCallsMax) + ')');
+                    const drawCallsEl = document.getElementById('perfDetailDrawCalls');
+                    if (drawCallsEl) {
+                        drawCallsEl.title = 'Current (max) estimated as texture/blend switches in the draw order';
+                    }
                     this.setText('perfDetailTriangles', this.formatInt(entry.triangles));
                     this.setText('perfDetailMeshes', this.formatInt(entry.meshes));
                     this.setText('perfDetailTextures', this.formatInt(entry.textures));
+                    const texturesEl = document.getElementById('perfDetailTextures');
+                    if (texturesEl) texturesEl.title = '';
                     this.setText('perfDetailArea', this.formatArea(entry.area));
                     const detailAreaEl = document.getElementById('perfDetailArea');
                     if (detailAreaEl) {
@@ -8763,6 +9127,8 @@
                     }
                     this.setText('perfDetailCpu', entry.cpuMs.toFixed(2) + ' ms');
                     this.setText('perfDetailCpuPct', entry.cpuPct.toFixed(1) + '%');
+                    const playback = document.getElementById('perfDetailPlayback');
+                    if (playback) playback.style.display = 'flex';
                     this.renderAnimDrawCalls(entry.name);
                     this.updateSelectedProgress();
                 },
@@ -8908,14 +9274,12 @@
                         row.el.classList.toggle('selected', rowName === name);
                     }
 
-                    const entry = this.entries.find(item => item.name === name) || null;
-                    this.renderDetail(entry);
-
                     if (state.skeletons[name]) {
                         state.museum.selectedSkeletons = [name];
                         state.museum.hoveredSkeleton = null;
                         museumManager.updateDiamondPosition();
                     }
+                    this.renderDetailSelection(this.entries);
                     mobileDeviceForecast.syncSelection();
                 },
 
