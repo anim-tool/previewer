@@ -1292,8 +1292,8 @@ input[type="checkbox"]:checked::after {
           <div class="gold-panel">
             <div class="cell-note note-wrap" id="goldNote">Detected gold: 20°–70° hue · saturation ≥ 18%</div>
             <label class="theme-row" for="goldHue"><span data-i18n="settings.goldHue">Hue center</span><input type="range" id="goldHue" min="0" max="360" value="40"></label>
-            <label class="theme-row" for="goldWidth"><span data-i18n="settings.goldWidth">Hue width</span><input type="range" id="goldWidth" min="10" max="140" value="64"></label>
-            <label class="theme-row" for="goldSat"><span data-i18n="settings.goldSat">Min saturation</span><input type="range" id="goldSat" min="0" max="60" value="18"></label>
+            <label class="theme-row" for="goldWidth"><span data-i18n="settings.goldWidth">Hue width</span><input type="range" id="goldWidth" min="10" max="140" value="140"></label>
+            <label class="theme-row" for="goldSat"><span data-i18n="settings.goldSat">Min saturation</span><input type="range" id="goldSat" min="0" max="60" value="0"></label>
             <div class="gold-actions">
               <span class="cell-note gold-state" id="goldState"></span>
               <button class="mini-link" id="goldAutoBtn" type="button" data-i18n="settings.auto">auto</button>
@@ -1317,6 +1317,12 @@ input[type="checkbox"]:checked::after {
           <span data-i18n="settings.merge">Merge gold + white</span>
         </label>
         <div class="cell-note note-wrap" id="mergeHint">Export one overlay image per variant instead of a shared gold plus separate white layers.</div>
+
+        <label class="cell cell-check" for="cleanDots">
+          <input type="checkbox" id="cleanDots" checked>
+          <span data-i18n="settings.cleanDots">Clean black/white dots</span>
+        </label>
+        <div class="cell-note note-wrap" id="cleanDotsHint">Replace isolated opaque black/white specks in the flat gray fill.</div>
 
         <details class="info-block">
           <summary><span data-i18n="settings.how">How it works</span></summary>
@@ -1478,10 +1484,10 @@ input[type="checkbox"]:checked::after {
 //   4. fit one shared grayscale layer plus a per-variant white compensation layer;
 //   5. reconstruct every variant for preview and quality statistics.
 
-const DEFAULT_GOLD_SAT = 0.18;
+const DEFAULT_GOLD_SAT = 0;
 const DEFAULT_GOLD_VAL = 0.04;
 const DEFAULT_GOLD_VOTE = 0.5;
-const AUTO_RANGE_FALLBACK = { center: 40, width: 64 };
+const AUTO_RANGE_FALLBACK = { center: 40, width: 140 };
 const SCALE_QUANTILE = 0.78;
 
 function clamp01(v) {
@@ -1561,43 +1567,11 @@ function autoGoldRange(sprites, width, height) {
   let peak = 0;
   for (let i = 1; i < 72; i++) if (bins[i] > bins[peak]) peak = i;
 
-  const peakValue = bins[peak];
-  const threshold = Math.max(peakValue * 0.08, 1);
-  const support = new Uint8Array(72);
-  support[peak] = 1;
-  for (let dir = -1; dir <= 1; dir += 2) {
-    let misses = 0;
-    for (let step = 1; step <= 9; step++) {
-      const idx = (peak + dir * step + 72 * 4) % 72;
-      if (bins[idx] >= threshold) {
-        support[idx] = 1;
-        misses = 0;
-      } else if (++misses >= 2) {
-        break;
-      }
-    }
-  }
-
-  let weighted = 0;
-  let weight = 0;
-  let minBin = 72;
-  let maxBin = -1;
-  for (let i = 0; i < 72; i++) {
-    if (!support[i]) continue;
-    const w = bins[i];
-    weighted += (i * 5 + 2.5) * w;
-    weight += w;
-    if (i < minBin) minBin = i;
-    if (i > maxBin) maxBin = i;
-  }
-  if (!weight) return { ...AUTO_RANGE_FALLBACK, auto: false, samples };
-
-  // The hue peak is a steadier anchor than the support centroid: dark gold
-  // pulls a centroid towards orange-red, which can swallow saturated red.
+  // Only the hue centre is auto-detected. Width and saturation use the broad
+  // defaults (max width, min saturation) so gold details are not swallowed by
+  // a too-narrow automatic window.
   const center = peak * 5 + 2.5;
-  const rawWidth = (maxBin - minBin + 1) * 5;
-  const rangeWidth = Math.min(88, Math.max(24, rawWidth + 10));
-  return { center, width: rangeWidth, auto: true, samples };
+  return { center, width: AUTO_RANGE_FALLBACK.width, auto: true, samples };
 }
 
 function makeGoldMask(sprites, width, height, options) {
@@ -2005,6 +1979,200 @@ function mergeGoldWhite(gold, white) {
     out[i + 3] = Math.round(oa * 255);
   }
   return out;
+}
+
+// Build the final shared grayscale layer with filled transparent holes:
+//   1. desaturated gold + white overlay at the bottom;
+//   2. the full sprite silhouette (grayscale + overlay), eroded 4 px,
+//      blurred 2 px and filled with pure gray;
+//   3. the original fitted grayscale layer on top.
+// This keeps the outer silhouette soft, removes alpha holes inside covered
+// areas and hides unnecessary RGB details from WebP/PNG compression.
+function buildFilledGray(gray, overlay, width, height, options = {}) {
+  if (gray.length !== width * height * 4 || overlay.length !== gray.length) {
+    throw new Error("Gray fill layer size mismatch");
+  }
+  const erodeRadius = Number.isFinite(options.erodeRadius) ? Math.max(0, Math.round(options.erodeRadius)) : 4;
+  const blurRadius = Number.isFinite(options.blurRadius) ? Math.max(0, Math.round(options.blurRadius)) : 2;
+  const fill = Number.isFinite(options.fill) ? Math.max(0, Math.min(255, Math.round(options.fill))) : 128;
+  const pixels = width * height;
+
+  const sourceAlpha = new Uint8Array(pixels);
+  const maskAlpha = new Uint8Array(pixels);
+  const bottomGray = new Uint8Array(pixels);
+  for (let p = 0; p < pixels; p++) {
+    const i = p * 4;
+    const a = overlay[i + 3];
+    const ga = gray[i + 3];
+    sourceAlpha[p] = a;
+    maskAlpha[p] = Math.max(a, ga);
+    if (a > 0) {
+      bottomGray[p] = Math.round(0.2126 * overlay[i] + 0.7152 * overlay[i + 1] + 0.0722 * overlay[i + 2]);
+    }
+  }
+
+  // Grayscale erosion with a disk. The mask is the full sprite silhouette
+  // (grayscale + overlay), so even narrow gold strips are replaced by flat
+  // gray inside. Outside the image counts as alpha 0.
+  const offsets = [];
+  for (let dy = -erodeRadius; dy <= erodeRadius; dy++) {
+    for (let dx = -erodeRadius; dx <= erodeRadius; dx++) {
+      if (dx * dx + dy * dy <= erodeRadius * erodeRadius) offsets.push({ dx, dy });
+    }
+  }
+  const eroded = new Uint8Array(pixels);
+  if (erodeRadius === 0) {
+    eroded.set(maskAlpha);
+  } else {
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        let min = 255;
+        for (let oi = 0; oi < offsets.length; oi++) {
+          const off = offsets[oi];
+          const xx = x + off.dx;
+          const yy = y + off.dy;
+          if (xx < 0 || yy < 0 || xx >= width || yy >= height) { min = 0; break; }
+          const a = maskAlpha[yy * width + xx];
+          if (a < min) min = a;
+          if (min === 0) break;
+        }
+        eroded[y * width + x] = min;
+      }
+    }
+  }
+
+  // Separable Gaussian blur of the eroded alpha.
+  let blurred = eroded;
+  if (blurRadius > 0) {
+    const sigma = Math.max(0.6, blurRadius / 1.35);
+    const kernel = [];
+    let weightSum = 0;
+    for (let k = -blurRadius; k <= blurRadius; k++) {
+      const w = Math.exp(-(k * k) / (2 * sigma * sigma));
+      kernel.push(w);
+      weightSum += w;
+    }
+    for (let i = 0; i < kernel.length; i++) kernel[i] /= weightSum;
+
+    const tmp = new Float32Array(pixels);
+    for (let y = 0; y < height; y++) {
+      const row = y * width;
+      for (let x = 0; x < width; x++) {
+        let sum = 0;
+        for (let k = -blurRadius; k <= blurRadius; k++) {
+          const xx = x + k;
+          if (xx < 0 || xx >= width) continue;
+          sum += eroded[row + xx] * kernel[k + blurRadius];
+        }
+        tmp[row + x] = sum;
+      }
+    }
+    blurred = new Uint8Array(pixels);
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        let sum = 0;
+        for (let k = -blurRadius; k <= blurRadius; k++) {
+          const yy = y + k;
+          if (yy < 0 || yy >= height) continue;
+          sum += tmp[yy * width + x] * kernel[k + blurRadius];
+        }
+        blurred[y * width + x] = Math.round(sum);
+      }
+    }
+  }
+
+  const out = new Uint8ClampedArray(pixels * 4);
+  for (let p = 0; p < pixels; p++) {
+    const i = p * 4;
+    const bottomA = sourceAlpha[p];
+    const middleA = blurred[p];
+    const topA = gray[i + 3];
+    if (!bottomA && !middleA && !topA) continue;
+
+    let alpha = 0;
+    let value = 0;
+    const draw = (srcGray, srcAlpha) => {
+      const sa = srcAlpha / 255;
+      if (sa <= 0) return;
+      const outA = sa + alpha * (1 - sa);
+      if (outA <= 0) return;
+      value = (srcGray * sa + value * alpha * (1 - sa)) / outA;
+      alpha = outA;
+    };
+    draw(bottomGray[p], bottomA);
+    draw(fill, middleA);
+    draw(gray[i], topA);
+
+    const g = Math.round(value);
+    out[i] = g;
+    out[i + 1] = g;
+    out[i + 2] = g;
+    out[i + 3] = Math.round(alpha * 255);
+  }
+  return out;
+}
+
+// Remove isolated opaque black/white specks from the flat gray fill.
+// A pixel is changed only when it is fully opaque, is black or white, and all
+// eight neighbours are fully opaque and belong to exactly one of:
+// black / white / the pure fill gray. Semi-transparent pixels are untouched.
+function cleanGrayDots(data, width, height, options = {}) {
+  const fill = Number.isFinite(options.fill) ? Math.max(0, Math.min(255, Math.round(options.fill))) : 128;
+  const blackMax = Number.isFinite(options.blackMax) ? options.blackMax : 4;
+  const whiteMin = Number.isFinite(options.whiteMin) ? options.whiteMin : 251;
+  const grayTolerance = Number.isFinite(options.grayTolerance) ? options.grayTolerance : 2;
+  const out = new Uint8ClampedArray(data);
+  const n = width * height;
+  const isBlack = (r, g, b) => r <= blackMax && g <= blackMax && b <= blackMax;
+  const isWhite = (r, g, b) => r >= whiteMin && g >= whiteMin && b >= whiteMin;
+  const isFillGray = (r, g, b) =>
+    Math.abs(r - fill) <= grayTolerance &&
+    Math.abs(g - fill) <= grayTolerance &&
+    Math.abs(b - fill) <= grayTolerance;
+
+  let changed = 0;
+  for (let y = 1; y < height - 1; y++) {
+    for (let x = 1; x < width - 1; x++) {
+      const p = y * width + x;
+      const i = p * 4;
+      if (data[i + 3] !== 255) continue;
+      const r = data[i], g = data[i + 1], b = data[i + 2];
+      const candidateBlack = isBlack(r, g, b);
+      const candidateWhite = isWhite(r, g, b);
+      if (!candidateBlack && !candidateWhite) continue;
+
+      let black = 0;
+      let white = 0;
+      let gray = 0;
+      let valid = true;
+      for (let dy = -1; dy <= 1 && valid; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          if (!dx && !dy) continue;
+          const q = (y + dy) * width + (x + dx);
+          const j = q * 4;
+          if (data[j + 3] !== 255) { valid = false; break; }
+          const nr = data[j], ng = data[j + 1], nb = data[j + 2];
+          if (isBlack(nr, ng, nb)) black++;
+          else if (isWhite(nr, ng, nb)) white++;
+          else if (isFillGray(nr, ng, nb)) gray++;
+          else { valid = false; break; }
+        }
+      }
+      if (!valid) continue;
+
+      if (gray > 0) {
+        out[i] = out[i + 1] = out[i + 2] = fill;
+        changed++;
+      } else if (black > white) {
+        out[i] = out[i + 1] = out[i + 2] = 0;
+        changed++;
+      } else if (white > black) {
+        out[i] = out[i + 1] = out[i + 2] = 255;
+        changed++;
+      }
+    }
+  }
+  return { data: out, changed, pixels: n };
 }
 
 /**
@@ -2576,6 +2744,9 @@ const STRINGS = {
     "settings.merge": "Merge gold + white",
     "settings.mergeHintOn": "One 1:1 overlay per variant: the white compensation with gold composited on top. Fewer files, but gold is repeated in every overlay.",
     "settings.mergeHintOff": "Shared gold + a separate white layer per variant. More files, but gold is stored only once.",
+    "settings.cleanDots": "Clean black/white dots",
+    "settings.cleanDotsHintOn": "Opaque black/white specks surrounded only by black, white or the flat gray fill are repainted: flat gray if a gray neighbour exists, otherwise the predominant black/white. Semi-transparent pixels stay untouched.",
+    "settings.cleanDotsHintOff": "Black/white dots inside the flat gray fill are left as is.",
 
     "settings.how": "How it works",
     "settings.how.1": "Pixels whose hue is gold in most variants go to the shared <code>gold</code> layer.",
@@ -2598,7 +2769,7 @@ const STRINGS = {
     "result.stat.totalNoteMerge": "overlays + gray",
     "result.stat.goldNote": "{pixels} px · 1:1 · shared",
     "result.stat.overlayNote": "{n} × 1:1 · gold + white",
-    "result.stat.grayNote": "{w}×{h} · 1:1 · shared",
+    "result.stat.grayNote": "{w}×{h} · 1:1 · filled",
     "result.stat.saved": "−{pct}% vs sources",
     "result.tints": "Tint settings",
     "result.copyTint": "Copy tint code",
@@ -2661,7 +2832,7 @@ const STRINGS = {
     "preview.legend.result": "final result: tinted grayscale + white + gold · 1:1",
     "preview.legend.original": "source file · 1:1",
     "preview.legend.gold": "shared gold layer · 1:1",
-    "preview.legend.gray": "shared grayscale layer · 1:1 · multiply by tint",
+    "preview.legend.gray": "shared grayscale · holes filled · 1:1 · multiply by tint",
     "preview.legend.white": "white on transparent · per-variant alpha · 1:1",
     "preview.legend.overlay": "white compensation + gold composited on top · normal alpha · 1:1",
     "preview.legend.tint": "grayscale × tint, before white compensation · 1:1",
@@ -2685,6 +2856,7 @@ const STRINGS = {
     "processing.gold": "Separating the gold layer…",
     "processing.fit": "Fitting the shared grayscale and tints…",
     "processing.encode": "Encoding gold and grayscale PNGs…",
+    "processing.fillGray": "Filling gray holes (erode 4 px, blur 2 px)…",
     "processing.encodeGold": "Encoding the gold layer…",
     "processing.encodeGray": "Encoding the grayscale layer…",
     "processing.encodeOverlay": "Encoding gold + white overlay {i} of {n}…",
@@ -2790,6 +2962,9 @@ const STRINGS = {
     "settings.merge": "Сливать золото и белый",
     "settings.mergeHintOn": "Один оверлей 1:1 на вариант: белая компенсация, сверху золото. Меньше файлов, но золото повторяется в каждом оверлее.",
     "settings.mergeHintOff": "Общее золото + отдельный белый слой на каждый вариант. Больше файлов, но золото хранится один раз.",
+    "settings.cleanDots": "Чистка чёрных/белых точек",
+    "settings.cleanDotsHintOn": "Непрозрачные чёрные/белые точки, вокруг которых только чёрный, белый или чистый серый заливки, перекрашиваются: в серый, если рядом есть серый, иначе в преобладающий чёрный/белый. Полупрозрачные пиксели не трогаются.",
+    "settings.cleanDotsHintOff": "Чёрные/белые точки внутри серой заливки остаются как есть.",
 
     "settings.how": "Как это работает",
     "settings.how.1": "Пиксели, у которых оттенок золотой в большинстве вариантов, уходят в общий слой <code>gold</code>.",
@@ -2812,7 +2987,7 @@ const STRINGS = {
     "result.stat.totalNoteMerge": "оверлеи + чб",
     "result.stat.goldNote": "{pixels} px · 1:1 · общий",
     "result.stat.overlayNote": "{n} × 1:1 · золото + белый",
-    "result.stat.grayNote": "{w}×{h} · 1:1 · общий",
+    "result.stat.grayNote": "{w}×{h} · 1:1 · заполнен",
     "result.stat.saved": "−{pct}% от исходников",
     "result.tints": "Настройки тинта",
     "result.copyTint": "Скопировать код тинта",
@@ -2875,7 +3050,7 @@ const STRINGS = {
     "preview.legend.result": "итог: чб с тинтом + белый + золото · 1:1",
     "preview.legend.original": "исходный файл · 1:1",
     "preview.legend.gold": "общий золотой слой · 1:1",
-    "preview.legend.gray": "общий чб-слой · 1:1 · умножается на тинт",
+    "preview.legend.gray": "общий чб · пустоты заполнены · 1:1 · умножается на тинт",
     "preview.legend.white": "белый на прозрачном · альфа своего варианта · 1:1",
     "preview.legend.overlay": "белая компенсация + золото сверху · normal alpha · 1:1",
     "preview.legend.tint": "чб × тинт, до белой компенсации · 1:1",
@@ -2899,6 +3074,7 @@ const STRINGS = {
     "processing.gold": "Отделение золотого слоя…",
     "processing.fit": "Подгонка общего чб и тинтов…",
     "processing.encode": "Кодирование PNG золота и чб…",
+    "processing.fillGray": "Заполнение пустот gray (сжатие 4 px, размытие 2 px)…",
     "processing.encodeGold": "Кодирование золотого слоя…",
     "processing.encodeGray": "Кодирование чб-слоя…",
     "processing.encodeOverlay": "Кодирование оверлея золото + белый {i} из {n}…",
@@ -2962,6 +3138,7 @@ const STRINGS = {
 
   const LANG_KEY = "color-tint-sprites:lang";
   const MERGE_KEY = "color-tint-sprites:merge";
+  const CLEAN_KEY = "color-tint-sprites:clean-dots";
 
   function readStoredLanguage() {
     try {
@@ -2982,6 +3159,14 @@ const STRINGS = {
     }
   }
 
+  function readStoredCleanDots() {
+    try {
+      return localStorage.getItem(CLEAN_KEY) !== "0";
+    } catch (_) {
+      return true;
+    }
+  }
+
   const $ = (id) => document.getElementById(id);
 
   const state = {
@@ -2993,7 +3178,8 @@ const STRINGS = {
     goldManual: false,
     autoGoldRange: null,
     merge: readStoredMerge(),
-    options: { quality: "balanced", goldCenter: null, goldWidth: null, goldSat: 0.18 },
+    cleanDots: readStoredCleanDots(),
+    options: { quality: "balanced", goldCenter: null, goldWidth: null, goldSat: 0 },
     result: null,
     selected: 0,
     view: "split",
@@ -3046,6 +3232,8 @@ const STRINGS = {
     qualityHint: $("qualityHint"),
     mergeLayers: $("mergeLayers"),
     mergeHint: $("mergeHint"),
+    cleanDots: $("cleanDots"),
+    cleanDotsHint: $("cleanDotsHint"),
     statOriginal: $("statOriginal"),
     statOriginalNote: $("statOriginalNote"),
     statTotal: $("statTotal"),
@@ -3554,6 +3742,7 @@ const STRINGS = {
       : "settings.qualityHint.balanced";
     els.qualityHint.textContent = t(qualityKey);
     els.mergeHint.textContent = t(state.merge ? "settings.mergeHintOn" : "settings.mergeHintOff");
+    els.cleanDotsHint.textContent = t(state.cleanDots ? "settings.cleanDotsHintOn" : "settings.cleanDotsHintOff");
 
     const manual = state.goldManual;
     let center;
@@ -3575,10 +3764,20 @@ const STRINGS = {
     if (!state.files.length && !state.result && !manual) {
       els.goldNote.textContent = t("settings.goldEmpty");
     } else {
-      const min = Math.round(center - width / 2);
-      const max = Math.round(center + width / 2);
+      let min = Math.round(center - width / 2);
+      let max = Math.round(center + width / 2);
+      let wrap = false;
+      if (min < 0 || max >= 360) {
+        min = ((min % 360) + 360) % 360;
+        max = ((max % 360) + 360) % 360;
+        wrap = min > max;
+      }
       const noteKey = manual ? "settings.goldManualNote" : "settings.goldAutoNote";
-      els.goldNote.textContent = t(noteKey, { min, max, sat: Math.round(sat * 100) });
+      els.goldNote.textContent = t(noteKey, {
+        min: wrap ? `↺ ${min}` : min,
+        max,
+        sat: Math.round(sat * 100),
+      });
     }
     els.goldState.textContent = t(manual ? "settings.autoOff" : "settings.autoOn");
     els.goldAutoTag.textContent = t(manual ? "settings.custom" : "settings.auto");
@@ -4149,6 +4348,32 @@ const STRINGS = {
       const analysis = analyzeSprites(sprites, options);
       if (version !== state.requestedVersion || !filesStillMatch(files)) return;
 
+      // The final gray is three layers: desaturated gold+white at the bottom,
+      // an eroded/blurred overlay alpha filled with pure gray, and the original
+      // fitted grayscale on top. The filler removes transparent holes and
+      // hidden RGB details inside the sprite for better WebP/PNG compression.
+      setProcessingText(t("processing.fillGray"), t("processing.sub"));
+      await tick();
+      if (version !== state.requestedVersion || !filesStillMatch(files)) return;
+      const fillOverlay = mergeGoldWhite(analysis.goldData, analysis.variants[0].whiteData);
+      analysis.variants[0].overlayData = fillOverlay;
+      const filledGray = buildFilledGray(
+        analysis.grayData,
+        fillOverlay,
+        analysis.width,
+        analysis.height,
+        { erodeRadius: 4, blurRadius: 2, fill: 128 }
+      );
+      if (state.cleanDots) {
+        const cleaned = cleanGrayDots(filledGray, analysis.width, analysis.height, { fill: 128 });
+        analysis.grayData = cleaned.data;
+        analysis.grayDotsCleaned = cleaned.changed;
+      } else {
+        analysis.grayData = filledGray;
+        analysis.grayDotsCleaned = 0;
+      }
+      if (version !== state.requestedVersion || !filesStillMatch(files)) return;
+
       if (!state.goldManual) {
         state.autoGoldRange = {
           center: analysis.goldRange.center,
@@ -4189,7 +4414,7 @@ const STRINGS = {
         if (merge) {
           setProcessingText(t("processing.encodeOverlay", { i: i + 1, n }), t("processing.sub"));
           await tick();
-          const overlayData = mergeGoldWhite(analysis.goldData, variant.whiteData);
+          const overlayData = variant.overlayData || mergeGoldWhite(analysis.goldData, variant.whiteData);
           variant.overlayData = overlayData;
           const overlayAsset = await encodePngAsset(overlayData, analysis.width, analysis.height);
           overlayAsset.name = names.variants[i].overlayName;
@@ -5038,6 +5263,14 @@ const STRINGS = {
     els.mergeLayers.addEventListener("change", () => {
       state.merge = els.mergeLayers.checked;
       try { localStorage.setItem(MERGE_KEY, state.merge ? "1" : "0"); } catch (_) { /* ignore */ }
+      refreshSettingsHints();
+      scheduleProcessing(80);
+    });
+
+    els.cleanDots.checked = state.cleanDots;
+    els.cleanDots.addEventListener("change", () => {
+      state.cleanDots = els.cleanDots.checked;
+      try { localStorage.setItem(CLEAN_KEY, state.cleanDots ? "1" : "0"); } catch (_) { /* ignore */ }
       refreshSettingsHints();
       scheduleProcessing(80);
     });
