@@ -1130,6 +1130,31 @@ input[type="checkbox"]:checked::after {
   color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 78%), var(--bgc));
 }
 
+/* ---------- downloads ---------- */
+
+.download-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  width: calc(var(--slider-width) * 2 + 3px);
+  max-width: 100%;
+  margin: 6px 0 0;
+}
+.download-grid .download-btn {
+  width: 100%;
+  margin: 0;
+  padding: 0 6px;
+  justify-content: center;
+  text-align: center;
+  font-size: calc(0.82 * var(--font-size) * 1px);
+}
+.quick-note {
+  width: calc(var(--slider-width) * 2 + 3px);
+  margin: 4px 0 2px;
+  min-height: 0;
+  line-height: 1.35;
+}
+
 /* ---------- misc ---------- */
 
 [hidden] { display: none !important; }
@@ -1324,9 +1349,21 @@ input[type="checkbox"]:checked::after {
           <div class="tint-list" id="tintList"></div>
         </div>
 
-        <button class="cell cell-btn cell-primary cell-wide" id="zipBtn" type="button" disabled>
-          <span id="zipLabel" data-i18n="result.zip">Download ZIP</span>
-        </button>
+        <div class="download-grid">
+          <button class="cell cell-btn cell-primary download-btn" id="downloadGrayBtn" type="button" disabled>
+            <span data-i18n="result.downloadGray">Download gray</span>
+          </button>
+          <button class="cell cell-btn cell-primary download-btn" id="downloadOverlayBtn" type="button" disabled>
+            <span data-i18n="result.downloadOverlay">Download gold-white</span>
+          </button>
+          <button class="cell cell-btn download-btn" id="downloadBothBtn" type="button" disabled>
+            <span data-i18n="result.downloadBoth">Download both</span>
+          </button>
+          <button class="cell cell-btn download-btn" id="zipBtn" type="button" disabled>
+            <span id="zipLabel" data-i18n="result.zip">Download ZIP</span>
+          </button>
+        </div>
+        <div class="cell-note note-wrap quick-note" id="quickNote" hidden></div>
         <div class="status" id="status" role="status">Add several variants of one sprite to start.</div>
 
         <details class="info-block output-details" id="outputDetails" hidden>
@@ -2491,7 +2528,7 @@ const STRINGS = {
     "doc.description": "Standalone HTML tool: separates shared gold from colored sprite variants, builds one 1:1 grayscale layer, a per-variant white compensation layer and calculates tint settings.",
     "brand.tagline": "One gold layer · one shared grayscale · per-variant white compensation · all 1:1",
     "lang.label": "Language",
-    "lang.aria": "Interface language",
+    "lang.aria": "Language",
 
     "sources.title": "Sources",
     "sources.dropTitle": "Drop sprite variants",
@@ -2571,6 +2608,13 @@ const STRINGS = {
     "result.rmse": "RMSE {value}/255",
     "result.white": "white {value}%",
     "result.whiteFile": "white layer",
+    "result.downloadGray": "Download gray",
+    "result.downloadOverlay": "Download gold-white",
+    "result.downloadBoth": "Download both",
+    "result.quickGrayTitle": "{file}",
+    "result.quickOverlayTitle": "{file} · selected variant: {name}",
+    "result.quickBothTitle": "{gray} + {overlay}",
+    "result.quickNote": "Shared gray + gold-white for the selected variant: {name}. ZIP contains the whole set.",
     "result.zip": "Download ZIP",
     "result.zipBusy": "Building ZIP…",
     "result.files": "Files in archive",
@@ -2645,6 +2689,7 @@ const STRINGS = {
     "processing.encodeGray": "Encoding the grayscale layer…",
     "processing.encodeOverlay": "Encoding gold + white overlay {i} of {n}…",
     "processing.encodeVariant": "Encoding white layer {i} of {n}…",
+    "processing.quickOverlay": "Preparing gold-white PNG…",
     "processing.sub": "All layers keep the original size",
 
     "drag.title": "Drop the sprite variants",
@@ -2696,8 +2741,8 @@ const STRINGS = {
     "doc.title": "Color Tint Sprites — золото + общий чб + белая компенсация тинта",
     "doc.description": "Standalone HTML-инструмент: отделяет общее золото от цветных вариантов спрайта, собирает один чб-слой 1:1, белый компенсационный слой на каждый вариант и подбирает настройки тинта.",
     "brand.tagline": "Один золотой слой · один общий чб · белая компенсация на вариант · всё 1:1",
-    "lang.label": "Язык",
-    "lang.aria": "Язык интерфейса",
+    "lang.label": "Language",
+    "lang.aria": "Language",
 
     "sources.title": "Исходники",
     "sources.dropTitle": "Перетащите варианты спрайта",
@@ -2777,6 +2822,13 @@ const STRINGS = {
     "result.rmse": "RMSE {value}/255",
     "result.white": "белый {value}%",
     "result.whiteFile": "белый слой",
+    "result.downloadGray": "Скачать gray",
+    "result.downloadOverlay": "Скачать gold-white",
+    "result.downloadBoth": "Скачать оба",
+    "result.quickGrayTitle": "{file}",
+    "result.quickOverlayTitle": "{file} · выбранный вариант: {name}",
+    "result.quickBothTitle": "{gray} + {overlay}",
+    "result.quickNote": "Общий gray + gold-white для выбранного варианта: {name}. ZIP содержит весь набор.",
     "result.zip": "Скачать ZIP",
     "result.zipBusy": "Сборка ZIP…",
     "result.files": "Файлы в архиве",
@@ -2851,6 +2903,7 @@ const STRINGS = {
     "processing.encodeGray": "Кодирование чб-слоя…",
     "processing.encodeOverlay": "Кодирование оверлея золото + белый {i} из {n}…",
     "processing.encodeVariant": "Кодирование белого слоя {i} из {n}…",
+    "processing.quickOverlay": "Подготовка PNG gold-white…",
     "processing.sub": "Все слои сохраняют исходный размер",
 
     "drag.title": "Перетащите варианты спрайта",
@@ -2962,6 +3015,7 @@ const STRINGS = {
     loadQueue: [],
     loadVersion: 0,
     zipBusy: false,
+    quickBusy: false,
   };
 
   const els = {
@@ -3003,6 +3057,10 @@ const STRINGS = {
     statGrayNote: $("statGrayNote"),
     tintBlock: $("tintBlock"),
     tintList: $("tintList"),
+    downloadGrayBtn: $("downloadGrayBtn"),
+    downloadOverlayBtn: $("downloadOverlayBtn"),
+    downloadBothBtn: $("downloadBothBtn"),
+    quickNote: $("quickNote"),
     zipBtn: $("zipBtn"),
     zipLabel: $("zipLabel"),
     status: $("status"),
@@ -3124,6 +3182,7 @@ const STRINGS = {
       renderTintList();
       renderOutputs();
       renderPreview();
+      updateQuickDownloadUi();
       setDoneStatus();
     } else {
       setStatsEmpty();
@@ -3144,11 +3203,11 @@ const STRINGS = {
 
     if (state.zipBusy) {
       els.zipLabel.textContent = t("result.zipBusy");
-      els.zipBtn.disabled = true;
     } else {
       els.zipLabel.textContent = t("result.zip");
-      els.zipBtn.disabled = !state.result || state.running;
     }
+    setQuickButtonsEnabled(!!state.result);
+    updateQuickDownloadUi();
   }
 
   // -------------------------------------------------------------------------
@@ -3387,6 +3446,105 @@ const STRINGS = {
   function updateNamePreview() {
     const base = outputBaseName();
     els.namePreview.textContent = state.files.length ? `${base}__gold.png` : "sprites__gold.png";
+  }
+
+  function quickNames() {
+    const base = outputBaseName();
+    return {
+      gray: `${base}-gray.png`,
+      overlay: `${base}-gold-white.png`,
+    };
+  }
+
+  function findQuickOverlay(result, index) {
+    if (result.merge) {
+      const desired = result.names.variants[index]?.overlayName;
+      const asset = (result.assets || []).find((item) => item.name === desired);
+      if (asset) return asset;
+    }
+    return result.quickOverlays?.[index] || null;
+  }
+
+  async function ensureQuickOverlay(result, index) {
+    const existing = findQuickOverlay(result, index);
+    if (existing) return existing;
+    const variant = result.analysis.variants[index];
+    if (!variant) return null;
+    const data = overlayData(result, variant);
+    const asset = await encodePngAsset(data, result.width, result.height);
+    asset.name = quickNames().overlay;
+    if (!result.quickOverlays) result.quickOverlays = [];
+    result.quickOverlays[index] = asset;
+    return asset;
+  }
+
+  function setQuickButtonsEnabled(enabled) {
+    const on = !!enabled && !state.quickBusy && !state.running;
+    els.downloadGrayBtn.disabled = !on;
+    els.downloadOverlayBtn.disabled = !on;
+    els.downloadBothBtn.disabled = !on;
+    if (!state.zipBusy) els.zipBtn.disabled = !on;
+  }
+
+  function updateQuickDownloadUi() {
+    const result = state.result;
+    const variant = result?.analysis.variants[state.selected];
+    if (!result || !variant) {
+      els.quickNote.hidden = true;
+      els.quickNote.textContent = "";
+      return;
+    }
+    const names = quickNames();
+    els.quickNote.hidden = false;
+    els.quickNote.textContent = t("result.quickNote", { name: variant.name });
+    els.downloadGrayBtn.title = t("result.quickGrayTitle", { file: names.gray });
+    els.downloadOverlayBtn.title = t("result.quickOverlayTitle", { file: names.overlay, name: variant.name });
+    els.downloadBothBtn.title = t("result.quickBothTitle", { gray: names.gray, overlay: names.overlay });
+  }
+
+  async function withQuickBusy(task) {
+    if (state.quickBusy) return;
+    state.quickBusy = true;
+    setQuickButtonsEnabled(!!state.result);
+    setStatus(t("processing.quickOverlay"));
+    try {
+      await task();
+    } catch (error) {
+      console.error(error);
+      setStatus(t("result.status.error", { message: error.message || error }), "error");
+    } finally {
+      state.quickBusy = false;
+      setQuickButtonsEnabled(!!state.result);
+      if (state.result) setDoneStatus();
+    }
+  }
+
+  function downloadQuickGray() {
+    const result = state.result;
+    if (!result || !result.grayAsset) return;
+    triggerDownload(result.grayAsset.url, quickNames().gray);
+  }
+
+  async function downloadQuickOverlay() {
+    const result = state.result;
+    if (!result) return;
+    await withQuickBusy(async () => {
+      const asset = await ensureQuickOverlay(result, state.selected);
+      if (!asset) return;
+      triggerDownload(asset.url, quickNames().overlay);
+    });
+  }
+
+  async function downloadQuickBoth() {
+    const result = state.result;
+    if (!result || !result.grayAsset) return;
+    await withQuickBusy(async () => {
+      const asset = await ensureQuickOverlay(result, state.selected);
+      if (!asset) return;
+      const names = quickNames();
+      triggerDownload(result.grayAsset.url, names.gray);
+      triggerDownload(asset.url, names.overlay);
+    });
   }
 
   function refreshSettingsHints() {
@@ -3695,6 +3853,7 @@ const STRINGS = {
   function revokeResultAssets(result) {
     if (!result) return;
     for (const asset of result.assets || []) revokeUrl(asset.url);
+    for (const asset of result.quickOverlays || []) revokeUrl(asset.url);
   }
 
   function invalidateResult() {
@@ -3726,6 +3885,9 @@ const STRINGS = {
     els.previewLegendText.textContent = t("preview.legend.split");
     els.tintBlock.hidden = true;
     els.tintList.replaceChildren();
+    setQuickButtonsEnabled(false);
+    els.quickNote.hidden = true;
+    els.quickNote.textContent = "";
     setStatsEmpty();
     updateZoomUi();
     if (old) revokeResultAssets(old);
@@ -3772,11 +3934,7 @@ const STRINGS = {
     els.processing.hidden = !show;
     if (text) els.processingText.textContent = text;
     if (sub) els.processingSub.textContent = sub;
-    if (show) {
-      els.zipBtn.disabled = true;
-    } else {
-      els.zipBtn.disabled = !state.result || state.zipBusy;
-    }
+    setQuickButtonsEnabled(!show && !!state.result);
   }
 
   function setProcessingText(text, sub) {
@@ -4128,7 +4286,8 @@ const STRINGS = {
     buildChips();
     updateNamePreview();
     renderPreview();
-    els.zipBtn.disabled = !state.result;
+    updateQuickDownloadUi();
+    setQuickButtonsEnabled(!!state.result);
     els.zipLabel.textContent = t("result.zip");
   }
 
@@ -4387,6 +4546,7 @@ const STRINGS = {
     state.selected = Math.max(0, Math.min(state.result.analysis.variants.length - 1, index));
     updateChipSelection();
     updateTintSelection();
+    updateQuickDownloadUi();
     renderPreview();
   }
 
@@ -5078,6 +5238,9 @@ const STRINGS = {
     });
 
     window.addEventListener("resize", scheduleStageResize);
+    els.downloadGrayBtn.addEventListener("click", downloadQuickGray);
+    els.downloadOverlayBtn.addEventListener("click", downloadQuickOverlay);
+    els.downloadBothBtn.addEventListener("click", downloadQuickBoth);
     els.zipBtn.addEventListener("click", onZipClick);
   }
 
