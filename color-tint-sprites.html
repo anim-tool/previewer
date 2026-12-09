@@ -1,0 +1,5089 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Color Tint Sprites — gold + shared grayscale + white tint compensation</title>
+<meta name="description" content="Standalone HTML tool: separates shared gold from colored sprite variants, builds one 1:1 grayscale layer, a per-variant white compensation layer and calculates tint settings.">
+<style>:root {
+  --bg: 51;
+  --fg-r: 255;
+  --fg-g: 255;
+  --fg-b: 255;
+  --font-size: 16;
+  --contrast: 1;
+  --fg: rgb(var(--fg-r) var(--fg-g) var(--fg-b));
+  --bgc: rgb(var(--bg) var(--bg) var(--bg));
+  --slider-width: 168px;
+  --menu-padding: calc(var(--font-size) * 0.75px);
+  --panel-line: color-mix(in srgb, var(--fg) calc(var(--contrast) * 16%), var(--bgc));
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 14%), var(--bgc)) transparent;
+}
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 14%), var(--bgc)); }
+::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 24%), var(--bgc)); }
+
+html, body { height: 100%; }
+
+body {
+  background-color: var(--bgc);
+  color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 100%), var(--bgc));
+  font-family: system-ui, sans-serif;
+  font-size: calc(var(--font-size) * 1px);
+  line-height: 1.5;
+  overflow: hidden;
+}
+
+button, input, select { font: inherit; color: inherit; }
+button { color: inherit; }
+
+/* ---------- layout ---------- */
+
+.layout { display: flex; height: 100vh; overflow: hidden; }
+
+.panel { min-width: 0; }
+
+.panel-left {
+  flex: 0 0 auto;
+  width: 32%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: var(--menu-padding);
+}
+
+.panel-right {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.resizer {
+  flex: 0 0 18px;
+  cursor: col-resize;
+  position: relative;
+  touch-action: none;
+  outline: none;
+}
+.resizer::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 2px;
+  background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 20%), var(--bgc));
+}
+.resizer:hover::before,
+.resizer:focus-visible::before { background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 45%), var(--bgc)); }
+
+.wrap { display: flex; flex-direction: column; gap: 0; }
+
+/* ---------- cells ---------- */
+
+.cells {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  align-content: flex-start;
+  font-size: 0;
+  line-height: 1.6;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.cells > * { flex: 0 0 auto; }
+
+.cells hr {
+  flex: 0 0 100%;
+  width: 100%;
+  border: none;
+  border-top: 1px solid var(--panel-line);
+  margin: 8px 0;
+  padding: 0;
+  clear: both;
+}
+.hide-dividers .cells hr { display: none; }
+
+.cell {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  width: var(--slider-width);
+  padding: 0 8px;
+  margin: 1px 3px 1px 0;
+  vertical-align: bottom;
+  background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 6%), var(--bgc));
+  color: inherit;
+  font-size: calc(var(--font-size) * 1px);
+  line-height: 1.5;
+  min-height: calc(var(--font-size) * 1.5 * 1px);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.cell > .label {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cell > .value {
+  position: relative;
+  z-index: 1;
+  flex: 0 0 auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.cell-head { cursor: default; font-weight: 600; background: none; width: 100%; flex-basis: 100%; margin-right: 0; }
+.cell-head > .label {
+  color: color-mix(in srgb, color-mix(in srgb, #e6c35c 35%, var(--fg)) calc(var(--contrast) * 100%), var(--bgc));
+  text-transform: uppercase;
+  font-size: calc(0.8 * var(--font-size) * 1px);
+  letter-spacing: 0.08em;
+}
+.cell-head > .value {
+  color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 45%), var(--bgc));
+  font-size: calc(0.75 * var(--font-size) * 1px);
+}
+
+.cell-note {
+  position: relative;
+  display: inline-block;
+  width: var(--slider-width);
+  max-width: 100%;
+  padding: 0 8px;
+  margin: 1px 3px 1px 0;
+  vertical-align: bottom;
+  background: none;
+  font-size: calc(0.78 * var(--font-size) * 1px);
+  color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 50%), var(--bgc));
+  line-height: calc(var(--font-size) * 1.5 * 1px);
+  min-height: calc(var(--font-size) * 1.5 * 1px);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.note-wrap {
+  width: calc(var(--slider-width) * 2 + 3px);
+  max-width: 100%;
+  margin: 1px 0 8px;
+  padding: 0 8px;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  font-size: calc(0.76 * var(--font-size) * 1px);
+  line-height: 1.45;
+  color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 46%), var(--bgc));
+}
+
+.cell-btn {
+  cursor: pointer;
+  background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 14%), var(--bgc));
+  border: none;
+  outline: none;
+  text-align: left;
+}
+.cell-btn:hover { background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 20%), var(--bgc)); }
+.cell-btn:active { color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 50%), var(--bgc)); }
+.cell-btn:disabled { opacity: 0.4; cursor: default; }
+.cell-btn:disabled:hover { background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 14%), var(--bgc)); }
+
+.cell-primary {
+  background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 88%), var(--bgc));
+  color: var(--bgc);
+  font-weight: 600;
+}
+.cell-primary:hover { background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 100%), var(--bgc)); }
+.cell-primary:active { color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 30%), var(--bgc)); }
+.cell-primary:disabled:hover { background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 88%), var(--bgc)); }
+
+.cell-wide {
+  width: calc(var(--slider-width) * 2 + 3px);
+  max-width: 100%;
+  justify-content: center;
+  margin: 6px 0 0;
+}
+
+.cell-select,
+.cell-input { width: calc(var(--slider-width) * 2 + 3px); max-width: 100%; margin-right: 0; }
+
+.cell-select > .label,
+.cell-input > .label {
+  flex: 0 0 auto;
+  width: var(--slider-width);
+  color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 78%), var(--bgc));
+}
+
+.cell-select > .label { width: min(calc(var(--slider-width) * 0.86), 168px); }
+.cell-input > .label { width: min(calc(var(--slider-width) * 0.58), 120px); }
+
+.cell-select select,
+.cell-input input {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  background: transparent;
+  color: inherit;
+  border: none;
+  padding: 0;
+  font: inherit;
+  line-height: inherit;
+  outline: none;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.cell-select select { cursor: pointer; }
+.cell-select select option { background: var(--bgc); color: var(--fg); }
+.cell-input input[type="text"] {
+  padding: 0 4px;
+  background: color-mix(in srgb, #63d471 7%, transparent);
+}
+
+.cell-mini {
+  flex: 0 0 auto;
+  border: none;
+  padding: 1px 6px;
+  background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 12%), var(--bgc));
+  color: inherit;
+  font-size: calc(0.75 * var(--font-size) * 1px);
+  cursor: pointer;
+}
+.cell-mini:hover { background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 20%), var(--bgc)); }
+.cell-mini:disabled { opacity: 0.35; cursor: default; }
+.cell-mini:disabled:hover { background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 12%), var(--bgc)); }
+
+.code-note {
+  width: calc(var(--slider-width) * 2 + 3px);
+  margin: 2px 0 6px;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: calc(0.74 * var(--font-size) * 1px);
+  color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 42%), var(--bgc));
+}
+
+/* ---------- brand ---------- */
+
+.brand { width: 100%; flex-basis: 100%; padding: 2px 8px 12px 0; }
+.brand h1 {
+  font-size: calc(1.3 * var(--font-size) * 1px);
+  font-weight: 750;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+}
+.brand p {
+  margin-top: 3px;
+  font-size: calc(0.78 * var(--font-size) * 1px);
+  color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 48%), var(--bgc));
+}
+
+/* ---------- dropzone / files ---------- */
+
+.dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 100%;
+  max-width: calc(var(--slider-width) * 2 + 3px);
+  padding: 16px 12px;
+  border: 1px dashed color-mix(in srgb, var(--fg) calc(var(--contrast) * 28%), var(--bgc));
+  background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 4%), var(--bgc));
+  text-align: center;
+  cursor: pointer;
+  outline: none;
+  transition: background 120ms, border-color 120ms;
+}
+.dropzone:hover,
+.dropzone:focus-visible,
+.dropzone.is-drag {
+  border-color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 60%), var(--bgc));
+  background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 8%), var(--bgc));
+}
+.dropzone-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  margin-bottom: 3px;
+  border: 1px solid color-mix(in srgb, var(--fg) calc(var(--contrast) * 25%), var(--bgc));
+  color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 78%), var(--bgc));
+}
+.dropzone strong { font-size: calc(0.85 * var(--font-size) * 1px); font-weight: 600; }
+.dropzone .hint {
+  font-size: calc(0.75 * var(--font-size) * 1px);
+  color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 45%), var(--bgc));
+}
+.link-btn {
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: calc(0.8 * var(--font-size) * 1px);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+  padding: 1px 3px;
+}
+.link-btn:hover { color: var(--fg); }
+
+.file-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  max-width: calc(var(--slider-width) * 2 + 3px);
+  margin-top: 6px;
+  max-height: 230px;
+  overflow: auto;
+  padding-right: 2px;
+}
+.file-list:empty { display: none; }
+
+.file-row {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) 22px;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 3px 3px 3px;
+  background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 4%), var(--bgc));
+}
+.file-row:hover { background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 8%), var(--bgc)); }
+
+.file-thumb {
+  width: 30px;
+  height: 30px;
+  display: block;
+  object-fit: cover;
+  background: #000;
+}
+
+.file-meta { min-width: 0; }
+.file-name {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: calc(0.8 * var(--font-size) * 1px);
+  color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 82%), var(--bgc));
+}
+.file-sub {
+  display: block;
+  margin-top: 1px;
+  font-size: calc(0.7 * var(--font-size) * 1px);
+  color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 42%), var(--bgc));
+  font-variant-numeric: tabular-nums;
+}
+
+.icon-btn {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 0;
+  background: transparent;
+  color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 40%), var(--bgc));
+  cursor: pointer;
+  font-size: 15px;
+  line-height: 1;
+}
+.icon-btn:hover { background: color-mix(in srgb, #e05555 22%, var(--bgc)); color: var(--fg); }
+
+.list-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  max-width: calc(var(--slider-width) * 2 + 3px);
+  margin: 4px 0 6px;
+  min-height: 20px;
+}
+.source-status {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  min-height: 0;
+  line-height: 1.3;
+  font-size: calc(0.72 * var(--font-size) * 1px);
+  text-align: left;
+}
+.source-status.is-error { color: #e05555; }
+.source-status.is-warn { color: #c9a63d; }
+
+.mini-link {
+  flex: 0 0 auto;
+  border: 0;
+  padding: 1px 7px;
+  background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 8%), var(--bgc));
+  color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 65%), var(--bgc));
+  font-size: calc(0.74 * var(--font-size) * 1px);
+  cursor: pointer;
+}
+.mini-link:hover { background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 14%), var(--bgc)); color: var(--fg); }
+.mini-link:disabled { opacity: 0.35; cursor: default; }
+.mini-link:disabled:hover { background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 8%), var(--bgc)); }
+
+/* ---------- stats / status ---------- */
+
+.stat-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  width: calc(var(--slider-width) * 2 + 3px);
+  max-width: 100%;
+}
+.stat {
+  min-width: 0;
+  padding: 5px 8px;
+  background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 6%), var(--bgc));
+}
+.stat-label {
+  display: block;
+  color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 44%), var(--bgc));
+  font-size: calc(0.68 * var(--font-size) * 1px);
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+.stat-value {
+  display: block;
+  margin-top: 1px;
+  font-size: calc(1.02 * var(--font-size) * 1px);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.stat-note {
+  display: block;
+  margin-top: 1px;
+  color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 42%), var(--bgc));
+  font-size: calc(0.7 * var(--font-size) * 1px);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.stat-note.good { color: #7fb85a; }
+
+.status {
+  width: calc(var(--slider-width) * 2 + 3px);
+  max-width: 100%;
+  min-height: calc(var(--font-size) * 1.3px);
+  margin: 6px 0 4px;
+  padding: 0 8px;
+  color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 46%), var(--bgc));
+  font-size: calc(0.76 * var(--font-size) * 1px);
+  line-height: 1.4;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.status.is-error { color: #e05555; }
+.status.is-ok { color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 62%), var(--bgc)); }
+
+/* ---------- expandable blocks ---------- */
+
+.info-block {
+  width: calc(var(--slider-width) * 2 + 3px);
+  max-width: 100%;
+  margin: 4px 0 6px;
+  font-size: calc(var(--font-size) * 1px);
+  line-height: 1.5;
+}
+.info-block > summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: calc(var(--font-size) * 1.5 * 1px);
+  padding: 0 8px;
+  background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 6%), var(--bgc));
+  color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 70%), var(--bgc));
+  font-size: calc(0.8 * var(--font-size) * 1px);
+  cursor: pointer;
+  list-style: none;
+}
+.info-block > summary::-webkit-details-marker { display: none; }
+.info-block > summary::before { content: ">"; font-family: ui-monospace, Consolas, monospace; }
+.info-block[open] > summary::before { content: "v"; }
+.info-block > summary:hover { background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 11%), var(--bgc)); }
+
+.expand-panel {
+  margin: 4px 0 8px;
+  padding: 8px 10px;
+  background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 4%), var(--bgc));
+  color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 64%), var(--bgc));
+  font-size: calc(0.78 * var(--font-size) * 1px);
+  line-height: 1.55;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.expand-panel[hidden] { display: none; }
+.expand-panel code {
+  padding: 0 3px;
+  background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 10%), var(--bgc));
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 0.92em;
+}
+.expand-panel ol { padding-left: 16px; }
+.expand-panel li { margin-bottom: 3px; }
+
+.output-details > summary { gap: 6px; }
+.output-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 4px;
+  max-height: 190px;
+  overflow: auto;
+  padding-right: 2px;
+}
+.output-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 2px 6px;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: calc(0.72 * var(--font-size) * 1px);
+  color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 55%), var(--bgc));
+}
+.output-row:hover { background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 6%), var(--bgc)); }
+.output-row .out-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.output-row .out-size { margin-left: auto; flex: 0 0 auto; color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 40%), var(--bgc)); }
+.output-row a {
+  flex: 0 0 auto;
+  color: inherit;
+  text-decoration: none;
+  padding: 0 3px;
+  border: 1px solid transparent;
+}
+.output-row a:hover { border-color: var(--panel-line); }
+
+/* ---------- interface theme controls ---------- */
+
+.theme-block { margin-top: 2px; }
+.theme-rows { display: flex; flex-direction: column; gap: 6px; padding: 8px 8px 4px; }
+.theme-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: calc(0.78 * var(--font-size) * 1px);
+  color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 62%), var(--bgc));
+  cursor: pointer;
+}
+.theme-row input[type="range"] { width: 110px; flex: 0 0 auto; }
+.theme-row.theme-check { justify-content: flex-start; gap: 5px; }
+.theme-row > span { min-width: 0; }
+
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 16px;
+  background: transparent;
+  outline: none;
+  cursor: pointer;
+  color: inherit;
+}
+input[type="range"]::-webkit-slider-runnable-track { height: 2px; background: currentColor; opacity: 0.65; }
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  margin-top: -7px;
+  width: 16px;
+  height: 16px;
+  background: currentColor;
+  border: none;
+  cursor: pointer;
+}
+input[type="range"]::-moz-range-track { height: 2px; background: currentColor; }
+input[type="range"]::-moz-range-thumb { width: 16px; height: 16px; background: currentColor; border: none; cursor: pointer; }
+
+input[type="checkbox"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 15px;
+  height: 15px;
+  color: inherit;
+  border: 1px solid currentColor;
+  background: transparent;
+  cursor: pointer;
+  position: relative;
+  flex-shrink: 0;
+}
+input[type="checkbox"]:checked::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 3px;
+  width: 4px;
+  height: 8px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+/* ---------- preview ---------- */
+
+.preview-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--panel-line);
+  background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 2%), var(--bgc));
+}
+
+.preview-head h2 {
+  font-size: calc(0.8 * var(--font-size) * 1px);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 50%), var(--bgc));
+  white-space: nowrap;
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border: 1px solid color-mix(in srgb, var(--fg) calc(var(--contrast) * 18%), var(--bgc));
+  color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 55%), var(--bgc));
+  font-size: calc(0.7 * var(--font-size) * 1px);
+  white-space: nowrap;
+}
+
+.segmented {
+  display: flex;
+  gap: 1px;
+  padding: 1px;
+  background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 6%), var(--bgc));
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.segmented::-webkit-scrollbar { display: none; }
+.segmented button {
+  padding: 2px 8px;
+  border: 0;
+  background: transparent;
+  color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 52%), var(--bgc));
+  font-size: calc(0.78 * var(--font-size) * 1px);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.segmented button:hover { color: var(--fg); background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 6%), var(--bgc)); }
+.segmented button.is-active {
+  background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 16%), var(--bgc));
+  color: var(--fg);
+}
+
+.zoom { display: flex; align-items: center; gap: 1px; margin-left: auto; }
+.zoom-btn {
+  min-width: 25px;
+  height: 24px;
+  padding: 0 6px;
+  border: 0;
+  background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 8%), var(--bgc));
+  color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 72%), var(--bgc));
+  font-size: calc(0.8 * var(--font-size) * 1px);
+  line-height: 1;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+.zoom-btn:hover { background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 15%), var(--bgc)); color: var(--fg); }
+.zoom-btn:disabled { opacity: 0.35; cursor: default; }
+.zoom-btn:disabled:hover { background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 8%), var(--bgc)); color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 72%), var(--bgc)); }
+.zoom-value { min-width: 48px; text-align: center; }
+.zoom-fit { min-width: 36px; }
+
+.chips {
+  display: flex;
+  gap: 2px;
+  padding: 5px 12px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--panel-line);
+  scrollbar-width: thin;
+}
+.chips:empty { display: none; }
+
+.chip {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex: 0 0 auto;
+  padding: 2px 7px 2px 2px;
+  border: none;
+  background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 5%), var(--bgc));
+  color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 55%), var(--bgc));
+  font-size: calc(0.75 * var(--font-size) * 1px);
+  font-weight: 600;
+  cursor: pointer;
+}
+.chip canvas { width: 22px; height: 22px; display: block; background: #000; }
+.chip > span {
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chip:hover { color: var(--fg); background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 10%), var(--bgc)); }
+.chip.is-active {
+  color: var(--fg);
+  background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 17%), var(--bgc));
+}
+
+.preview-frame {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 3%), var(--bgc));
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.preview-frame.is-panning,
+.preview-frame.is-panning .preview-stage { cursor: grabbing; }
+
+.preview-stage {
+  position: absolute;
+  left: 0;
+  top: 0;
+  background-color: #2a2f38;
+  background-image:
+    linear-gradient(45deg, #353b46 25%, transparent 25%),
+    linear-gradient(-45deg, #353b46 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #353b46 75%),
+    linear-gradient(-45deg, transparent 75%, #353b46 75%);
+  background-size: 16px 16px;
+  background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+  overflow: hidden;
+  outline: 1px solid color-mix(in srgb, var(--fg) calc(var(--contrast) * 12%), var(--bgc));
+}
+
+.preview-stage.is-split { cursor: ew-resize; }
+
+.preview-layer {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
+  image-rendering: auto;
+}
+
+#originalLayer { z-index: 1; }
+#resultLayer { z-index: 2; clip-path: inset(0 0 0 50%); }
+
+.preview-stage.view-result #originalLayer,
+.preview-stage.view-gold #originalLayer,
+.preview-stage.view-gray #originalLayer,
+.preview-stage.view-white #originalLayer,
+.preview-stage.view-overlay #originalLayer,
+.preview-stage.view-tint #originalLayer,
+.preview-stage.view-diff #originalLayer { display: none; }
+.preview-stage.view-gold #resultLayer,
+.preview-stage.view-gray #resultLayer,
+.preview-stage.view-white #resultLayer,
+.preview-stage.view-overlay #resultLayer,
+.preview-stage.view-tint #resultLayer,
+.preview-stage.view-diff #resultLayer { clip-path: inset(0 0 0 0%); }
+.preview-stage.view-original #resultLayer { display: none; }
+.preview-stage.view-original #originalLayer { display: block; }
+.preview-stage.view-diff { background: #0a0c10; background-image: none; }
+.preview-stage.view-white { background-color: #1d2026; }
+
+.split-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  z-index: 5;
+  width: 2px;
+  margin-left: -1px;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.35);
+  pointer-events: auto;
+  cursor: ew-resize;
+  touch-action: none;
+}
+.split-line::before { content: ""; position: absolute; inset: 0 -8px; }
+
+.split-handle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  transform: translate(-50%, -50%);
+  border: none;
+  background: #fff;
+  color: #10151e;
+  cursor: ew-resize;
+  pointer-events: auto;
+  outline: none;
+  font-size: 0;
+}
+.split-handle:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+.preview-stage:not(.is-split) .split-line { display: none; }
+
+.badge {
+  position: absolute;
+  top: 8px;
+  z-index: 4;
+  padding: 2px 6px;
+  background: rgb(0 0 0 / 0.62);
+  color: #e9eef7;
+  font-size: calc(0.64 * var(--font-size) * 1px);
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+.badge-left { left: 8px; }
+.badge-right { right: 8px; }
+
+.preview-stage.view-result .badge-left { display: none; }
+.preview-stage.view-original .badge-right { display: none; }
+.preview-stage.view-gold .badge-left,
+.preview-stage.view-gray .badge-left,
+.preview-stage.view-white .badge-left,
+.preview-stage.view-overlay .badge-left,
+.preview-stage.view-tint .badge-left,
+.preview-stage.view-diff .badge-left { display: block; }
+.preview-stage.view-gold .badge-right,
+.preview-stage.view-gray .badge-right,
+.preview-stage.view-white .badge-right,
+.preview-stage.view-overlay .badge-right,
+.preview-stage.view-tint .badge-right,
+.preview-stage.view-diff .badge-right { display: block; }
+
+.empty-preview {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 24px;
+  text-align: center;
+  color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 42%), var(--bgc));
+}
+.empty-preview .empty-icon {
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  margin-bottom: 3px;
+  border: 1px solid color-mix(in srgb, var(--fg) calc(var(--contrast) * 18%), var(--bgc));
+  color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 55%), var(--bgc));
+}
+.empty-preview strong { color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 70%), var(--bgc)); font-size: calc(0.9 * var(--font-size) * 1px); font-weight: 600; }
+.empty-preview span { max-width: 340px; font-size: calc(0.78 * var(--font-size) * 1px); line-height: 1.55; }
+
+.processing {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: color-mix(in srgb, var(--bgc) 82%, transparent);
+}
+.processing[hidden] { display: none; }
+.spinner {
+  width: 28px;
+  height: 28px;
+  border: 2px solid color-mix(in srgb, var(--fg) calc(var(--contrast) * 12%), var(--bgc));
+  border-top-color: var(--fg);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.processing-text { color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 80%), var(--bgc)); font-size: calc(0.85 * var(--font-size) * 1px); font-weight: 600; }
+.processing-sub { color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 45%), var(--bgc)); font-size: calc(0.75 * var(--font-size) * 1px); }
+
+.preview-foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 26px;
+  padding: 4px 12px;
+  border-top: 1px solid var(--panel-line);
+}
+.legend {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 48%), var(--bgc));
+  font-size: calc(0.72 * var(--font-size) * 1px);
+  white-space: nowrap;
+  min-width: 0;
+  overflow: hidden;
+}
+.legend .swatch { flex: 0 0 auto; width: 8px; height: 8px; background: var(--fg); opacity: 0.5; }
+.legend #previewLegendText { overflow: hidden; text-overflow: ellipsis; }
+.zoom-hint {
+  margin-left: auto;
+  color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 36%), var(--bgc));
+  font-size: calc(0.7 * var(--font-size) * 1px);
+  white-space: nowrap;
+}
+.preview-spec {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 42%), var(--bgc));
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: calc(0.7 * var(--font-size) * 1px);
+  white-space: nowrap;
+  max-width: 45%;
+  margin-left: auto;
+}
+.zoom-hint + .preview-spec { margin-left: auto; }
+
+/* ---------- drag overlay ---------- */
+
+.drag-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: none;
+  place-items: center;
+  padding: 24px;
+  background: color-mix(in srgb, var(--bgc) 88%, transparent);
+}
+.drag-overlay.is-visible { display: grid; }
+.drag-overlay-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: min(620px, 100%);
+  padding: 50px 24px;
+  border: 2px dashed color-mix(in srgb, var(--fg) calc(var(--contrast) * 55%), var(--bgc));
+  background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 5%), var(--bgc));
+  text-align: center;
+}
+.drag-overlay-inner strong { font-size: calc(1.1 * var(--font-size) * 1px); font-weight: 650; }
+.drag-overlay-inner > span:last-child { color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 50%), var(--bgc)); font-size: calc(0.82 * var(--font-size) * 1px); }
+.drag-overlay-inner .dropzone-icon { width: 48px; height: 48px; margin-bottom: 4px; }
+
+/* ---------- gold detection / tint list ---------- */
+
+.gold-block { margin: 2px 0 6px; }
+.gold-block > summary { gap: 7px; }
+.gold-auto-tag {
+  margin-left: auto;
+  padding: 0 6px;
+  border: 1px solid color-mix(in srgb, var(--fg) calc(var(--contrast) * 18%), var(--bgc));
+  color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 48%), var(--bgc));
+  font-size: calc(0.68 * var(--font-size) * 1px);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: lowercase;
+}
+.gold-auto-tag.is-manual { color: #c9a63d; border-color: color-mix(in srgb, #c9a63d 46%, var(--bgc)); }
+.gold-panel { display: flex; flex-direction: column; gap: 4px; padding: 8px 8px 7px; background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 4%), var(--bgc)); }
+.gold-panel .note-wrap { width: 100%; margin: 0 0 2px; }
+.gold-actions { display: flex; align-items: center; gap: 6px; margin-top: 1px; }
+.gold-state { flex: 1 1 auto; width: auto; min-height: 0; padding: 0; margin: 0; white-space: normal; line-height: 1.35; font-size: calc(0.72 * var(--font-size) * 1px); }
+.gold-panel .theme-row { font-size: calc(0.74 * var(--font-size) * 1px); }
+.gold-panel .theme-row input[type="range"] { width: 104px; }
+.gold-block[open] .gold-panel { border-top: 1px solid var(--panel-line); }
+
+.tint-block {
+  width: calc(var(--slider-width) * 2 + 3px);
+  max-width: 100%;
+  margin: 4px 0 6px;
+}
+.tint-head {
+  padding: 0 8px 2px;
+  color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 44%), var(--bgc));
+  font-size: calc(0.68 * var(--font-size) * 1px);
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+.tint-list { display: flex; flex-direction: column; gap: 1px; }
+.tint-row {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto 22px;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  padding: 3px 6px 3px 8px;
+  border: 0;
+  background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 4%), var(--bgc));
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+}
+.tint-row:hover { background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 9%), var(--bgc)); }
+.tint-row.is-active { background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 13%), var(--bgc)); }
+.tint-row:focus-visible { outline: 1px solid color-mix(in srgb, var(--fg) calc(var(--contrast) * 55%), var(--bgc)); outline-offset: -1px; }
+.tint-swatch {
+  width: 18px;
+  height: 18px;
+  border: 1px solid color-mix(in srgb, var(--fg) calc(var(--contrast) * 24%), var(--bgc));
+  background: var(--swatch, #fff);
+}
+.tint-meta { min-width: 0; }
+.tint-name {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: calc(0.74 * var(--font-size) * 1px);
+  color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 78%), var(--bgc));
+}
+.tint-hex {
+  display: block;
+  margin-top: 1px;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: calc(0.7 * var(--font-size) * 1px);
+  color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 48%), var(--bgc));
+  letter-spacing: 0.02em;
+}
+.tint-fit {
+  flex: 0 0 auto;
+  font-size: calc(0.68 * var(--font-size) * 1px);
+  font-variant-numeric: tabular-nums;
+  color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 44%), var(--bgc));
+  text-align: right;
+  white-space: nowrap;
+}
+.tint-fit .good { color: #7fb85a; }
+.tint-fit .warn { color: #c9a63d; }
+.tint-copy {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid transparent;
+  background: transparent;
+  color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 44%), var(--bgc));
+  cursor: pointer;
+  font-size: calc(0.78 * var(--font-size) * 1px);
+  line-height: 1;
+}
+.tint-copy:hover {
+  background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 10%), var(--bgc));
+  border-color: var(--panel-line);
+  color: var(--fg);
+}
+.tint-copy.is-copied { color: #7fb85a; border-color: color-mix(in srgb, #7fb85a 45%, transparent); }
+.tint-copy:focus-visible { outline: 1px solid color-mix(in srgb, var(--fg) calc(var(--contrast) * 55%), var(--bgc)); outline-offset: -1px; }
+
+.cell-check {
+  width: calc(var(--slider-width) * 2 + 3px);
+  max-width: 100%;
+  gap: 7px;
+  margin-right: 0;
+  cursor: pointer;
+  background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 6%), var(--bgc));
+}
+.cell-check:hover { background: color-mix(in srgb, var(--fg) calc(var(--contrast) * 10%), var(--bgc)); }
+.cell-check > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: color-mix(in srgb, var(--fg) calc(var(--contrast) * 78%), var(--bgc));
+}
+
+/* ---------- misc ---------- */
+
+[hidden] { display: none !important; }
+
+::selection { background: color-mix(in srgb, var(--fg) 28%, var(--bgc)); color: var(--fg); }
+
+@media (max-width: 1280px) {
+  .preview-head .tag { display: none; }
+  .preview-spec { max-width: 50%; }
+}
+
+@media (max-width: 900px) {
+  .layout { flex-direction: column; }
+  .panel-left {
+    width: 100% !important;
+    height: 48vh;
+    padding: var(--menu-padding);
+    border-bottom: 1px solid var(--panel-line);
+  }
+  .panel-right { border-left: 0; min-height: 0; }
+  .resizer { display: none; }
+  .preview-head { padding: 5px 8px; gap: 6px; }
+  .chips { padding: 4px 8px; }
+  .preview-foot { padding: 3px 8px; }
+  .preview-foot .zoom-hint { display: none; }
+  .preview-spec { display: none; }
+}
+
+@media (max-width: 640px) {
+  .preview-head h2 { display: none; }
+  .preview-head .segmented { order: 2; }
+  .zoom { order: 1; }
+  .empty-preview span { max-width: 280px; }
+  .file-list { max-height: 160px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+</style>
+<script>
+(function () {
+  try {
+    var root = document.documentElement;
+    var s = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
+    var th = s('color-tint-sprites:ui:theme');
+    var theme = th !== null ? parseInt(th, 10) : 20;
+    if (isFinite(theme)) {
+      var b = Math.round((theme / 100) * 255);
+      root.style.setProperty('--bg', b);
+      var d = b <= 127;
+      root.style.setProperty('--fg-r', d ? 255 : 0);
+      root.style.setProperty('--fg-g', d ? 255 : 0);
+      root.style.setProperty('--fg-b', d ? 255 : 0);
+    }
+    var c = s('color-tint-sprites:ui:contrast');
+    if (c !== null) root.style.setProperty('--contrast', parseInt(c, 10) / 100);
+    var f = s('color-tint-sprites:ui:font');
+    if (f !== null) root.style.setProperty('--font-size', f);
+    var w = s('color-tint-sprites:ui:cellwidth');
+    if (w !== null) root.style.setProperty('--slider-width', w + 'px');
+    var mp = s('color-tint-sprites:ui:padding');
+    if (mp !== null) root.style.setProperty('--menu-padding', mp + 'px');
+    if (s('color-tint-sprites:ui:dividers') === '0') root.classList.add('hide-dividers');
+    var sp = s('color-tint-sprites:panel');
+    var pct = sp !== null ? parseFloat(sp) : 33;
+    if (isFinite(pct)) {
+      var st = document.createElement('style');
+      st.textContent = '@media (min-width: 901px){.panel-left{width:calc((100vw - 18px) * ' + (pct / 100) + ')}';
+      document.head.appendChild(st);
+    }
+  } catch (e) {}
+})();
+</script>
+</head>
+<body>
+<div class="layout" id="layout">
+  <aside class="panel panel-left" id="panelLeft">
+    <div class="wrap">
+      <div class="cells">
+
+        <header class="brand">
+          <h1>Color Tint Sprites</h1>
+          <p data-i18n="brand.tagline">One gold layer · one shared grayscale · per-variant white compensation · all 1:1</p>
+        </header>
+
+        <div class="cell cell-select">
+          <span class="label" data-i18n="lang.label">Language</span>
+          <select id="langSelect" data-i18n-aria-label="lang.aria" aria-label="Interface language">
+            <option value="en">English</option>
+            <option value="ru">Русский</option>
+          </select>
+        </div>
+
+        <hr>
+        <div class="cell cell-head">
+          <span class="label" data-i18n="sources.title">Sources</span>
+          <span class="value" id="fileCount">0</span>
+        </div>
+
+        <div id="dropzone" class="dropzone" role="button" tabindex="0" data-i18n-aria-label="sources.dropAria" aria-label="Add sprite variants">
+          <span class="dropzone-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 16V4m0 0-5 5m5-5 5 5"/><path d="M4 15v3.5A2.5 2.5 0 0 0 6.5 21h11a2.5 2.5 0 0 0 2.5-2.5V15"/>
+            </svg>
+          </span>
+          <strong data-i18n="sources.dropTitle">Drop sprite variants</strong>
+          <p class="hint" data-i18n="sources.dropHint">PNG, JPG or WebP · all the same size · alpha preserved</p>
+          <span class="link-btn" data-i18n="sources.choose">or choose files</span>
+          <input id="fileInput" type="file" accept="image/png,image/jpeg,image/webp,image/*" multiple hidden>
+        </div>
+
+        <div id="fileList" class="file-list" aria-live="polite"></div>
+
+        <div class="list-actions">
+          <span class="cell-note source-status" id="sourceStatus" role="status"></span>
+          <button class="mini-link" id="addMoreBtn" type="button" data-i18n="sources.add" hidden>+ add</button>
+          <button class="mini-link" id="clearBtn" type="button" data-i18n="sources.clear" disabled>clear</button>
+        </div>
+
+        <div class="cell cell-input">
+          <span class="label" data-i18n="sources.name">Set name</span>
+          <input class="input" id="baseName" type="text" spellcheck="false" autocomplete="off" placeholder="sprites" data-i18n-placeholder="sources.namePlaceholder" data-i18n-aria-label="sources.name" aria-label="Set name">
+          <button class="cell-mini" id="baseAuto" type="button" data-i18n="sources.auto" disabled>auto</button>
+        </div>
+        <div class="cell-note code-note" id="namePreview">sprites__gold.png</div>
+
+        <hr>
+        <div class="cell cell-head">
+          <span class="label" data-i18n="settings.title">Settings</span>
+        </div>
+
+        <details class="info-block gold-block" id="goldBlock" open>
+          <summary><span data-i18n="settings.gold">Gold detection</span> <span class="gold-auto-tag" id="goldAutoTag">auto</span></summary>
+          <div class="gold-panel">
+            <div class="cell-note note-wrap" id="goldNote">Detected gold: 20°–70° hue · saturation ≥ 18%</div>
+            <label class="theme-row" for="goldHue"><span data-i18n="settings.goldHue">Hue center</span><input type="range" id="goldHue" min="0" max="360" value="40"></label>
+            <label class="theme-row" for="goldWidth"><span data-i18n="settings.goldWidth">Hue width</span><input type="range" id="goldWidth" min="10" max="140" value="64"></label>
+            <label class="theme-row" for="goldSat"><span data-i18n="settings.goldSat">Min saturation</span><input type="range" id="goldSat" min="0" max="60" value="18"></label>
+            <div class="gold-actions">
+              <span class="cell-note gold-state" id="goldState"></span>
+              <button class="mini-link" id="goldAutoBtn" type="button" data-i18n="settings.auto">auto</button>
+            </div>
+            <div class="cell-note note-wrap" id="goldHint" data-i18n="settings.goldHint">Gold is the shared part that appears in most variants.</div>
+          </div>
+        </details>
+
+        <div class="cell cell-select">
+          <span class="label" data-i18n="settings.quality">Fit quality</span>
+          <select class="select" id="quality" data-i18n-aria-label="settings.quality" aria-label="Fit quality">
+            <option value="fast" data-i18n="settings.quality.fast">Fast</option>
+            <option value="balanced" selected data-i18n="settings.quality.balanced">Balanced</option>
+            <option value="accurate" data-i18n="settings.quality.accurate">Accurate</option>
+          </select>
+        </div>
+        <div class="cell-note note-wrap" id="qualityHint">Good match without long processing. Recommended for most sprites.</div>
+
+        <label class="cell cell-check" for="mergeLayers">
+          <input type="checkbox" id="mergeLayers" checked>
+          <span data-i18n="settings.merge">Merge gold + white</span>
+        </label>
+        <div class="cell-note note-wrap" id="mergeHint">Export one overlay image per variant instead of a shared gold plus separate white layers.</div>
+
+        <details class="info-block">
+          <summary><span data-i18n="settings.how">How it works</span></summary>
+          <ol class="expand-panel">
+            <li data-i18n-html="settings.how.1">Gold pixels go to the shared gold layer.</li>
+            <li data-i18n-html="settings.how.2">The gold layer is the median of the variants.</li>
+            <li data-i18n-html="settings.how.3">Everything else is fitted with one shared grayscale layer.</li>
+            <li data-i18n-html="settings.how.4">Every variant gets its own tint colour.</li>
+            <li data-i18n-html="settings.how.5">White compensates for the tint darkening where needed.</li>
+            <li data-i18n-html="settings.how.6">Gold and grayscale are shared; white is per variant.</li>
+            <li data-i18n-html="settings.how.7">Draw tinted grayscale → white → gold.</li>
+            <li data-i18n-html="settings.how.8">No resizing or downscaling is performed anywhere.</li>
+          </ol>
+        </details>
+
+        <hr>
+        <div class="cell cell-head">
+          <span class="label" data-i18n="result.title">Result</span>
+        </div>
+
+        <div class="stat-grid">
+          <div class="stat"><span class="stat-label" data-i18n="result.stat.original">Sources</span><span class="stat-value" id="statOriginal">—</span><span class="stat-note" id="statOriginalNote">input files</span></div>
+          <div class="stat"><span class="stat-label" data-i18n="result.stat.total">Output</span><span class="stat-value" id="statTotal">—</span><span class="stat-note" id="statTotalNote">gold + gray + whites</span></div>
+          <div class="stat"><span class="stat-label" data-i18n="result.stat.gold" id="statGoldLabel">Gold</span><span class="stat-value" id="statGold">—</span><span class="stat-note" id="statGoldNote">shared</span></div>
+          <div class="stat"><span class="stat-label" data-i18n="result.stat.gray">Grayscale</span><span class="stat-value" id="statGray">—</span><span class="stat-note" id="statGrayNote">shared</span></div>
+        </div>
+
+        <div class="tint-block" id="tintBlock" hidden>
+          <div class="tint-head" data-i18n="result.tints">Tint settings</div>
+          <div class="tint-list" id="tintList"></div>
+        </div>
+
+        <button class="cell cell-btn cell-primary cell-wide" id="zipBtn" type="button" disabled>
+          <span id="zipLabel" data-i18n="result.zip">Download ZIP</span>
+        </button>
+        <div class="status" id="status" role="status">Add several variants of one sprite to start.</div>
+
+        <details class="info-block output-details" id="outputDetails" hidden>
+          <summary><span data-i18n="result.files">Files in archive</span> <span id="outputCount"></span></summary>
+          <div class="output-list" id="outputList"></div>
+        </details>
+
+        <hr>
+        <details class="info-block theme-block">
+          <summary data-i18n="ui.title">Interface</summary>
+          <div class="theme-rows">
+            <label class="theme-row" for="uiTheme"><span data-i18n="ui.theme">Theme</span><input type="range" id="uiTheme" min="0" max="100" value="20"></label>
+            <label class="theme-row" for="uiContrast"><span data-i18n="ui.contrast">Contrast</span><input type="range" id="uiContrast" min="10" max="100" value="100"></label>
+            <label class="theme-row" for="uiFontSize"><span data-i18n="ui.fontSize">Text size</span><input type="range" id="uiFontSize" min="11" max="22" value="15"></label>
+            <label class="theme-row" for="uiCellWidth"><span data-i18n="ui.cellWidth">Cell width</span><input type="range" id="uiCellWidth" min="80" max="320" value="164"></label>
+            <label class="theme-row" for="uiPadding"><span data-i18n="ui.padding">Padding</span><input type="range" id="uiPadding" min="0" max="64" value="12"></label>
+            <label class="theme-row theme-check" for="uiDividers"><input type="checkbox" id="uiDividers" checked> <span data-i18n="ui.dividers">Dividers</span></label>
+          </div>
+        </details>
+
+      </div>
+    </div>
+  </aside>
+
+  <div class="resizer" id="resizer" role="separator" aria-orientation="vertical" aria-valuemin="10" aria-valuemax="60" aria-valuenow="33" tabindex="0" data-i18n-aria-label="ui.resizeAria" aria-label="Resize the menu"></div>
+
+  <section class="panel panel-right" aria-labelledby="previewTitle">
+    <div class="preview-head">
+      <h2 id="previewTitle" data-i18n="preview.title">Preview</h2>
+      <span class="tag" id="blendTag" data-i18n="preview.tag">grayscale × tint + white + gold</span>
+      <div class="segmented" id="viewModes" role="group" data-i18n-aria-label="preview.groupAria" aria-label="Preview mode">
+        <button type="button" data-view="split" class="is-active" data-i18n="preview.mode.split">Compare</button>
+        <button type="button" data-view="result" data-i18n="preview.mode.result">Result</button>
+        <button type="button" data-view="original" data-i18n="preview.mode.original">Original</button>
+        <button type="button" data-view="gold" data-i18n="preview.mode.gold">Gold</button>
+        <button type="button" data-view="gray" data-i18n="preview.mode.gray">Grayscale</button>
+        <button type="button" data-view="white" data-i18n="preview.mode.white">White</button>
+        <button type="button" data-view="overlay" data-i18n="preview.mode.overlay">Overlay</button>
+        <button type="button" data-view="tint" data-i18n="preview.mode.tint">Tinted</button>
+        <button type="button" data-view="diff" data-i18n="preview.mode.diff">Difference</button>
+      </div>
+      <div class="zoom" role="group" data-i18n-aria-label="preview.zoomGroupAria" aria-label="Preview zoom">
+        <button type="button" class="zoom-btn" id="zoomOut" data-i18n-aria-label="preview.zoomOut" data-i18n-title="preview.zoomOut" aria-label="Zoom out" title="Zoom out" disabled>−</button>
+        <button type="button" class="zoom-btn zoom-value" id="zoomReset" data-i18n-aria-label="preview.zoomValueAria" data-i18n-title="preview.zoomActual" aria-label="Current zoom" title="Actual size · 100%" disabled><span id="zoomValue">—</span></button>
+        <button type="button" class="zoom-btn" id="zoomIn" data-i18n-aria-label="preview.zoomIn" data-i18n-title="preview.zoomIn" aria-label="Zoom in" title="Zoom in" disabled>+</button>
+        <button type="button" class="zoom-btn zoom-fit" id="zoomFit" data-i18n="preview.zoomFit" disabled>Fit</button>
+      </div>
+    </div>
+
+    <div id="variantChips" class="chips" role="tablist" data-i18n-aria-label="preview.chipsAria" aria-label="Sprite variants"></div>
+
+    <div class="preview-frame" id="previewFrame">
+      <div class="empty-preview" id="emptyPreview">
+        <span class="empty-icon" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18"/><path d="M3 9h18M9 3v18" opacity=".45"/><circle cx="15.5" cy="15.5" r="3.2"/>
+          </svg>
+        </span>
+        <strong data-i18n="preview.emptyTitle">Your layers will appear here</strong>
+        <span data-i18n="preview.emptySub">Load several color variants of one sprite.</span>
+      </div>
+
+      <div class="preview-stage" id="previewStage" hidden>
+        <img class="preview-layer" id="originalLayer" alt="Original sprite variant" data-i18n-alt="preview.alt.original">
+        <canvas class="preview-layer" id="resultLayer" width="1" height="1" data-i18n-aria-label="preview.alt.result" aria-label="Composed result"></canvas>
+        <div class="badge badge-left" id="badgeLeft" data-i18n="preview.badge.original">Original</div>
+        <div class="badge badge-right" id="badgeRight" data-i18n="preview.badge.result">Result</div>
+        <div class="split-line" id="splitLine">
+          <button class="split-handle" id="splitHandle" type="button" role="slider" data-i18n-aria-label="preview.splitAria" aria-label="Comparison divider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 7-5 5 5 5M15 7l5 5-5 5"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="processing" id="processing" hidden>
+        <div class="spinner" aria-hidden="true"></div>
+        <div class="processing-text" id="processingText">Analysing sprites…</div>
+        <div class="processing-sub" id="processingSub">All layers keep the original size</div>
+      </div>
+    </div>
+
+    <div class="preview-foot">
+      <div class="legend" id="previewLegend"><span class="swatch"></span> <span id="previewLegendText">left original · right rebuilt from the layers</span></div>
+      <div class="zoom-hint" data-i18n="preview.zoomHint">Wheel to zoom · right-drag to pan</div>
+      <div class="preview-spec" id="previewSpec"></div>
+    </div>
+  </section>
+</div>
+
+<div class="drag-overlay" id="dragOverlay" aria-hidden="true">
+  <div class="drag-overlay-inner">
+    <span class="dropzone-icon" aria-hidden="true">
+      <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 16V4m0 0-5 5m5-5 5 5"/><path d="M4 15v3.5A2.5 2.5 0 0 0 6.5 21h11a2.5 2.5 0 0 0 2.5-2.5V15"/>
+      </svg>
+    </span>
+    <strong data-i18n="drag.title">Drop the sprite variants</strong>
+    <span data-i18n="drag.sub">Several recolors of the same sprite at one size</span>
+  </div>
+</div>
+
+<noscript><div style="padding:24px;color:#fff">JavaScript is required for this tool.</div></noscript>
+
+<script>
+// Core image analysis for Color Tint Sprites.
+// No DOM access: the same code runs in the browser bundle and in Bun tests.
+//
+// Pipeline:
+//   1. find the gold (shared) parts across all variants;
+//   2. build one median gold layer;
+//   3. estimate a tint colour for every variant;
+//   4. fit one shared grayscale layer plus a per-variant white compensation layer;
+//   5. reconstruct every variant for preview and quality statistics.
+
+const DEFAULT_GOLD_SAT = 0.18;
+const DEFAULT_GOLD_VAL = 0.04;
+const DEFAULT_GOLD_VOTE = 0.5;
+const AUTO_RANGE_FALLBACK = { center: 40, width: 64 };
+const SCALE_QUANTILE = 0.78;
+
+function clamp01(v) {
+  return v < 0 ? 0 : v > 1 ? 1 : v;
+}
+
+function clampByte(v) {
+  return v < 0 ? 0 : v > 255 ? 255 : Math.round(v);
+}
+
+// Hue in degrees, or -1 for a neutral colour.
+function colourHue(r, g, b, max, min) {
+  const d = max - min;
+  if (d === 0) return -1;
+  let h;
+  if (max === r) h = ((g - b) / d) % 6;
+  else if (max === g) h = (b - r) / d + 2;
+  else h = (r - g) / d + 4;
+  h *= 60;
+  if (h < 0) h += 360;
+  return h;
+}
+
+function hueDistance(a, b) {
+  let d = Math.abs(a - b) % 360;
+  if (d > 180) d = 360 - d;
+  return d;
+}
+
+function medianOf(values) {
+  const n = values.length;
+  if (!n) return 0;
+  values.sort((a, b) => a - b);
+  return n & 1 ? values[(n - 1) >> 1] : (values[(n >> 1) - 1] + values[n >> 1]) / 2;
+}
+
+function autoGoldRange(sprites, width, height) {
+  const n = sprites.length;
+  if (n < 2) return { ...AUTO_RANGE_FALLBACK, auto: false, samples: 0 };
+  const bins = new Float64Array(72);
+  let samples = 0;
+
+  for (let p = 0; p < width * height; p++) {
+    const i = p * 4;
+    let visible = 0;
+    let ok = true;
+    let minR = 255, minG = 255, minB = 255;
+    let maxR = 0, maxG = 0, maxB = 0;
+    let sumR = 0, sumG = 0, sumB = 0;
+    for (let k = 0; k < n; k++) {
+      const data = sprites[k].data;
+      if (data[i + 3] < 200) { ok = false; break; }
+      const r = data[i], g = data[i + 1], b = data[i + 2];
+      const mx = r > g ? (r > b ? r : b) : (g > b ? g : b);
+      const mn = r < g ? (r < b ? r : b) : (g < b ? g : b);
+      const sat = mx ? (mx - mn) / mx : 0;
+      if (mx < 30 || sat < 0.35) { ok = false; break; }
+      visible++;
+      if (r < minR) minR = r; if (r > maxR) maxR = r;
+      if (g < minG) minG = g; if (g > maxG) maxG = g;
+      if (b < minB) minB = b; if (b > maxB) maxB = b;
+      sumR += r; sumG += g; sumB += b;
+    }
+    if (!ok || !visible) continue;
+    const spread = Math.max(maxR - minR, maxG - minG, maxB - minB);
+    if (spread > 36) continue;
+    const r = sumR / visible, g = sumG / visible, b = sumB / visible;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+    const h = colourHue(r, g, b, mx, mn);
+    if (h < 0) continue;
+    bins[Math.floor(h / 5) % 72] += 1;
+    samples++;
+  }
+
+  if (samples < 200) return { ...AUTO_RANGE_FALLBACK, auto: false, samples };
+
+  let peak = 0;
+  for (let i = 1; i < 72; i++) if (bins[i] > bins[peak]) peak = i;
+
+  const peakValue = bins[peak];
+  const threshold = Math.max(peakValue * 0.08, 1);
+  const support = new Uint8Array(72);
+  support[peak] = 1;
+  for (let dir = -1; dir <= 1; dir += 2) {
+    let misses = 0;
+    for (let step = 1; step <= 9; step++) {
+      const idx = (peak + dir * step + 72 * 4) % 72;
+      if (bins[idx] >= threshold) {
+        support[idx] = 1;
+        misses = 0;
+      } else if (++misses >= 2) {
+        break;
+      }
+    }
+  }
+
+  let weighted = 0;
+  let weight = 0;
+  let minBin = 72;
+  let maxBin = -1;
+  for (let i = 0; i < 72; i++) {
+    if (!support[i]) continue;
+    const w = bins[i];
+    weighted += (i * 5 + 2.5) * w;
+    weight += w;
+    if (i < minBin) minBin = i;
+    if (i > maxBin) maxBin = i;
+  }
+  if (!weight) return { ...AUTO_RANGE_FALLBACK, auto: false, samples };
+
+  // The hue peak is a steadier anchor than the support centroid: dark gold
+  // pulls a centroid towards orange-red, which can swallow saturated red.
+  const center = peak * 5 + 2.5;
+  const rawWidth = (maxBin - minBin + 1) * 5;
+  const rangeWidth = Math.min(88, Math.max(24, rawWidth + 10));
+  return { center, width: rangeWidth, auto: true, samples };
+}
+
+function makeGoldMask(sprites, width, height, options) {
+  const n = sprites.length;
+  const center = options.goldHueCenter;
+  const half = options.goldHueWidth / 2;
+  const satMin = options.goldSatMin;
+  const valMin = options.goldValMin;
+  const voteNeed = Math.max(1, options.goldVote);
+  const spreadMax = options.goldSpreadMax;
+  const mask = new Uint8Array(width * height);
+  let goldPixels = 0;
+  let visiblePixels = 0;
+
+  for (let p = 0; p < width * height; p++) {
+    const i = p * 4;
+    let visible = 0;
+    let votes = 0;
+    let minVR = 255, minVG = 255, minVB = 255;
+    let maxVR = 0, maxVG = 0, maxVB = 0;
+    for (let k = 0; k < n; k++) {
+      const data = sprites[k].data;
+      const a = data[i + 3];
+      if (a < 8) continue;
+      visible++;
+      const r = data[i], g = data[i + 1], b = data[i + 2];
+      const mx = r > g ? (r > b ? r : b) : (g > b ? g : b);
+      const mn = r < g ? (r < b ? r : b) : (g < b ? g : b);
+      if (mx < valMin * 255) continue;
+      const sat = mx ? (mx - mn) / mx : 0;
+      if (sat < satMin) continue;
+      const h = colourHue(r, g, b, mx, mn);
+      if (h < 0 || hueDistance(h, center) > half) continue;
+      votes++;
+      if (r < minVR) minVR = r; if (r > maxVR) maxVR = r;
+      if (g < minVG) minVG = g; if (g > maxVG) maxVG = g;
+      if (b < minVB) minVB = b; if (b > maxVB) maxVB = b;
+    }
+    if (!visible) continue;
+    visiblePixels++;
+    if (votes < voteNeed || votes < Math.ceil(visible * 0.5)) continue;
+    if (votes > 1 && spreadMax > 0) {
+      const spread = Math.max(maxVR - minVR, maxVG - minVG, maxVB - minVB);
+      if (spread > spreadMax) continue;
+    }
+    mask[p] = 1;
+    goldPixels++;
+  }
+
+  return { mask, goldPixels, visiblePixels, center, width: options.goldHueWidth };
+}
+
+function makeGoldLayer(sprites, width, height, goldMask, options) {
+  const n = sprites.length;
+  const out = new Uint8ClampedArray(width * height * 4);
+  const alphas = new Array(n);
+  const channels = new Array(n);
+  const center = options.goldHueCenter;
+  const half = options.goldHueWidth / 2;
+  let pixels = 0;
+
+  for (let p = 0; p < width * height; p++) {
+    if (!goldMask[p]) continue;
+    const i = p * 4;
+    let visible = 0;
+    let goldVariants = 0;
+    for (let k = 0; k < n; k++) {
+      const data = sprites[k].data;
+      const a = data[i + 3];
+      alphas[k] = a;
+      if (a <= 0) continue;
+      visible++;
+      const r = data[i], g = data[i + 1], b = data[i + 2];
+      const mx = r > g ? (r > b ? r : b) : (g > b ? g : b);
+      const mn = r < g ? (r < b ? r : b) : (g < b ? g : b);
+      if (mx < options.goldValMin * 255) continue;
+      const sat = mx ? (mx - mn) / mx : 0;
+      if (sat < options.goldSatMin) continue;
+      const h = colourHue(r, g, b, mx, mn);
+      if (h < 0 || hueDistance(h, center) > half) continue;
+      channels[goldVariants++] = k;
+    }
+    if (!visible) continue;
+    const alpha = Math.round(medianOf(alphas.slice(0, n)));
+    if (alpha <= 0) continue;
+
+    const use = goldVariants || visible;
+    for (let c = 0; c < 3; c++) {
+      let count = 0;
+      const values = new Array(use);
+      if (goldVariants) {
+        for (let vi = 0; vi < goldVariants; vi++) {
+          const k = channels[vi];
+          const a = alphas[k];
+          if (a > 0) values[count++] = sprites[k].data[i + c];
+        }
+      } else {
+        for (let k = 0; k < n; k++) {
+          if (sprites[k].data[i + 3] > 0) values[count++] = sprites[k].data[i + c];
+        }
+      }
+      if (!count) { values[0] = 0; count = 1; }
+      out[i + c] = Math.round(medianOf(values.slice(0, count)));
+    }
+    out[i + 3] = alpha;
+    pixels++;
+  }
+
+  return { data: out, pixels };
+}
+
+// Decompose a colour into a*T + b*white, constrained to the reachable triangle.
+// a = tint contribution, b = white contribution, a + b <= 1.
+// Returns the required grayscale G = a / (1 - b) and white amount W = b.
+function decomposeColour(cr, cg, cb, tr, tg, tb) {
+  const tt = tr * tr + tg * tg + tb * tb;
+  const t1 = tr + tg + tb;
+  const ct = cr * tr + cg * tg + cb * tb;
+  const c1 = cr + cg + cb;
+  const det = tt * 3 - t1 * t1;
+
+  let bestA = 0;
+  let bestB = 0;
+  let bestErr = Infinity;
+
+  const consider = (a, b) => {
+    a = clamp01(a);
+    b = clamp01(b);
+    if (a + b > 1) {
+      const s = a + b;
+      a /= s;
+      b /= s;
+    }
+    const rr = a * tr + b;
+    const gg = a * tg + b;
+    const bb = a * tb + b;
+    const e = (rr - cr) * (rr - cr) + (gg - cg) * (gg - cg) + (bb - cb) * (bb - cb);
+    if (e < bestErr) { bestErr = e; bestA = a; bestB = b; }
+  };
+
+  if (Math.abs(det) > 1e-9) {
+    const a = (ct * 3 - c1 * t1) / det;
+    const b = (c1 * tt - ct * t1) / det;
+    if (a >= 0 && b >= 0 && a + b <= 1) consider(a, b);
+  }
+
+  if (tt > 1e-9) consider(ct / tt, 0);
+
+  const v0 = 1 - tr, v1 = 1 - tg, v2 = 1 - tb;
+  const vv = v0 * v0 + v1 * v1 + v2 * v2;
+  if (vv > 1e-9) {
+    const b = ((cr - tr) * v0 + (cg - tg) * v1 + (cb - tb) * v2) / vv;
+    consider(1 - b, b);
+  }
+
+  consider(0, c1 / 3);
+
+  const denom = 1 - bestB;
+  return {
+    G: denom > 1e-6 ? bestA / denom : 0,
+    W: bestB,
+    err: bestErr,
+  };
+}
+
+function weightedHueMean(sprites, goldMask, width, height, k, satFloor) {
+  const data = sprites[k].data;
+  const bins = new Float64Array(72);
+  let total = 0;
+
+  for (let p = 0; p < width * height; p++) {
+    if (goldMask[p]) continue;
+    const i = p * 4;
+    if (data[i + 3] < 250) continue;
+    const r = data[i], g = data[i + 1], b = data[i + 2];
+    const mx = r > g ? (r > b ? r : b) : (g > b ? g : b);
+    const mn = r < g ? (r < b ? r : b) : (g < b ? g : b);
+    if (mx < 18) continue;
+    const sat = mx ? (mx - mn) / mx : 0;
+    if (sat < satFloor) continue;
+    const h = colourHue(r, g, b, mx, mn);
+    if (h < 0) continue;
+    const w = sat * sat * (mx / 255);
+    bins[Math.floor(h / 5) % 72] += w;
+    total += w;
+  }
+  return { bins, total };
+}
+
+function estimateBaseTint(sprites, goldMask, width, height, k) {
+  let result = weightedHueMean(sprites, goldMask, width, height, k, 0.5);
+  if (result.total < 300) result = weightedHueMean(sprites, goldMask, width, height, k, 0.22);
+  if (result.total < 30) return { tint: [1, 1, 1], neutral: true, hue: -1, strength: 0 };
+
+  const bins = result.bins;
+  let peak = 0;
+  for (let i = 1; i < 72; i++) if (bins[i] > bins[peak]) peak = i;
+  const peakHue = peak * 5 + 2.5;
+
+  const data = sprites[k].data;
+  let wr = 0, wg = 0, wb = 0, wsum = 0;
+  let satSum = 0, valSum = 0;
+  for (let p = 0; p < width * height; p++) {
+    if (goldMask[p]) continue;
+    const i = p * 4;
+    if (data[i + 3] < 250) continue;
+    const r = data[i], g = data[i + 1], b = data[i + 2];
+    const mx = r > g ? (r > b ? r : b) : (g > b ? g : b);
+    const mn = r < g ? (r < b ? r : b) : (g < b ? g : b);
+    if (mx < 18) continue;
+    const sat = mx ? (mx - mn) / mx : 0;
+    if (sat < 0.35) continue;
+    const h = colourHue(r, g, b, mx, mn);
+    if (h < 0 || hueDistance(h, peakHue) > 35) continue;
+    const w = sat * sat * (mx / 255);
+    wr += r * w; wg += g * w; wb += b * w; wsum += w;
+    satSum += sat * w; valSum += (mx / 255) * w;
+  }
+  if (wsum <= 0) return { tint: [1, 1, 1], neutral: true, hue: -1, strength: 0 };
+
+  let tr = wr / wsum / 255;
+  let tg = wg / wsum / 255;
+  let tb = wb / wsum / 255;
+  const mx = Math.max(tr, tg, tb);
+  if (mx < 0.05) return { tint: [1, 1, 1], neutral: true, hue: -1, strength: 0 };
+  tr = clamp01(tr / mx);
+  tg = clamp01(tg / mx);
+  tb = clamp01(tb / mx);
+
+  return {
+    tint: [tr, tg, tb],
+    neutral: false,
+    hue: peakHue,
+    strength: wsum,
+    saturation: satSum / wsum,
+    value: valSum / wsum,
+  };
+}
+
+function estimateTintScales(sprites, goldMask, width, height, tints) {
+  const n = sprites.length;
+  const ratios = Array.from({ length: n }, () => []);
+  const stride = Math.max(1, Math.floor((width * height) / 90000));
+
+  for (let p = 0; p < width * height; p += stride) {
+    if (goldMask[p]) continue;
+    const i = p * 4;
+    let visible = 0;
+    for (let k = 0; k < n; k++) {
+      if (sprites[k].data[i + 3] >= 200) visible++;
+    }
+    if (visible < 2) continue;
+
+    const gs = new Float64Array(n);
+    const ws = new Float64Array(n);
+    let gMax = 0;
+    let valid = true;
+    for (let k = 0; k < n; k++) {
+      const data = sprites[k].data;
+      if (data[i + 3] < 200) { gs[k] = -1; continue; }
+      const t = tints[k];
+      const d = decomposeColour(
+        data[i] / 255, data[i + 1] / 255, data[i + 2] / 255,
+        t[0], t[1], t[2]
+      );
+      gs[k] = d.G;
+      ws[k] = d.W;
+      if (d.G > gMax) gMax = d.G;
+    }
+    if (gMax < 0.03) continue;
+
+    for (let k = 0; k < n; k++) {
+      if (gs[k] < 0 || ws[k] > 0.75) continue;
+      ratios[k].push(gs[k] / gMax);
+    }
+  }
+
+  const scales = new Array(n);
+  for (let k = 0; k < n; k++) {
+    const list = ratios[k];
+    if (list.length < 50) {
+      scales[k] = 1;
+      continue;
+    }
+    list.sort((a, b) => a - b);
+    const idx = Math.min(list.length - 1, Math.max(0, Math.floor(list.length * SCALE_QUANTILE)));
+    scales[k] = Math.min(1, Math.max(0.22, list[idx]));
+  }
+  return scales;
+}
+
+// Weighted error of one pixel at a given shared grayscale value.
+// Stores the best white amount for every visible variant when wOut is provided.
+function sharedErrorAtG(cs, weights, tints, n, G, wOut) {
+  let error = 0;
+  for (let k = 0; k < n; k++) {
+    const wt = weights[k];
+    if (wt <= 0) {
+      if (wOut) wOut[k] = 0;
+      continue;
+    }
+    const t = tints[k];
+    const t0 = t[0] * G, t1 = t[1] * G, t2 = t[2] * G;
+    const v0 = 1 - t0, v1 = 1 - t1, v2 = 1 - t2;
+    const d0 = cs[k * 3] - t0, d1 = cs[k * 3 + 1] - t1, d2 = cs[k * 3 + 2] - t2;
+    const vv = v0 * v0 + v1 * v1 + v2 * v2;
+    let w = vv > 1e-9 ? (d0 * v0 + d1 * v1 + d2 * v2) / vv : 0;
+    if (w < 0) w = 0; else if (w > 1) w = 1;
+    const o0 = t0 + v0 * w, o1 = t1 + v1 * w, o2 = t2 + v2 * w;
+    error += wt * ((o0 - cs[k * 3]) ** 2 + (o1 - cs[k * 3 + 1]) ** 2 + (o2 - cs[k * 3 + 2]) ** 2);
+    if (wOut) wOut[k] = w;
+  }
+  return error;
+}
+
+function findSharedG(cs, weights, tints, n, quality, wOut) {
+  // Cheap initial estimate: project each visible colour onto its tint ray.
+  let initial = 0;
+  let weightSum = 0;
+  for (let k = 0; k < n; k++) {
+    if (weights[k] <= 0) continue;
+    const t = tints[k];
+    const tt = t[0] * t[0] + t[1] * t[1] + t[2] * t[2];
+    if (tt < 1e-9) continue;
+    const g = (cs[k * 3] * t[0] + cs[k * 3 + 1] * t[1] + cs[k * 3 + 2] * t[2]) / tt;
+    initial += clamp01(g) * weights[k];
+    weightSum += weights[k];
+  }
+  initial = weightSum > 0 ? initial / weightSum : 0;
+
+  const coarse = quality === "accurate" ? 18 : quality === "fast" ? 6 : 12;
+  let bestG = initial;
+  let bestE = sharedErrorAtG(cs, weights, tints, n, initial, null);
+  for (let i = 0; i <= coarse; i++) {
+    const g = i / coarse;
+    const e = sharedErrorAtG(cs, weights, tints, n, g, null);
+    if (e < bestE) { bestE = e; bestG = g; }
+  }
+
+  // Parabolic refinement between the neighbouring grid points.
+  const step = 1 / coarse;
+  let lo = Math.max(0, bestG - step);
+  let hi = Math.min(1, bestG + step);
+  if (hi > lo) {
+    const eLo = sharedErrorAtG(cs, weights, tints, n, lo, null);
+    const eHi = sharedErrorAtG(cs, weights, tints, n, hi, null);
+    const denom = eLo - 2 * bestE + eHi;
+    if (Math.abs(denom) > 1e-12) {
+      const g = clamp01(bestG + 0.5 * step * (eLo - eHi) / denom);
+      const e = sharedErrorAtG(cs, weights, tints, n, g, null);
+      if (e < bestE) { bestE = e; bestG = g; }
+    }
+  }
+
+  // A few golden-section steps for a stable, banding-free result.
+  const iterations = quality === "accurate" ? 6 : quality === "fast" ? 1 : 3;
+  lo = Math.max(0, bestG - step);
+  hi = Math.min(1, bestG + step);
+  const phi = 0.6180339887498949;
+  let m1 = hi - (hi - lo) * phi;
+  let m2 = lo + (hi - lo) * phi;
+  let e1 = sharedErrorAtG(cs, weights, tints, n, m1, null);
+  let e2 = sharedErrorAtG(cs, weights, tints, n, m2, null);
+  for (let it = 0; it < iterations; it++) {
+    if (e1 < e2) {
+      hi = m2; m2 = m1; e2 = e1;
+      m1 = hi - (hi - lo) * phi;
+      e1 = sharedErrorAtG(cs, weights, tints, n, m1, null);
+    } else {
+      lo = m1; m1 = m2; e1 = e2;
+      m2 = lo + (hi - lo) * phi;
+      e2 = sharedErrorAtG(cs, weights, tints, n, m2, null);
+    }
+  }
+  const g = (lo + hi) / 2;
+  const e = sharedErrorAtG(cs, weights, tints, n, g, null);
+  if (e < bestE) bestG = g;
+
+  if (wOut) sharedErrorAtG(cs, weights, tints, n, bestG, wOut);
+  return bestG;
+}
+
+function tintToHex(tint) {
+  const r = clampByte(tint[0] * 255);
+  const g = clampByte(tint[1] * 255);
+  const b = clampByte(tint[2] * 255);
+  return "#" + [r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("").toUpperCase();
+}
+
+// Pre-compose the white compensation layer and the shared gold layer.
+// The result is one normal-alpha overlay: white is drawn first, gold on top.
+function mergeGoldWhite(gold, white) {
+  if (gold.length !== white.length) throw new Error("Layer size mismatch");
+  const out = new Uint8ClampedArray(gold.length);
+  for (let i = 0; i < gold.length; i += 4) {
+    const ga = gold[i + 3] / 255;
+    const wa = white[i + 3] / 255;
+    if (ga <= 0 && wa <= 0) continue;
+    const oa = ga + wa * (1 - ga); // gold over white
+    if (oa <= 0) continue;
+    const wMix = wa * (1 - ga);
+    out[i] = Math.round((gold[i] * ga + white[i] * wMix) / oa);
+    out[i + 1] = Math.round((gold[i + 1] * ga + white[i + 1] * wMix) / oa);
+    out[i + 2] = Math.round((gold[i + 2] * ga + white[i + 2] * wMix) / oa);
+    out[i + 3] = Math.round(oa * 255);
+  }
+  return out;
+}
+
+/**
+ * @param {Array<{name?:string,width:number,height:number,data:Uint8ClampedArray}>} sprites
+ * @param {{quality?:string,goldHueCenter?:number,goldHueWidth?:number,goldSatMin?:number,goldValMin?:number,goldVote?:number}} [options]
+ */
+function analyzeSprites(sprites, options = {}) {
+  if (!Array.isArray(sprites) || !sprites.length) throw new Error("No sprites");
+  const width = sprites[0].width;
+  const height = sprites[0].height;
+  if (!width || !height) throw new Error("Bad sprite size");
+  for (const sprite of sprites) {
+    if (sprite.width !== width || sprite.height !== height) {
+      const error = new Error("Sprite size mismatch");
+      error.code = "SIZE_MISMATCH";
+      throw error;
+    }
+    if (!sprite.data || sprite.data.length !== width * height * 4) {
+      throw new Error("Bad sprite data");
+    }
+  }
+  const n = sprites.length;
+  const pixels = width * height;
+  const started = typeof performance !== "undefined" ? performance.now() : Date.now();
+  const quality = options.quality === "fast" || options.quality === "accurate" ? options.quality : "balanced";
+
+  let goldRange;
+  if (Number.isFinite(options.goldHueCenter) && Number.isFinite(options.goldHueWidth)) {
+    goldRange = {
+      center: options.goldHueCenter,
+      width: Math.min(160, Math.max(8, options.goldHueWidth)),
+      auto: false,
+    };
+  } else {
+    goldRange = autoGoldRange(sprites, width, height);
+  }
+
+  const goldSatMin = Number.isFinite(options.goldSatMin) ? clamp01(options.goldSatMin) : DEFAULT_GOLD_SAT;
+  const goldValMin = Number.isFinite(options.goldValMin) ? clamp01(options.goldValMin) : DEFAULT_GOLD_VAL;
+  const goldVote = Number.isFinite(options.goldVote) ? clamp01(options.goldVote) : DEFAULT_GOLD_VOTE;
+  const goldSpreadMax = Number.isFinite(options.goldSpreadMax) ? Math.max(0, options.goldSpreadMax) : 90;
+
+  const goldMaskResult = makeGoldMask(sprites, width, height, {
+    goldHueCenter: goldRange.center,
+    goldHueWidth: goldRange.width,
+    goldSatMin,
+    goldValMin,
+    goldVote,
+    goldSpreadMax,
+  });
+  const goldAt = typeof performance !== "undefined" ? performance.now() : Date.now();
+  const goldLayer = makeGoldLayer(sprites, width, height, goldMaskResult.mask, {
+    goldHueCenter: goldRange.center,
+    goldHueWidth: goldRange.width,
+    goldSatMin,
+    goldValMin,
+  });
+
+  const baseTints = [];
+  for (let k = 0; k < n; k++) {
+    baseTints.push(estimateBaseTint(sprites, goldMaskResult.mask, width, height, k));
+  }
+  const tintsUntouched = baseTints.map((entry) => entry.tint.slice());
+  const scales = estimateTintScales(sprites, goldMaskResult.mask, width, height, tintsUntouched);
+  const tints = tintsUntouched.map((tint, k) => {
+    const s = scales[k];
+    return [tint[0] * s, tint[1] * s, tint[2] * s];
+  });
+  const tintsAt = typeof performance !== "undefined" ? performance.now() : Date.now();
+
+  const grayData = new Uint8ClampedArray(pixels * 4);
+  const whiteLayers = Array.from({ length: n }, () => new Uint8ClampedArray(pixels * 4));
+  const resultLayers = Array.from({ length: n }, () => new Uint8ClampedArray(pixels * 4));
+
+  const cs = new Float64Array(n * 3);
+  const weights = new Float64Array(n);
+  const whiteFit = new Float64Array(n);
+  const alphas = new Int32Array(n);
+  const stats = Array.from({ length: n }, () => ({
+    rmse: 0,
+    rmseColored: 0,
+    maxError: 0,
+    whitePixels: 0,
+    coloredPixels: 0,
+    goldPixels: 0,
+    visiblePixels: 0,
+    sumSq: 0,
+    sumSqColored: 0,
+    count: 0,
+    countColored: 0,
+  }));
+
+  let grayPixels = 0;
+
+  for (let p = 0; p < pixels; p++) {
+    const i = p * 4;
+    let visible = 0;
+    for (let k = 0; k < n; k++) {
+      const a = sprites[k].data[i + 3];
+      alphas[k] = a;
+      if (a > 0) visible++;
+    }
+    if (!visible) continue;
+
+    if (goldMaskResult.mask[p]) {
+      for (let k = 0; k < n; k++) {
+        const a = alphas[k];
+        const st = stats[k];
+        if (a > 0) {
+          st.visiblePixels++;
+          st.goldPixels++;
+          const data = sprites[k].data;
+          const dr = goldLayer.data[i] - data[i];
+          const dg = goldLayer.data[i + 1] - data[i + 1];
+          const db = goldLayer.data[i + 2] - data[i + 2];
+          const sq = dr * dr + dg * dg + db * db;
+          st.sumSq += sq;
+          st.count++;
+          const e = Math.max(Math.abs(dr), Math.abs(dg), Math.abs(db));
+          if (e > st.maxError) st.maxError = e;
+        }
+        const out = p * 4;
+        resultLayers[k][out] = goldLayer.data[i];
+        resultLayers[k][out + 1] = goldLayer.data[i + 1];
+        resultLayers[k][out + 2] = goldLayer.data[i + 2];
+        resultLayers[k][out + 3] = a > 0 ? a : 0;
+      }
+      continue;
+    }
+
+    // Shared grayscale fit uses every visible variant, weighted by its alpha.
+    let anyWeight = false;
+    for (let k = 0; k < n; k++) {
+      const a = alphas[k];
+      if (a <= 0) {
+        weights[k] = 0;
+        continue;
+      }
+      const data = sprites[k].data;
+      cs[k * 3] = data[i] / 255;
+      cs[k * 3 + 1] = data[i + 1] / 255;
+      cs[k * 3 + 2] = data[i + 2] / 255;
+      weights[k] = Math.max(0.08, a / 255);
+      anyWeight = true;
+    }
+    if (!anyWeight) continue;
+
+    const G = findSharedG(cs, weights, tints, n, quality, whiteFit);
+
+    const grayAlpha = Math.round(medianOf(alphas.slice(0, n)));
+    const g8 = clampByte(G * 255);
+    grayData[i] = grayData[i + 1] = grayData[i + 2] = g8;
+    grayData[i + 3] = grayAlpha;
+    if (grayAlpha > 0) grayPixels++;
+
+    for (let k = 0; k < n; k++) {
+      const a = alphas[k];
+      if (a <= 0) {
+        // Keep the shared layers transparent for this variant pixel.
+        const out = p * 4;
+        whiteLayers[k][out + 3] = 0;
+        resultLayers[k][out + 3] = 0;
+        continue;
+      }
+      const w = clamp01(whiteFit[k]);
+      const t = tints[k];
+      const t0 = t[0] * G, t1 = t[1] * G, t2 = t[2] * G;
+      const o0 = clampByte((t0 + (1 - t0) * w) * 255);
+      const o1 = clampByte((t1 + (1 - t1) * w) * 255);
+      const o2 = clampByte((t2 + (1 - t2) * w) * 255);
+      const out = p * 4;
+      whiteLayers[k][out] = whiteLayers[k][out + 1] = whiteLayers[k][out + 2] = 255;
+      whiteLayers[k][out + 3] = Math.round(w * a);
+      resultLayers[k][out] = o0;
+      resultLayers[k][out + 1] = o1;
+      resultLayers[k][out + 2] = o2;
+      resultLayers[k][out + 3] = a;
+
+      const data = sprites[k].data;
+      const dr = o0 - data[i];
+      const dg = o1 - data[i + 1];
+      const db = o2 - data[i + 2];
+      const sq = dr * dr + dg * dg + db * db;
+      const st = stats[k];
+      st.visiblePixels++;
+      st.coloredPixels++;
+      st.sumSq += sq;
+      st.sumSqColored += sq;
+      st.count++;
+      st.countColored++;
+      if (w > 0.02) st.whitePixels++;
+      const e = Math.max(Math.abs(dr), Math.abs(dg), Math.abs(db));
+      if (e > st.maxError) st.maxError = e;
+    }
+  }
+
+  const finished = typeof performance !== "undefined" ? performance.now() : Date.now();
+
+  const variants = [];
+  for (let k = 0; k < n; k++) {
+    const st = stats[k];
+    const rmse = st.count ? Math.sqrt(st.sumSq / (st.count * 3)) : 0;
+    const rmseColored = st.countColored ? Math.sqrt(st.sumSqColored / (st.countColored * 3)) : 0;
+    const tint = tints[k];
+    variants.push({
+      name: sprites[k].name || `variant_${k + 1}`,
+      index: k,
+      tint,
+      tintHex: tintToHex(tint),
+      tintRgb: tint.map((v) => clampByte(v * 255)),
+      tintScale: scales[k],
+      neutral: baseTints[k].neutral,
+      hue: baseTints[k].hue,
+      whiteData: whiteLayers[k],
+      resultData: resultLayers[k],
+      stats: {
+        rmse,
+        rmseColored,
+        maxError: st.maxError,
+        whitePixels: st.whitePixels,
+        coloredPixels: st.coloredPixels,
+        goldPixels: st.goldPixels,
+        visiblePixels: st.visiblePixels,
+        whiteCoverage: st.coloredPixels ? st.whitePixels / st.coloredPixels : 0,
+      },
+    });
+  }
+
+  const timings = {
+    gold: Math.round(goldAt - started),
+    tints: Math.round(tintsAt - goldAt),
+    fit: Math.round(finished - tintsAt),
+    total: Math.round(finished - started),
+  };
+
+  return {
+    width,
+    height,
+    quality,
+    goldRange: {
+      center: goldMaskResult.center,
+      width: goldMaskResult.width,
+      auto: !!goldRange.auto,
+    },
+    goldSatMin,
+    goldValMin,
+    goldVote,
+    goldData: goldLayer.data,
+    grayData,
+    goldPixels: goldMaskResult.goldPixels,
+    grayPixels,
+    visiblePixels: goldMaskResult.visiblePixels,
+    variants,
+    timings,
+  };
+}
+
+
+
+// Minimal ZIP writer (store method, no external dependencies).
+// PNG files are already compressed, so storing them is optimal enough.
+
+const CRC_TABLE = (() => {
+  const table = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    table[n] = c >>> 0;
+  }
+  return table;
+})();
+
+function crc32(bytes) {
+  let c = 0xffffffff;
+  for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+function dosDateTime(date) {
+  const year = Math.max(1980, date.getFullYear());
+  const time = (date.getHours() << 11) | (date.getMinutes() << 5) | (date.getSeconds() >> 1);
+  const day = ((year - 1980) << 9) | ((date.getMonth() + 1) << 5) | date.getDate();
+  return { time, date: day };
+}
+
+function writeU16(out, off, value) {
+  out[off] = value & 0xff;
+  out[off + 1] = (value >>> 8) & 0xff;
+}
+
+function writeU32(out, off, value) {
+  out[off] = value & 0xff;
+  out[off + 1] = (value >>> 8) & 0xff;
+  out[off + 2] = (value >>> 16) & 0xff;
+  out[off + 3] = (value >>> 24) & 0xff;
+}
+
+/**
+ * @param entries [{name: string, data: Uint8Array}]
+ * @returns Uint8Array zip archive
+ */
+function makeZip(entries, date = new Date()) {
+  const encoder = new TextEncoder();
+  const { time, date: dosDate } = dosDateTime(date);
+  const prepared = entries.map((entry) => {
+    const name = encoder.encode(entry.name);
+    return { name, data: entry.data, crc: crc32(entry.data), offset: 0 };
+  });
+
+  let localSize = 0;
+  let centralSize = 0;
+  for (const e of prepared) {
+    e.offset = localSize;
+    localSize += 30 + e.name.length + e.data.length;
+    centralSize += 46 + e.name.length;
+  }
+  const out = new Uint8Array(localSize + centralSize + 22);
+  const view = new DataView(out.buffer);
+  let off = 0;
+
+  for (const e of prepared) {
+    writeU32(out, off, 0x04034b50);
+    writeU16(out, off + 4, 20);
+    writeU16(out, off + 6, 0x0800); // UTF-8 names
+    writeU16(out, off + 8, 0); // store
+    writeU16(out, off + 10, time);
+    writeU16(out, off + 12, dosDate);
+    writeU32(out, off + 14, e.crc);
+    writeU32(out, off + 18, e.data.length);
+    writeU32(out, off + 22, e.data.length);
+    writeU16(out, off + 26, e.name.length);
+    writeU16(out, off + 28, 0);
+    out.set(e.name, off + 30);
+    out.set(e.data, off + 30 + e.name.length);
+    off += 30 + e.name.length + e.data.length;
+  }
+
+  const centralOffset = off;
+  for (const e of prepared) {
+    writeU32(out, off, 0x02014b50);
+    writeU16(out, off + 4, 20);
+    writeU16(out, off + 6, 20);
+    writeU16(out, off + 8, 0x0800);
+    writeU16(out, off + 10, 0);
+    writeU16(out, off + 12, time);
+    writeU16(out, off + 14, dosDate);
+    writeU32(out, off + 16, e.crc);
+    writeU32(out, off + 20, e.data.length);
+    writeU32(out, off + 24, e.data.length);
+    writeU16(out, off + 28, e.name.length);
+    writeU16(out, off + 30, 0);
+    writeU16(out, off + 32, 0);
+    writeU16(out, off + 34, 0);
+    writeU16(out, off + 36, 0);
+    writeU32(out, off + 38, 0);
+    writeU32(out, off + 42, e.offset);
+    out.set(e.name, off + 46);
+    off += 46 + e.name.length;
+  }
+
+  const centralLength = off - centralOffset;
+  writeU32(out, off, 0x06054b50);
+  writeU16(out, off + 4, 0);
+  writeU16(out, off + 6, 0);
+  writeU16(out, off + 8, prepared.length);
+  writeU16(out, off + 10, prepared.length);
+  writeU32(out, off + 12, centralLength);
+  writeU32(out, off + 16, centralOffset);
+  writeU16(out, off + 20, 0);
+  off += 22;
+
+  if (off !== out.length) throw new Error("ZIP size mismatch");
+  return out;
+}
+
+
+// Browser/Bun PNG encoder using the built-in CompressionStream.
+// Produces smaller files than canvas.toBlob (truecolor RGB for opaque layers,
+// adaptive filtering, zlib level from the platform).
+
+
+const PNG_SIG = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);
+
+function writeU32BE(bytes, off, value) {
+  bytes[off] = (value >>> 24) & 0xff;
+  bytes[off + 1] = (value >>> 16) & 0xff;
+  bytes[off + 2] = (value >>> 8) & 0xff;
+  bytes[off + 3] = value & 0xff;
+}
+
+function paeth(a, b, c) {
+  const p = a + b - c;
+  const pa = Math.abs(p - a);
+  const pb = Math.abs(p - b);
+  const pc = Math.abs(p - c);
+  if (pa <= pb && pa <= pc) return a;
+  if (pb <= pc) return b;
+  return c;
+}
+
+function filterScanlines(rgba, width, height, channels, filter) {
+  const stride = width * channels;
+  const out = new Uint8Array((stride + 1) * height);
+  const raw = new Uint8Array(stride);
+  const prev = new Uint8Array(stride);
+  const candidates = [new Uint8Array(stride), new Uint8Array(stride), new Uint8Array(stride), new Uint8Array(stride), new Uint8Array(stride)];
+
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const src = (y * width + x) * 4;
+      const dst = x * channels;
+      raw[dst] = rgba[src];
+      if (channels >= 3) {
+        raw[dst + 1] = rgba[src + 1];
+        raw[dst + 2] = rgba[src + 2];
+        if (channels === 4) raw[dst + 3] = rgba[src + 3];
+      }
+    }
+
+    const list = filter === "adaptive" ? [0, 1, 2, 3, 4] : [Number(filter)];
+    let best = list[0];
+    let bestScore = Infinity;
+
+    for (const f of list) {
+      const row = candidates[f];
+      let score = 0;
+      for (let x = 0; x < stride; x++) {
+        const left = x >= channels ? raw[x - channels] : 0;
+        const up = prev[x];
+        const upLeft = x >= channels ? prev[x - channels] : 0;
+        let value;
+        switch (f) {
+          case 0: value = raw[x]; break;
+          case 1: value = (raw[x] - left) & 0xff; break;
+          case 2: value = (raw[x] - up) & 0xff; break;
+          case 3: value = (raw[x] - ((left + up) >> 1)) & 0xff; break;
+          default: value = (raw[x] - paeth(left, up, upLeft)) & 0xff; break;
+        }
+        row[x] = value;
+        score += value < 128 ? value : 256 - value;
+      }
+      if (score < bestScore) {
+        bestScore = score;
+        best = f;
+      }
+    }
+
+    const off = y * (stride + 1);
+    out[off] = best;
+    out.set(candidates[best], off + 1);
+    prev.set(raw);
+  }
+  return out;
+}
+
+async function deflate(bytes) {
+  if (typeof CompressionStream !== "function") {
+    throw new Error("CompressionStream unavailable");
+  }
+  const stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream("deflate"));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+
+function makeChunk(type, data) {
+  const body = new Uint8Array(4 + data.length);
+  body[0] = type.charCodeAt(0);
+  body[1] = type.charCodeAt(1);
+  body[2] = type.charCodeAt(2);
+  body[3] = type.charCodeAt(3);
+  body.set(data, 4);
+  const out = new Uint8Array(12 + data.length);
+  writeU32BE(out, 0, data.length);
+  out.set(body, 4);
+  writeU32BE(out, 8 + data.length, crc32(body));
+  return out;
+}
+
+/**
+ * @param {Uint8ClampedArray|Uint8Array} rgba RGBA pixels (for grayscale, the R channel is used)
+ * @param {{alpha?: boolean, grayscale?: boolean, filter?: "adaptive"|0|1|2|3|4}} options
+ * @returns {Promise<Uint8Array>} PNG bytes
+ */
+async function encodePng(rgba, width, height, { alpha = true, grayscale = false, filter = "adaptive" } = {}) {
+  const channels = grayscale ? 1 : alpha ? 4 : 3;
+  const filtered = filterScanlines(rgba, width, height, channels, filter);
+  const compressed = await deflate(filtered);
+
+  const ihdr = new Uint8Array(13);
+  writeU32BE(ihdr, 0, width);
+  writeU32BE(ihdr, 4, height);
+  ihdr[8] = 8;
+  ihdr[9] = grayscale ? 0 : alpha ? 6 : 2;
+  ihdr[10] = 0;
+  ihdr[11] = 0;
+  ihdr[12] = 0;
+
+  const parts = [
+    PNG_SIG,
+    makeChunk("IHDR", ihdr),
+    makeChunk("IDAT", compressed),
+    makeChunk("IEND", new Uint8Array(0)),
+  ];
+  let total = 0;
+  for (const part of parts) total += part.length;
+  const png = new Uint8Array(total);
+  let off = 0;
+  for (const part of parts) {
+    png.set(part, off);
+    off += part.length;
+  }
+  return png;
+}
+
+
+// UI strings. English is the fallback; Russian is a full translation.
+// Technical names (gold, tint, RGBA, RMSE, PNG, ZIP) stay recognizable.
+
+const STRINGS = {
+  en: {
+    "doc.title": "Color Tint Sprites — gold + shared grayscale + white tint compensation",
+    "doc.description": "Standalone HTML tool: separates shared gold from colored sprite variants, builds one 1:1 grayscale layer, a per-variant white compensation layer and calculates tint settings.",
+    "brand.tagline": "One gold layer · one shared grayscale · per-variant white compensation · all 1:1",
+    "lang.label": "Language",
+    "lang.aria": "Interface language",
+
+    "sources.title": "Sources",
+    "sources.dropTitle": "Drop sprite variants",
+    "sources.dropHint": "PNG, JPG or WebP · all the same size · alpha preserved",
+    "sources.choose": "or choose files",
+    "sources.dropAria": "Add sprite variants",
+    "sources.add": "+ add",
+    "sources.clear": "clear",
+    "sources.name": "Set name",
+    "sources.namePlaceholder": "sprites",
+    "sources.auto": "auto",
+    "sources.removeTitle": "Remove",
+    "sources.removeAria": "Remove {name}",
+    "sources.reading": "Reading {i} of {n}…",
+    "sources.needsImages": "PNG, JPG or WebP images are required",
+    "sources.mismatch": "Expected {w}×{h}. Skipped: {list}",
+    "sources.skippedMore": " and {n} more",
+    "sources.noLoad": "Files did not load",
+    "sources.count": "{count} · {w}×{h}",
+    "sources.readError": "read error",
+    "sources.alphaInfo": "Transparency is preserved. Every output layer stays at the original 1:1 size.",
+    "sources.one": "One sprite: gold detection uses the default hue range. Add more variants to separate the shared gold automatically and fit tints across them.",
+    "sources.addMore": "Add variants of the same sprite at the same size.",
+
+    "settings.title": "Settings",
+    "settings.gold": "Gold detection",
+    "settings.auto": "auto",
+    "settings.custom": "custom",
+    "settings.autoOn": "Auto gold range is on. Move a slider to switch to a custom range.",
+    "settings.autoOff": "Custom gold range. Press auto to return to the detected range.",
+    "settings.goldAutoNote": "Detected gold: {min}°–{max}° hue · saturation ≥ {sat}%",
+    "settings.goldManualNote": "Custom gold: {min}°–{max}° hue · saturation ≥ {sat}%",
+    "settings.goldEmpty": "Load sprites to detect the gold hue automatically. The sliders set the default range.",
+    "settings.goldHue": "Hue center",
+    "settings.goldWidth": "Hue width",
+    "settings.goldSat": "Min saturation",
+    "settings.goldHint": "Gold is the shared part that appears in most variants. Widen the range if gold details drop into the grayscale; narrow it if colored areas get caught.",
+    "settings.quality": "Fit quality",
+    "settings.quality.fast": "Fast",
+    "settings.quality.balanced": "Balanced",
+    "settings.quality.accurate": "Accurate",
+    "settings.qualityHint.fast": "Quick search for the shared grayscale. Small per-pixel deviations are expected.",
+    "settings.qualityHint.balanced": "Good match without long processing. Recommended for most sprites.",
+    "settings.qualityHint.accurate": "More search steps for the shared grayscale. Slower, slightly tighter match.",
+    "settings.merge": "Merge gold + white",
+    "settings.mergeHintOn": "One 1:1 overlay per variant: the white compensation with gold composited on top. Fewer files, but gold is repeated in every overlay.",
+    "settings.mergeHintOff": "Shared gold + a separate white layer per variant. More files, but gold is stored only once.",
+
+    "settings.how": "How it works",
+    "settings.how.1": "Pixels whose hue is gold in most variants go to the shared <code>gold</code> layer.",
+    "settings.how.2": "The gold layer is the per-channel median of the variants, so accidental color noise from one skin is ignored.",
+    "settings.how.3": "All remaining pixels are fitted with one shared grayscale layer.",
+    "settings.how.4": "For every variant a tint colour is calculated, so that <code>grayscale × tint</code> follows that variant's colour.",
+    "settings.how.5": "Tint only darkens. Every pixel that should be lighter than the tinted grayscale gets white with partial alpha.",
+    "settings.how.6": "The white compensation layer is per variant; the gold and grayscale layers are shared.",
+    "settings.how.7": "In game: draw tinted grayscale → white layer → gold layer. Everything is <code>normal</code> alpha except the tint multiply.",
+    "settings.how.8": "No resizing or downscaling is performed anywhere.",
+
+    "result.title": "Result",
+    "result.stat.original": "Sources",
+    "result.stat.total": "Output",
+    "result.stat.gold": "Gold",
+    "result.stat.overlay": "Overlay",
+    "result.stat.gray": "Grayscale",
+    "result.stat.originalNote": "input files",
+    "result.stat.totalNote": "gold + gray + whites",
+    "result.stat.totalNoteMerge": "overlays + gray",
+    "result.stat.goldNote": "{pixels} px · 1:1 · shared",
+    "result.stat.overlayNote": "{n} × 1:1 · gold + white",
+    "result.stat.grayNote": "{w}×{h} · 1:1 · shared",
+    "result.stat.saved": "−{pct}% vs sources",
+    "result.tints": "Tint settings",
+    "result.copyTint": "Copy tint code",
+    "result.copyAria": "Copy tint code for {name}",
+    "result.copied": "Copied",
+    "result.copyFailed": "Copy failed",
+    "result.rmse": "RMSE {value}/255",
+    "result.white": "white {value}%",
+    "result.whiteFile": "white layer",
+    "result.zip": "Download ZIP",
+    "result.zipBusy": "Building ZIP…",
+    "result.files": "Files in archive",
+    "result.outputCount": "{png} PNG + {txt} text",
+    "result.status.initial": "Add several variants of one sprite to start.",
+    "result.status.processing": "Processing images…",
+    "result.status.done": "Done · {count} · {size} + tints / manifest / README",
+    "result.status.failed": "Could not build the layers. Check the files and settings.",
+    "result.status.error": "Error: {message}",
+    "result.status.zipBuilding": "Packing PNGs and support files…",
+    "result.status.zipDone": "ZIP ready · {size} · {files}",
+    "result.status.zipError": "ZIP error: {message}",
+    "result.download": "Download file",
+    "result.downloadAria": "Download {name}",
+    "result.noResult": "No result to pack",
+    "result.analysisTime": "Analysis {ms} ms",
+
+    "preview.title": "Preview",
+    "preview.tag": "grayscale × tint + white + gold",
+    "preview.groupAria": "Preview mode",
+    "preview.mode.split": "Compare",
+    "preview.mode.result": "Result",
+    "preview.mode.original": "Original",
+    "preview.mode.gold": "Gold",
+    "preview.mode.gray": "Grayscale",
+    "preview.mode.white": "White",
+    "preview.mode.overlay": "Overlay",
+    "preview.mode.tint": "Tinted",
+    "preview.mode.diff": "Difference",
+    "preview.chipsAria": "Sprite variants",
+    "preview.emptyTitle": "Your layers will appear here",
+    "preview.emptySub": "Load several color variants of one sprite. The tool will extract the shared gold, build one grayscale, calculate tints and compensate the darkening with white.",
+    "preview.alt.original": "Original sprite variant",
+    "preview.alt.result": "Composed tinted result",
+    "preview.badge.original": "Original",
+    "preview.badge.result": "Result",
+    "preview.badge.gold": "Gold layer",
+    "preview.badge.gray": "Grayscale layer",
+    "preview.badge.white": "White compensation",
+    "preview.badge.overlay": "Gold + white overlay",
+    "preview.badge.tint": "Tinted grayscale",
+    "preview.badge.diff": "Difference",
+    "preview.legend.split": "left original · right rebuilt from the layers",
+    "preview.legend.result": "final result: tinted grayscale + white + gold · 1:1",
+    "preview.legend.original": "source file · 1:1",
+    "preview.legend.gold": "shared gold layer · 1:1",
+    "preview.legend.gray": "shared grayscale layer · 1:1 · multiply by tint",
+    "preview.legend.white": "white on transparent · per-variant alpha · 1:1",
+    "preview.legend.overlay": "white compensation + gold composited on top · normal alpha · 1:1",
+    "preview.legend.tint": "grayscale × tint, before white compensation · 1:1",
+    "preview.legend.diff": "difference from the original · brighter = larger error",
+    "preview.badge.dim": "{w}×{h}",
+    "preview.zoomHint": "Wheel to zoom · right-drag to pan",
+    "preview.zoomOut": "Zoom out",
+    "preview.zoomIn": "Zoom in",
+    "preview.zoomValueAria": "Current zoom",
+    "preview.zoomActual": "Actual size · 100%",
+    "preview.zoomFit": "Fit",
+    "preview.zoomGroupAria": "Preview zoom",
+    "preview.splitAria": "Comparison divider",
+    "preview.spec": "{w}×{h} · 1:1",
+    "preview.specVariant": "{w}×{h} · 1:1 · {name}",
+    "preview.tintLabel": "tint {hex}",
+    "preview.rmseLabel": "RMSE {value}",
+
+    "processing.build": "Analysing sprites…",
+    "processing.initialSub": "{count} · {w}×{h}",
+    "processing.gold": "Separating the gold layer…",
+    "processing.fit": "Fitting the shared grayscale and tints…",
+    "processing.encode": "Encoding gold and grayscale PNGs…",
+    "processing.encodeGold": "Encoding the gold layer…",
+    "processing.encodeGray": "Encoding the grayscale layer…",
+    "processing.encodeOverlay": "Encoding gold + white overlay {i} of {n}…",
+    "processing.encodeVariant": "Encoding white layer {i} of {n}…",
+    "processing.sub": "All layers keep the original size",
+
+    "drag.title": "Drop the sprite variants",
+    "drag.sub": "Several recolors of the same sprite at one size",
+
+    "ui.title": "Interface",
+    "ui.theme": "Theme",
+    "ui.contrast": "Contrast",
+    "ui.fontSize": "Text size",
+    "ui.cellWidth": "Cell width",
+    "ui.padding": "Padding",
+    "ui.dividers": "Dividers",
+    "ui.resizeAria": "Resize the menu",
+
+    "unit.files.one": "{n} file",
+    "unit.files.few": "{n} files",
+    "unit.files.many": "{n} files",
+    "unit.variants.one": "{n} variant",
+    "unit.variants.few": "{n} variants",
+    "unit.variants.many": "{n} variants",
+
+    "error.decode": "Could not decode the image",
+    "error.size": "Could not read the image size",
+    "error.canvas": "Canvas is not available",
+    "error.png": "Could not encode PNG",
+    "error.sizeMismatch": "All sprites must be exactly the same size.",
+    "error.analysis": "Analysis failed: {message}",
+
+    "readme.title": "COLOR TINT SPRITES",
+    "readme.set": "Set: {base}",
+    "readme.size": "Canvas: {w}×{h} · all layers are 1:1, no resizing",
+    "readme.layers": "Layers",
+    "readme.order": "Draw order",
+    "readme.order.1": "1. grayscale layer, multiplied by the tint colour;",
+    "readme.order.2": "2. white compensation layer, normal alpha;",
+    "readme.order.3": "3. gold layer, normal alpha.",
+    "readme.order.merge.1": "1. grayscale layer, multiplied by the tint colour;",
+    "readme.order.merge.2": "2. overlay layer (white compensation + gold), normal alpha.",
+    "readme.formula": "Formula (0..1, per pixel): tinted = gray × tint; out = tinted + white.alpha × (1 − tinted)",
+    "readme.formula.merge": "Formula (0..1, per pixel): tinted = gray × tint; out = overlay.rgb × overlay.a + tinted × (1 − overlay.a)",
+    "readme.variants": "Tint settings",
+    "readme.tint": "tint {hex} · RGB {r}, {g}, {b} · white: {white}",
+    "readme.tintOverlay": "tint {hex} · RGB {r}, {g}, {b} · overlay: {overlay}",
+    "readme.goldHint": "The gold layer is shared by all variants. The grayscale layer is shared too; only the white layer changes per tint.",
+    "readme.goldHint.merge": "Each overlay already contains the shared gold. The grayscale is still shared; only the overlay and tint change per variant.",
+  },
+
+  ru: {
+    "doc.title": "Color Tint Sprites — золото + общий чб + белая компенсация тинта",
+    "doc.description": "Standalone HTML-инструмент: отделяет общее золото от цветных вариантов спрайта, собирает один чб-слой 1:1, белый компенсационный слой на каждый вариант и подбирает настройки тинта.",
+    "brand.tagline": "Один золотой слой · один общий чб · белая компенсация на вариант · всё 1:1",
+    "lang.label": "Язык",
+    "lang.aria": "Язык интерфейса",
+
+    "sources.title": "Исходники",
+    "sources.dropTitle": "Перетащите варианты спрайта",
+    "sources.dropHint": "PNG, JPG или WebP · одинаковый размер · альфа сохраняется",
+    "sources.choose": "или выбрать файлы",
+    "sources.dropAria": "Добавить варианты спрайта",
+    "sources.add": "+ добавить",
+    "sources.clear": "очистить",
+    "sources.name": "Имя набора",
+    "sources.namePlaceholder": "sprites",
+    "sources.auto": "авто",
+    "sources.removeTitle": "Удалить",
+    "sources.removeAria": "Удалить {name}",
+    "sources.reading": "Чтение {i} из {n}…",
+    "sources.needsImages": "Нужны изображения PNG, JPG или WebP",
+    "sources.mismatch": "Ожидался размер {w}×{h}. Пропущено: {list}",
+    "sources.skippedMore": " и ещё {n}",
+    "sources.noLoad": "Файлы не загрузились",
+    "sources.count": "{count} · {w}×{h}",
+    "sources.readError": "ошибка чтения",
+    "sources.alphaInfo": "Прозрачность сохраняется. Все выходные слои остаются в исходном размере 1:1.",
+    "sources.one": "Один спрайт: золото ищется по стандартному диапазону оттенка. Добавьте несколько вариантов, чтобы автоматически отделить общее золото и подобрать тинты.",
+    "sources.addMore": "Добавьте варианты одного спрайта одинакового размера.",
+
+    "settings.title": "Настройки",
+    "settings.gold": "Поиск золота",
+    "settings.auto": "авто",
+    "settings.custom": "свой",
+    "settings.autoOn": "Автодиапазон золота включён. Сдвиньте ползунок, чтобы задать свой диапазон.",
+    "settings.autoOff": "Свой диапазон золота. Нажмите «авто», чтобы вернуться к найденному.",
+    "settings.goldAutoNote": "Найдено золото: {min}°–{max}° оттенка · насыщенность ≥ {sat}%",
+    "settings.goldManualNote": "Свой диапазон: {min}°–{max}° оттенка · насыщенность ≥ {sat}%",
+    "settings.goldEmpty": "Загрузите спрайты, чтобы автоматически найти оттенок золота. Ползунки задают диапазон по умолчанию.",
+    "settings.goldHue": "Центр оттенка",
+    "settings.goldWidth": "Ширина оттенка",
+    "settings.goldSat": "Мин. насыщенность",
+    "settings.goldHint": "Золото — общая часть, которая одинакова в большинстве вариантов. Расширьте диапазон, если золотые детали попадают в чб; сузьте, если в золото попадают цветные части.",
+    "settings.quality": "Качество подгонки",
+    "settings.quality.fast": "Быстро",
+    "settings.quality.balanced": "Баланс",
+    "settings.quality.accurate": "Точно",
+    "settings.qualityHint.fast": "Быстрый поиск общего чб. Небольшие отклонения по пикселям возможны.",
+    "settings.qualityHint.balanced": "Хорошее совпадение без долгой обработки. Рекомендуется.",
+    "settings.qualityHint.accurate": "Больше шагов поиска общего чб. Медленнее, чуть точнее.",
+    "settings.merge": "Сливать золото и белый",
+    "settings.mergeHintOn": "Один оверлей 1:1 на вариант: белая компенсация, сверху золото. Меньше файлов, но золото повторяется в каждом оверлее.",
+    "settings.mergeHintOff": "Общее золото + отдельный белый слой на каждый вариант. Больше файлов, но золото хранится один раз.",
+
+    "settings.how": "Как это работает",
+    "settings.how.1": "Пиксели, у которых оттенок золотой в большинстве вариантов, уходят в общий слой <code>gold</code>.",
+    "settings.how.2": "Золотой слой — медиана по каналам всех вариантов, поэтому случайный цветовой шум одного скина игнорируется.",
+    "settings.how.3": "Все остальные пиксели подгоняются под один общий чб-слой.",
+    "settings.how.4": "Для каждого варианта подбирается цвет тинта, чтобы <code>чб × тинт</code> давал нужный оттенок.",
+    "settings.how.5": "Тинт только затемняет. Каждый пиксель, который должен быть светлее затемнённого чб, получает белый с частичной альфой.",
+    "settings.how.6": "Белый компенсационный слой — свой для каждого варианта; золото и чб — общие.",
+    "settings.how.7": "В игре: затемнённый чб → белый слой → золотой слой. Везде <code>normal</code>, кроме умножения на тинт.",
+    "settings.how.8": "Нигде нет изменения размера или уменьшения.",
+
+    "result.title": "Результат",
+    "result.stat.original": "Исходники",
+    "result.stat.total": "Выход",
+    "result.stat.gold": "Золото",
+    "result.stat.overlay": "Оверлей",
+    "result.stat.gray": "Чб",
+    "result.stat.originalNote": "входные файлы",
+    "result.stat.totalNote": "золото + чб + белые",
+    "result.stat.totalNoteMerge": "оверлеи + чб",
+    "result.stat.goldNote": "{pixels} px · 1:1 · общий",
+    "result.stat.overlayNote": "{n} × 1:1 · золото + белый",
+    "result.stat.grayNote": "{w}×{h} · 1:1 · общий",
+    "result.stat.saved": "−{pct}% от исходников",
+    "result.tints": "Настройки тинта",
+    "result.copyTint": "Скопировать код тинта",
+    "result.copyAria": "Скопировать код тинта для {name}",
+    "result.copied": "Скопировано",
+    "result.copyFailed": "Не удалось скопировать",
+    "result.rmse": "RMSE {value}/255",
+    "result.white": "белый {value}%",
+    "result.whiteFile": "белый слой",
+    "result.zip": "Скачать ZIP",
+    "result.zipBusy": "Сборка ZIP…",
+    "result.files": "Файлы в архиве",
+    "result.outputCount": "{png} PNG + {txt} текста",
+    "result.status.initial": "Добавьте несколько вариантов одного спрайта.",
+    "result.status.processing": "Обработка изображений…",
+    "result.status.done": "Готово · {count} · {size} + тинты / manifest / README",
+    "result.status.failed": "Не удалось собрать слои. Проверьте файлы и настройки.",
+    "result.status.error": "Ошибка: {message}",
+    "result.status.zipBuilding": "Упаковка PNG и вспомогательных файлов…",
+    "result.status.zipDone": "ZIP готов · {size} · {files}",
+    "result.status.zipError": "Ошибка ZIP: {message}",
+    "result.download": "Скачать файл",
+    "result.downloadAria": "Скачать {name}",
+    "result.noResult": "Нет результата для упаковки",
+    "result.analysisTime": "Анализ {ms} мс",
+
+    "preview.title": "Превью",
+    "preview.tag": "чб × тинт + белый + золото",
+    "preview.groupAria": "Режим превью",
+    "preview.mode.split": "Сравнение",
+    "preview.mode.result": "Результат",
+    "preview.mode.original": "Оригинал",
+    "preview.mode.gold": "Золото",
+    "preview.mode.gray": "Чб",
+    "preview.mode.white": "Белый",
+    "preview.mode.overlay": "Оверлей",
+    "preview.mode.tint": "Тинт",
+    "preview.mode.diff": "Разница",
+    "preview.chipsAria": "Варианты спрайта",
+    "preview.emptyTitle": "Здесь появятся слои",
+    "preview.emptySub": "Загрузите несколько цветовых вариантов одного спрайта. Инструмент отделит общее золото, соберёт один чб-слой, подберёт тинты и компенсирует затемнение белым.",
+    "preview.alt.original": "Оригинальный вариант спрайта",
+    "preview.alt.result": "Собранный результат с тинтом",
+    "preview.badge.original": "Оригинал",
+    "preview.badge.result": "Результат",
+    "preview.badge.gold": "Золотой слой",
+    "preview.badge.gray": "Чб-слой",
+    "preview.badge.white": "Белая компенсация",
+    "preview.badge.overlay": "Золото + белый",
+    "preview.badge.tint": "Чб с тинтом",
+    "preview.badge.diff": "Разница",
+    "preview.legend.split": "слева оригинал · справа сборка из слоёв",
+    "preview.legend.result": "итог: чб с тинтом + белый + золото · 1:1",
+    "preview.legend.original": "исходный файл · 1:1",
+    "preview.legend.gold": "общий золотой слой · 1:1",
+    "preview.legend.gray": "общий чб-слой · 1:1 · умножается на тинт",
+    "preview.legend.white": "белый на прозрачном · альфа своего варианта · 1:1",
+    "preview.legend.overlay": "белая компенсация + золото сверху · normal alpha · 1:1",
+    "preview.legend.tint": "чб × тинт, до белой компенсации · 1:1",
+    "preview.legend.diff": "разница с оригиналом · светлее = больше ошибка",
+    "preview.badge.dim": "{w}×{h}",
+    "preview.zoomHint": "Колесо — масштаб · правая кнопка — панорама",
+    "preview.zoomOut": "Уменьшить",
+    "preview.zoomIn": "Увеличить",
+    "preview.zoomValueAria": "Текущий масштаб",
+    "preview.zoomActual": "Реальный размер · 100%",
+    "preview.zoomFit": "Вписать",
+    "preview.zoomGroupAria": "Масштаб превью",
+    "preview.splitAria": "Граница сравнения",
+    "preview.spec": "{w}×{h} · 1:1",
+    "preview.specVariant": "{w}×{h} · 1:1 · {name}",
+    "preview.tintLabel": "тинт {hex}",
+    "preview.rmseLabel": "RMSE {value}",
+
+    "processing.build": "Анализ спрайтов…",
+    "processing.initialSub": "{count} · {w}×{h}",
+    "processing.gold": "Отделение золотого слоя…",
+    "processing.fit": "Подгонка общего чб и тинтов…",
+    "processing.encode": "Кодирование PNG золота и чб…",
+    "processing.encodeGold": "Кодирование золотого слоя…",
+    "processing.encodeGray": "Кодирование чб-слоя…",
+    "processing.encodeOverlay": "Кодирование оверлея золото + белый {i} из {n}…",
+    "processing.encodeVariant": "Кодирование белого слоя {i} из {n}…",
+    "processing.sub": "Все слои сохраняют исходный размер",
+
+    "drag.title": "Перетащите варианты спрайта",
+    "drag.sub": "Несколько перекрасок одного спрайта одного размера",
+
+    "ui.title": "Интерфейс",
+    "ui.theme": "Тема",
+    "ui.contrast": "Контраст",
+    "ui.fontSize": "Размер текста",
+    "ui.cellWidth": "Ширина ячеек",
+    "ui.padding": "Отступы",
+    "ui.dividers": "Разделители",
+    "ui.resizeAria": "Изменить ширину меню",
+
+    "unit.files.one": "{n} файл",
+    "unit.files.few": "{n} файла",
+    "unit.files.many": "{n} файлов",
+    "unit.variants.one": "{n} вариант",
+    "unit.variants.few": "{n} варианта",
+    "unit.variants.many": "{n} вариантов",
+
+    "error.decode": "Не удалось декодировать изображение",
+    "error.size": "Не удалось прочитать размер изображения",
+    "error.canvas": "Canvas недоступен",
+    "error.png": "Не удалось закодировать PNG",
+    "error.sizeMismatch": "Все спрайты должны быть точно одного размера.",
+    "error.analysis": "Ошибка анализа: {message}",
+
+    "readme.title": "COLOR TINT SPRITES",
+    "readme.set": "Набор: {base}",
+    "readme.size": "Холст: {w}×{h} · все слои 1:1, без уменьшения",
+    "readme.layers": "Слои",
+    "readme.order": "Порядок отрисовки",
+    "readme.order.1": "1. чб-слой, умноженный на цвет тинта;",
+    "readme.order.2": "2. белый компенсационный слой, обычная альфа;",
+    "readme.order.3": "3. золотой слой, обычная альфа.",
+    "readme.order.merge.1": "1. чб-слой, умноженный на цвет тинта;",
+    "readme.order.merge.2": "2. оверлей (белая компенсация + золото), обычная альфа.",
+    "readme.formula": "Формула (0..1, на пиксель): tinted = gray × tint; out = tinted + white.alpha × (1 − tinted)",
+    "readme.formula.merge": "Формула (0..1, на пиксель): tinted = gray × tint; out = overlay.rgb × overlay.a + tinted × (1 − overlay.a)",
+    "readme.variants": "Настройки тинта",
+    "readme.tint": "тинт {hex} · RGB {r}, {g}, {b} · белый: {white}",
+    "readme.tintOverlay": "тинт {hex} · RGB {r}, {g}, {b} · оверлей: {overlay}",
+    "readme.goldHint": "Золотой слой общий для всех вариантов. Чб-слой тоже общий; меняется только белый слой под каждый тинт.",
+    "readme.goldHint.merge": "Каждый оверлей уже содержит общее золото. Чб-слой по-прежнему общий; на вариант меняются оверлей и тинт.",
+  },
+};
+
+
+(() => {
+  "use strict";
+
+  // -------------------------------------------------------------------------
+  // language
+  // -------------------------------------------------------------------------
+
+  const LANG_KEY = "color-tint-sprites:lang";
+  const MERGE_KEY = "color-tint-sprites:merge";
+
+  function readStoredLanguage() {
+    try {
+      const stored = localStorage.getItem(LANG_KEY);
+      if (stored === "ru" || stored === "en") return stored;
+      const browser = (navigator.language || "en").toLowerCase();
+      return browser.startsWith("ru") ? "ru" : "en";
+    } catch (_) {
+      return "en";
+    }
+  }
+
+  function readStoredMerge() {
+    try {
+      return localStorage.getItem(MERGE_KEY) !== "0";
+    } catch (_) {
+      return true;
+    }
+  }
+
+  const $ = (id) => document.getElementById(id);
+
+  const state = {
+    language: readStoredLanguage(),
+    files: [],
+    autoBase: "",
+    baseName: "",
+    baseTouched: false,
+    goldManual: false,
+    autoGoldRange: null,
+    merge: readStoredMerge(),
+    options: { quality: "balanced", goldCenter: null, goldWidth: null, goldSat: 0.18 },
+    result: null,
+    selected: 0,
+    view: "split",
+    split: 50,
+    zoom: 0,
+    fitScale: 1,
+    panX: 0,
+    panY: 0,
+    chipEls: [],
+    tintEls: [],
+    renderedResult: null,
+    renderedVariant: -1,
+    renderedView: "",
+    requestedVersion: 0,
+    running: false,
+    processTimer: 0,
+    processingWanted: false,
+    loadBusy: false,
+    loadQueue: [],
+    loadVersion: 0,
+    zipBusy: false,
+  };
+
+  const els = {
+    layout: $("layout"),
+    panelLeft: $("panelLeft"),
+    resizer: $("resizer"),
+    langSelect: $("langSelect"),
+    dropzone: $("dropzone"),
+    fileInput: $("fileInput"),
+    fileList: $("fileList"),
+    fileCount: $("fileCount"),
+    sourceStatus: $("sourceStatus"),
+    clearBtn: $("clearBtn"),
+    addMoreBtn: $("addMoreBtn"),
+    baseName: $("baseName"),
+    baseAuto: $("baseAuto"),
+    namePreview: $("namePreview"),
+    goldBlock: $("goldBlock"),
+    goldHue: $("goldHue"),
+    goldWidth: $("goldWidth"),
+    goldSat: $("goldSat"),
+    goldNote: $("goldNote"),
+    goldState: $("goldState"),
+    goldAutoTag: $("goldAutoTag"),
+    goldAutoBtn: $("goldAutoBtn"),
+    goldHint: $("goldHint"),
+    quality: $("quality"),
+    qualityHint: $("qualityHint"),
+    mergeLayers: $("mergeLayers"),
+    mergeHint: $("mergeHint"),
+    statOriginal: $("statOriginal"),
+    statOriginalNote: $("statOriginalNote"),
+    statTotal: $("statTotal"),
+    statTotalNote: $("statTotalNote"),
+    statGold: $("statGold"),
+    statGoldLabel: $("statGoldLabel"),
+    statGoldNote: $("statGoldNote"),
+    statGray: $("statGray"),
+    statGrayNote: $("statGrayNote"),
+    tintBlock: $("tintBlock"),
+    tintList: $("tintList"),
+    zipBtn: $("zipBtn"),
+    zipLabel: $("zipLabel"),
+    status: $("status"),
+    outputDetails: $("outputDetails"),
+    outputCount: $("outputCount"),
+    outputList: $("outputList"),
+    previewTitle: $("previewTitle"),
+    blendTag: $("blendTag"),
+    viewModes: $("viewModes"),
+    variantChips: $("variantChips"),
+    previewFrame: $("previewFrame"),
+    emptyPreview: $("emptyPreview"),
+    previewStage: $("previewStage"),
+    originalLayer: $("originalLayer"),
+    resultLayer: $("resultLayer"),
+    splitLine: $("splitLine"),
+    splitHandle: $("splitHandle"),
+    badgeLeft: $("badgeLeft"),
+    badgeRight: $("badgeRight"),
+    previewLegendText: $("previewLegendText"),
+    previewSpec: $("previewSpec"),
+    processing: $("processing"),
+    processingText: $("processingText"),
+    processingSub: $("processingSub"),
+    dragOverlay: $("dragOverlay"),
+    zoomIn: $("zoomIn"),
+    zoomOut: $("zoomOut"),
+    zoomFit: $("zoomFit"),
+    zoomReset: $("zoomReset"),
+    zoomValue: $("zoomValue"),
+  };
+
+  const ui = {
+    theme: $("uiTheme"),
+    contrast: $("uiContrast"),
+    fontSize: $("uiFontSize"),
+    cellWidth: $("uiCellWidth"),
+    padding: $("uiPadding"),
+    dividers: $("uiDividers"),
+  };
+
+  // -------------------------------------------------------------------------
+  // i18n
+  // -------------------------------------------------------------------------
+
+  function t(key, params = {}) {
+    const dict = STRINGS[state.language] || STRINGS.en;
+    const template = dict[key] !== undefined ? dict[key] : (STRINGS.en[key] !== undefined ? STRINGS.en[key] : key);
+    return template.replace(/\{(\w+)\}/g, (_, name) => (params[name] !== undefined ? String(params[name]) : `{${name}}`));
+  }
+
+  function pluralForm(n) {
+    if (state.language === "ru") {
+      const a = Math.abs(n) % 100;
+      const b = a % 10;
+      if (a > 10 && a < 20) return "many";
+      if (b > 1 && b < 5) return "few";
+      if (b === 1) return "one";
+      return "many";
+    }
+    return n === 1 ? "one" : "many";
+  }
+
+  function unit(key, n) {
+    return t(`${key}.${pluralForm(n)}`, { n });
+  }
+
+  function filesText(n) {
+    return unit("unit.files", n);
+  }
+
+  function variantsText(n) {
+    return unit("unit.variants", n);
+  }
+
+  function applyStaticText() {
+    for (const el of document.querySelectorAll("[data-i18n]")) {
+      el.textContent = t(el.dataset.i18n);
+    }
+    for (const el of document.querySelectorAll("[data-i18n-html]")) {
+      el.innerHTML = t(el.dataset.i18nHtml);
+    }
+    for (const el of document.querySelectorAll("[data-i18n-aria-label]")) {
+      el.setAttribute("aria-label", t(el.dataset.i18nAriaLabel));
+    }
+    for (const el of document.querySelectorAll("[data-i18n-title]")) {
+      el.setAttribute("title", t(el.dataset.i18nTitle));
+    }
+    for (const el of document.querySelectorAll("[data-i18n-alt]")) {
+      el.setAttribute("alt", t(el.dataset.i18nAlt));
+    }
+    for (const el of document.querySelectorAll("[data-i18n-placeholder]")) {
+      el.setAttribute("placeholder", t(el.dataset.i18nPlaceholder));
+    }
+    document.title = t("doc.title");
+    const meta = document.querySelector('meta[name="description"]');
+    if (meta) meta.setAttribute("content", t("doc.description"));
+    document.documentElement.lang = state.language;
+    if (els.langSelect) els.langSelect.value = state.language;
+  }
+
+  function persistLanguage(lang) {
+    try { localStorage.setItem(LANG_KEY, lang); } catch (_) { /* ignore */ }
+  }
+
+  function setLanguage(lang) {
+    if (lang !== "en" && lang !== "ru") return;
+    state.language = lang;
+    persistLanguage(lang);
+    applyStaticText();
+    refreshSettingsHints();
+    renderFileList();
+    updateNamePreview();
+    if (state.files.length) refreshSourceStatus();
+
+    if (state.result) {
+      refreshReadmeAsset();
+      renderStats();
+      renderTintList();
+      renderOutputs();
+      renderPreview();
+      setDoneStatus();
+    } else {
+      setStatsEmpty();
+      els.outputDetails.hidden = true;
+      els.outputCount.textContent = "";
+      els.outputList.replaceChildren();
+      if (state.files.length) refreshSourceStatus();
+    }
+
+    if (state.running) {
+      setStatus(t("result.status.processing"));
+    } else if (state.result) {
+      setDoneStatus();
+    } else {
+      setStatus(t("result.status.initial"));
+      if (!state.files.length) setSourceStatus("");
+    }
+
+    if (state.zipBusy) {
+      els.zipLabel.textContent = t("result.zipBusy");
+      els.zipBtn.disabled = true;
+    } else {
+      els.zipLabel.textContent = t("result.zip");
+      els.zipBtn.disabled = !state.result || state.running;
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // small helpers
+  // -------------------------------------------------------------------------
+
+  function formatBytes(bytes) {
+    if (!Number.isFinite(bytes) || bytes < 0) return "—";
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) {
+      const kb = bytes / 1024;
+      return `${kb < 10 ? kb.toFixed(1) : Math.round(kb)} KB`;
+    }
+    const mb = bytes / (1024 * 1024);
+    return `${mb < 10 ? mb.toFixed(2) : mb.toFixed(1)} MB`;
+  }
+
+  function sanitizeName(value) {
+    return String(value || "")
+      .trim()
+      .replace(/\.(png|jpe?g|webp|gif|bmp|avif)$/i, "")
+      .replace(/[^\p{L}\p{N}._-]+/gu, "_")
+      .replace(/^[._-]+|[._-]+$/g, "")
+      .slice(0, 90);
+  }
+
+  function detectBaseName(names) {
+    if (!names.length) return "";
+    const stems = names.map((name) => name.replace(/\.[^.]+$/, ""));
+    let prefix = stems[0];
+    for (let i = 1; i < stems.length; i++) {
+      let j = 0;
+      while (j < prefix.length && j < stems[i].length && prefix[j].toLowerCase() === stems[i][j].toLowerCase()) j++;
+      prefix = prefix.slice(0, j);
+    }
+    prefix = prefix.replace(/[\s._-]+$/, "");
+    if (prefix.length >= 3) return prefix;
+
+    // No useful common prefix: look for a shared word ("grand-train-preview",
+    // "mini-train-preview" → "train").
+    const stop = new Set(["preview", "icon", "image", "img", "sprite", "sprites", "asset", "color", "variant", "final", "copy", "small", "big"]);
+    const tokenLists = stems.map((stem) => stem.split(/[^\p{L}\p{N}]+/u).filter(Boolean));
+    const candidates = [];
+    const firstTokens = new Set(tokenLists[0].map((token) => token.toLowerCase()));
+    for (const token of firstTokens) {
+      if (token.length < 3 || stop.has(token)) continue;
+      if (tokenLists.every((list) => list.some((item) => item.toLowerCase() === token))) candidates.push(token);
+    }
+    if (candidates.length) {
+      candidates.sort((a, b) => b.length - a.length);
+      return candidates[0];
+    }
+    return "";
+  }
+
+  function variantSuffix(name, baseName) {
+    let stem = name.replace(/\.[^.]+$/, "");
+    if (baseName && stem.toLowerCase().startsWith(baseName.toLowerCase())) {
+      stem = stem.slice(baseName.length);
+    }
+    stem = stem.replace(/^[\s._-]+/, "").replace(/[\s._-]+$/, "");
+    return stem || "color";
+  }
+
+  function outputBaseName() {
+    return sanitizeName(state.baseName) || sanitizeName(state.autoBase) || "sprites";
+  }
+
+  function tick() {
+    return new Promise((resolve) => setTimeout(resolve, 0));
+  }
+
+  function setStatus(text, kind = "") {
+    els.status.textContent = text;
+    els.status.classList.toggle("is-error", kind === "error");
+    els.status.classList.toggle("is-ok", kind === "ok");
+  }
+
+  function setSourceStatus(text, kind = "") {
+    els.sourceStatus.textContent = text;
+    els.sourceStatus.title = text;
+    els.sourceStatus.classList.toggle("is-error", kind === "error");
+    els.sourceStatus.classList.toggle("is-warn", kind === "warn");
+  }
+
+  function canvasToBlob(canvas, type = "image/png") {
+    return new Promise((resolve, reject) => {
+      canvas.toBlob((blob) => {
+        if (blob) resolve(blob);
+        else reject(new Error(t("error.png")));
+      }, type);
+    });
+  }
+
+  function canvasFromRGBA(rgba, width, height) {
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d", { alpha: true });
+    if (!ctx) throw new Error(t("error.canvas"));
+    ctx.putImageData(new ImageData(rgba, width, height), 0, 0);
+    return canvas;
+  }
+
+  async function encodePngAsset(rgba, width, height) {
+    let bytes = null;
+    let blob = null;
+    if (typeof encodePng === "function" && typeof CompressionStream === "function") {
+      try {
+        bytes = await encodePng(rgba, width, height, { alpha: true, filter: "adaptive" });
+        blob = new Blob([bytes], { type: "image/png" });
+      } catch (error) {
+        console.warn("Custom PNG encoder failed, falling back to canvas:", error);
+      }
+    }
+    if (!blob) {
+      const canvas = canvasFromRGBA(rgba, width, height);
+      blob = await canvasToBlob(canvas);
+      bytes = new Uint8Array(await blob.arrayBuffer());
+    }
+    return {
+      kind: "png",
+      name: "",
+      bytes,
+      blob,
+      url: URL.createObjectURL(blob),
+      size: bytes.length,
+    };
+  }
+
+  function makeTextAsset(name, text, type = "text/plain;charset=utf-8") {
+    const blob = new Blob([text], { type });
+    const bytes = new TextEncoder().encode(text);
+    return {
+      kind: "text",
+      name,
+      bytes,
+      blob,
+      url: URL.createObjectURL(blob),
+      size: bytes.length,
+    };
+  }
+
+  function triggerDownload(url, name) {
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = name;
+    a.rel = "noopener";
+    a.style.display = "none";
+    document.body.append(a);
+    a.click();
+    a.remove();
+  }
+
+  function revokeUrl(url) {
+    if (url) {
+      try { URL.revokeObjectURL(url); } catch (_) { /* ignore */ }
+    }
+  }
+
+  function percent(value) {
+    return `${Math.round(value * 100)}%`;
+  }
+
+  // -------------------------------------------------------------------------
+  // naming / files
+  // -------------------------------------------------------------------------
+
+  function refreshNames() {
+    const names = state.files.map((f) => f.name);
+    const rawAuto = names.length ? detectBaseName(names) : "";
+    state.autoBase = sanitizeName(rawAuto) || (state.files.length ? "sprites" : "");
+
+    if (!names.length) {
+      if (!state.baseTouched) {
+        state.baseName = "";
+        els.baseName.value = "";
+      }
+      els.baseAuto.disabled = true;
+      updateNamePreview();
+      return;
+    }
+
+    const used = new Set();
+    state.files.forEach((file, index) => {
+      let suffix;
+      if (state.files.length === 1) {
+        suffix = sanitizeName(file.name.replace(/\.[^.]+$/, "")) || "sprite";
+      } else {
+        suffix = sanitizeName(variantSuffix(file.name, rawAuto));
+        if (!suffix || suffix.toLowerCase() === sanitizeName(rawAuto).toLowerCase()) {
+          suffix = sanitizeName(file.name.replace(/\.[^.]+$/, "")) || `variant_${index + 1}`;
+        }
+      }
+      let unique = suffix;
+      let n = 2;
+      while (used.has(unique.toLowerCase())) {
+        unique = `${suffix}_${n++}`;
+      }
+      used.add(unique.toLowerCase());
+      file.variant = unique;
+    });
+
+    if (!state.baseTouched) {
+      state.baseName = state.autoBase || "sprites";
+      els.baseName.value = state.baseName;
+    }
+
+    els.baseAuto.disabled = !state.files.length || !state.baseTouched;
+    updateNamePreview();
+  }
+
+  function getOutputNames() {
+    const base = outputBaseName();
+    const variants = state.files.map((file, index) => {
+      const suffix = sanitizeName(file.variant) || `variant_${index + 1}`;
+      const baseName = state.files.length === 1
+        ? `${base}__white.png`
+        : `${base}__${suffix}__white.png`;
+      const overlayName = state.files.length === 1
+        ? `${base}__overlay.png`
+        : `${base}__${suffix}__overlay.png`;
+      return { suffix, whiteName: baseName, overlayName, name: file.name };
+    });
+    return {
+      base,
+      goldName: `${base}__gold.png`,
+      grayName: `${base}__gray.png`,
+      tintsName: `${base}__tints.txt`,
+      manifestName: "manifest.json",
+      readmeName: "README.txt",
+      variants,
+    };
+  }
+
+  function updateNamePreview() {
+    const base = outputBaseName();
+    els.namePreview.textContent = state.files.length ? `${base}__gold.png` : "sprites__gold.png";
+  }
+
+  function refreshSettingsHints() {
+    const quality = els.quality.value || "balanced";
+    const qualityKey = quality === "fast" ? "settings.qualityHint.fast"
+      : quality === "accurate" ? "settings.qualityHint.accurate"
+      : "settings.qualityHint.balanced";
+    els.qualityHint.textContent = t(qualityKey);
+    els.mergeHint.textContent = t(state.merge ? "settings.mergeHintOn" : "settings.mergeHintOff");
+
+    const manual = state.goldManual;
+    let center;
+    let width;
+    let sat;
+    if (!manual && state.autoGoldRange) {
+      center = state.autoGoldRange.center;
+      width = state.autoGoldRange.width;
+      sat = state.autoGoldRange.sat;
+    } else if (!manual && state.result) {
+      center = state.result.analysis.goldRange.center;
+      width = state.result.analysis.goldRange.width;
+      sat = state.result.analysis.goldSatMin;
+    } else {
+      center = Number(els.goldHue.value) || 0;
+      width = Number(els.goldWidth.value) || 64;
+      sat = (Number(els.goldSat.value) || 0) / 100;
+    }
+    if (!state.files.length && !state.result && !manual) {
+      els.goldNote.textContent = t("settings.goldEmpty");
+    } else {
+      const min = Math.round(center - width / 2);
+      const max = Math.round(center + width / 2);
+      const noteKey = manual ? "settings.goldManualNote" : "settings.goldAutoNote";
+      els.goldNote.textContent = t(noteKey, { min, max, sat: Math.round(sat * 100) });
+    }
+    els.goldState.textContent = t(manual ? "settings.autoOff" : "settings.autoOn");
+    els.goldAutoTag.textContent = t(manual ? "settings.custom" : "settings.auto");
+    els.goldAutoTag.classList.toggle("is-manual", manual);
+  }
+
+  function applyAutoGoldSliders(center, width, sat) {
+    els.goldHue.value = String(Math.round(center));
+    els.goldWidth.value = String(Math.round(width));
+    els.goldSat.value = String(Math.round(sat * 100));
+  }
+
+  function refreshSourceStatus() {
+    if (!state.files.length) {
+      setSourceStatus("");
+      return;
+    }
+    const first = state.files[0];
+    const n = state.files.length;
+    if (n === 1) {
+      setSourceStatus(t("sources.one"), "warn");
+    } else {
+      setSourceStatus(t("sources.count", { count: variantsText(n), w: first.width, h: first.height }));
+    }
+  }
+
+  function renderFileList() {
+    els.fileCount.textContent = String(state.files.length);
+    els.clearBtn.disabled = state.files.length === 0;
+    els.dropzone.hidden = state.files.length > 0;
+    els.addMoreBtn.hidden = state.files.length === 0;
+    els.fileList.replaceChildren();
+
+    state.files.forEach((file, index) => {
+      const row = document.createElement("div");
+      row.className = "file-row";
+
+      const img = document.createElement("img");
+      img.className = "file-thumb";
+      img.src = file.url;
+      img.alt = "";
+
+      const meta = document.createElement("div");
+      meta.className = "file-meta";
+      const name = document.createElement("span");
+      name.className = "file-name";
+      name.textContent = file.name;
+      name.title = file.name;
+      const sub = document.createElement("span");
+      sub.className = "file-sub";
+      sub.textContent = `${file.width}×${file.height} · ${formatBytes(file.size)}`;
+      meta.append(name, sub);
+
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "icon-btn";
+      remove.title = t("sources.removeTitle");
+      remove.setAttribute("aria-label", t("sources.removeAria", { name: file.name }));
+      remove.textContent = "×";
+      remove.addEventListener("click", (event) => {
+        event.stopPropagation();
+        removeFile(index);
+      });
+
+      row.append(img, meta, remove);
+      els.fileList.append(row);
+    });
+  }
+
+  async function loadImageData(file) {
+    let source = null;
+    let fallbackUrl = null;
+    try {
+      if (typeof createImageBitmap === "function") {
+        source = await createImageBitmap(file);
+      } else {
+        fallbackUrl = URL.createObjectURL(file);
+        source = await new Promise((resolve, reject) => {
+          const img = new Image();
+          img.onload = () => resolve(img);
+          img.onerror = () => reject(new Error(t("error.decode")));
+          img.src = fallbackUrl;
+        });
+      }
+
+      const width = source.width || source.naturalWidth;
+      const height = source.height || source.naturalHeight;
+      if (!width || !height) throw new Error(t("error.size"));
+
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d", { willReadFrequently: true, alpha: true });
+      if (!ctx) throw new Error(t("error.canvas"));
+      ctx.drawImage(source, 0, 0);
+      const imageData = ctx.getImageData(0, 0, width, height);
+
+      let hasAlpha = false;
+      const data = imageData.data;
+      for (let i = 3; i < data.length; i += 4) {
+        if (data[i] !== 255) { hasAlpha = true; break; }
+      }
+
+      canvas.width = 1;
+      canvas.height = 1;
+
+      return { width, height, data, hasAlpha };
+    } finally {
+      if (source && typeof source.close === "function") source.close();
+      if (fallbackUrl) URL.revokeObjectURL(fallbackUrl);
+    }
+  }
+
+  function queueFiles(fileList) {
+    const files = Array.from(fileList || []);
+    if (!files.length) return;
+    state.loadQueue.push(files);
+    drainLoadQueue();
+  }
+
+  async function drainLoadQueue() {
+    if (state.loadBusy) return;
+    state.loadBusy = true;
+    try {
+      while (state.loadQueue.length) {
+        const batch = state.loadQueue.shift();
+        await loadBatch(batch);
+      }
+    } finally {
+      state.loadBusy = false;
+      if (state.processingWanted && !state.running && state.files.length) tryProcess();
+    }
+  }
+
+  async function loadBatch(batch) {
+    const loadVersion = state.loadVersion;
+    const images = batch.filter((file) => {
+      if (file.type && file.type.startsWith("image/")) return true;
+      return /\.(png|jpe?g|webp|gif|bmp|avif)$/i.test(file.name);
+    });
+
+    if (!images.length) {
+      setSourceStatus(t("sources.needsImages"), "error");
+      return;
+    }
+
+    let expectedWidth = state.files[0]?.width || 0;
+    let expectedHeight = state.files[0]?.height || 0;
+    let added = 0;
+    const skipped = [];
+
+    for (let i = 0; i < images.length; i++) {
+      const file = images[i];
+      setSourceStatus(t("sources.reading", { i: i + 1, n: images.length }));
+      try {
+        const loaded = await loadImageData(file);
+        if (loadVersion !== state.loadVersion) return;
+        if (!expectedWidth) {
+          expectedWidth = loaded.width;
+          expectedHeight = loaded.height;
+        }
+        if (loaded.width !== expectedWidth || loaded.height !== expectedHeight) {
+          skipped.push(`${file.name} — ${loaded.width}×${loaded.height}`);
+          continue;
+        }
+
+        const entry = {
+          file,
+          name: file.name,
+          size: file.size,
+          width: loaded.width,
+          height: loaded.height,
+          data: loaded.data,
+          hasAlpha: loaded.hasAlpha,
+          url: URL.createObjectURL(file),
+          variant: "color",
+        };
+        state.files.push(entry);
+        added++;
+        refreshNames();
+        renderFileList();
+      } catch (error) {
+        if (loadVersion !== state.loadVersion) return;
+        skipped.push(`${file.name} — ${error.message || t("sources.readError")}`);
+      }
+    }
+
+    if (loadVersion !== state.loadVersion) return;
+
+    if (added) {
+      refreshNames();
+      renderFileList();
+      invalidateResult();
+      refreshSourceStatus();
+      scheduleProcessing(100);
+    }
+
+    if (skipped.length) {
+      const list = skipped.slice(0, 2).join("; ") + (skipped.length > 2 ? t("sources.skippedMore", { n: skipped.length - 2 }) : "");
+      const message = expectedWidth
+        ? t("sources.mismatch", { w: expectedWidth, h: expectedHeight, list })
+        : list;
+      setSourceStatus(message, "error");
+    } else if (added) {
+      refreshSourceStatus();
+    }
+
+    if (!added && !skipped.length) {
+      setSourceStatus(t("sources.noLoad"), "error");
+    }
+  }
+
+  function removeFile(index) {
+    const file = state.files[index];
+    if (!file) return;
+
+    state.requestedVersion++;
+    clearTimeout(state.processTimer);
+    state.processingWanted = false;
+
+    revokeUrl(file.url);
+    file.data = null;
+    state.files.splice(index, 1);
+    refreshNames();
+    renderFileList();
+    invalidateResult();
+
+    if (!state.files.length) {
+      state.baseTouched = false;
+      state.baseName = "";
+      state.autoBase = "";
+      els.baseName.value = "";
+      updateNamePreview();
+      els.baseAuto.disabled = true;
+      setSourceStatus("");
+      setProcessing(false);
+      setStatus(t("result.status.initial"));
+    } else {
+      refreshSourceStatus();
+      scheduleProcessing(80);
+    }
+  }
+
+  function clearAll() {
+    state.loadQueue.length = 0;
+    state.loadVersion++;
+    state.requestedVersion++;
+    clearTimeout(state.processTimer);
+    state.processingWanted = false;
+
+    for (const file of state.files) {
+      revokeUrl(file.url);
+      file.data = null;
+    }
+    state.files = [];
+    state.baseTouched = false;
+    state.baseName = "";
+    state.autoBase = "";
+    els.baseName.value = "";
+    invalidateResult();
+    renderFileList();
+    refreshNames();
+    setSourceStatus("");
+    setProcessing(false);
+    setStatus(t("result.status.initial"));
+  }
+
+  // -------------------------------------------------------------------------
+  // processing
+  // -------------------------------------------------------------------------
+
+  function revokeResultAssets(result) {
+    if (!result) return;
+    for (const asset of result.assets || []) revokeUrl(asset.url);
+  }
+
+  function invalidateResult() {
+    const old = state.result;
+    state.result = null;
+    state.selected = 0;
+    state.renderedResult = null;
+    state.renderedVariant = -1;
+    state.renderedView = "";
+    state.chipEls = [];
+    state.tintEls = [];
+    state.zoom = 0;
+    state.panX = 0;
+    state.panY = 0;
+
+    els.previewStage.hidden = true;
+    els.previewStage.className = "preview-stage";
+    els.emptyPreview.hidden = false;
+    els.variantChips.replaceChildren();
+    els.originalLayer.removeAttribute("src");
+    els.resultLayer.width = 1;
+    els.resultLayer.height = 1;
+    els.outputDetails.hidden = true;
+    els.outputList.replaceChildren();
+    els.outputCount.textContent = "";
+    els.zipBtn.disabled = true;
+    els.zipLabel.textContent = t("result.zip");
+    els.previewSpec.textContent = "";
+    els.previewLegendText.textContent = t("preview.legend.split");
+    els.tintBlock.hidden = true;
+    els.tintList.replaceChildren();
+    setStatsEmpty();
+    updateZoomUi();
+    if (old) revokeResultAssets(old);
+  }
+
+  function setStatsEmpty() {
+    els.statOriginal.textContent = "—";
+    els.statOriginalNote.textContent = t("result.stat.originalNote");
+    els.statTotal.textContent = "—";
+    els.statTotalNote.textContent = t("result.stat.totalNote");
+    els.statTotalNote.classList.remove("good");
+    els.statGoldLabel.textContent = t("result.stat.gold");
+    els.statGold.textContent = "—";
+    els.statGoldNote.textContent = t("result.stat.goldNote", { pixels: "—" });
+    els.statGray.textContent = "—";
+    els.statGrayNote.textContent = t("result.stat.grayNote", { w: "—", h: "—" });
+  }
+
+  function scheduleProcessing(delay = 160) {
+    state.requestedVersion++;
+    state.processingWanted = true;
+    clearTimeout(state.processTimer);
+    if (!state.files.length) {
+      state.processingWanted = false;
+      invalidateResult();
+      return;
+    }
+    state.processTimer = setTimeout(tryProcess, delay);
+  }
+
+  function tryProcess() {
+    if (state.running) return;
+    if (state.loadBusy) return;
+    if (!state.files.length) {
+      state.processingWanted = false;
+      invalidateResult();
+      return;
+    }
+    state.processingWanted = false;
+    runProcessing(state.requestedVersion);
+  }
+
+  function setProcessing(show, text, sub) {
+    els.processing.hidden = !show;
+    if (text) els.processingText.textContent = text;
+    if (sub) els.processingSub.textContent = sub;
+    if (show) {
+      els.zipBtn.disabled = true;
+    } else {
+      els.zipBtn.disabled = !state.result || state.zipBusy;
+    }
+  }
+
+  function setProcessingText(text, sub) {
+    els.processingText.textContent = text;
+    if (sub) els.processingSub.textContent = sub;
+  }
+
+  function filesStillMatch(files) {
+    return files.length === state.files.length && files.every((f, i) => f === state.files[i] && f.data);
+  }
+
+  function resultTotalSize(result) {
+    return (result.assets || []).reduce((sum, asset) => sum + asset.size, 0);
+  }
+
+  function setDoneStatus() {
+    const result = state.result;
+    if (!result) return;
+    setStatus(t("result.status.done", {
+      count: variantsText(result.analysis.variants.length),
+      size: formatBytes(resultTotalSize(result)),
+    }), "ok");
+  }
+
+  function makeTintsText(result) {
+    const lines = [];
+    lines.push("COLOR TINT SPRITES — TINT SETTINGS");
+    lines.push("==================================");
+    lines.push("");
+    lines.push(`Canvas: ${result.width} x ${result.height} (all layers are 1:1)`);
+    lines.push(result.merge ? "Gold + white: merged into each overlay" : `Gold layer: ${result.names.goldName}`);
+    lines.push(`Shared grayscale layer: ${result.names.grayName}`);
+    lines.push(`Gold hue: ${result.analysis.goldRange.center.toFixed(1)}° ± ${(result.analysis.goldRange.width / 2).toFixed(1)}°`);
+    lines.push(`Fit quality: ${result.analysis.quality}`);
+    lines.push("");
+    lines.push("Draw order:");
+    lines.push("  1. grayscale layer, multiplied by the tint colour;");
+    if (result.merge) {
+      lines.push("  2. overlay layer (white compensation + gold), normal alpha.");
+    } else {
+      lines.push("  2. white compensation layer, normal alpha;");
+      lines.push("  3. gold layer, normal alpha.");
+    }
+    lines.push("");
+    lines.push("Formula (per pixel, 0..1):");
+    lines.push("  tinted = gray * tint");
+    if (result.merge) {
+      lines.push("  out    = overlay.rgb * overlay.a + tinted * (1 - overlay.a)");
+      lines.push("  the overlay already has gold composited on top of white.");
+    } else {
+      lines.push("  out    = tinted + white.a * (1 - tinted)");
+      lines.push("  gold is drawn normally on top.");
+    }
+    lines.push("");
+    lines.push("Tint is a normal multiply tint: tint RGB / 255.");
+    lines.push("");
+    for (const variant of result.analysis.variants) {
+      const whiteName = result.names.variants[variant.index].whiteName;
+      const overlayName = result.names.variants[variant.index].overlayName;
+      lines.push(variant.name);
+      lines.push(`  tint: ${variant.tintHex}`);
+      lines.push(`  rgb255: ${variant.tintRgb.join(", ")}`);
+      lines.push(`  rgb01: ${variant.tint.map((v) => v.toFixed(4)).join(", ")}`);
+      lines.push(result.merge ? `  overlay: ${overlayName}` : `  white: ${whiteName}`);
+      lines.push(`  fit: RMSE ${variant.stats.rmse.toFixed(2)}/255, max ${variant.stats.maxError}/255, white ${percent(variant.stats.whiteCoverage)}`);
+      lines.push("");
+    }
+    return lines.join("\n");
+  }
+
+  function makeManifest(result) {
+    const merge = result.merge;
+    return {
+      generator: "Color Tint Sprites",
+      version: 1,
+      language: state.language,
+      base: result.names.base,
+      merge,
+      source: {
+        width: result.width,
+        height: result.height,
+        files: state.files.map((f) => f.name),
+      },
+      settings: {
+        quality: result.analysis.quality,
+        gold: {
+          hueCenter: Number(result.analysis.goldRange.center.toFixed(2)),
+          hueWidth: Number(result.analysis.goldRange.width.toFixed(2)),
+          saturationMin: Number(result.analysis.goldSatMin.toFixed(3)),
+          spreadMax: 90,
+        },
+      },
+      layers: merge ? {
+        gray: { file: result.names.grayName, width: result.width, height: result.height, blend: "multiply by tint", order: 1 },
+        overlay: {
+          pattern: state.files.length === 1 ? `${result.names.base}__overlay.png` : `${result.names.base}__<variant>__overlay.png`,
+          width: result.width,
+          height: result.height,
+          contents: "white compensation + shared gold on top",
+          blend: "normal",
+          order: 2,
+        },
+      } : {
+        gold: { file: result.names.goldName, width: result.width, height: result.height, blend: "normal", order: 3 },
+        gray: { file: result.names.grayName, width: result.width, height: result.height, blend: "multiply by tint", order: 1 },
+        white: { pattern: state.files.length === 1 ? `${result.names.base}__white.png` : `${result.names.base}__<variant>__white.png`, width: result.width, height: result.height, blend: "normal", order: 2 },
+      },
+      formula: merge
+        ? "out = gray * tint; out = overlay.rgb * overlay.a + out * (1 - overlay.a)"
+        : "out = gray * tint; out = out + white.a * (1 - out); gold drawn normally on top",
+      variants: result.analysis.variants.map((variant) => ({
+        name: variant.name,
+        tint: variant.tintHex,
+        tintRgb: variant.tintRgb,
+        tint01: variant.tint,
+        ...(merge ? { overlay: result.names.variants[variant.index].overlayName } : { white: result.names.variants[variant.index].whiteName }),
+        rmse: Number(variant.stats.rmse.toFixed(3)),
+        maxError: variant.stats.maxError,
+        whiteCoverage: Number(variant.stats.whiteCoverage.toFixed(4)),
+      })),
+      extras: [result.names.tintsName, result.names.readmeName],
+    };
+  }
+
+  function makeReadme(result) {
+    const lines = [];
+    const merge = result.merge;
+    const title = t("readme.title");
+    lines.push(title);
+    lines.push("=".repeat(title.length));
+    lines.push("");
+    lines.push(t("readme.set", { base: result.names.base }));
+    lines.push(t("readme.size", { w: result.width, h: result.height }));
+    lines.push("");
+    lines.push(t("readme.layers"));
+    if (merge) {
+      lines.push(`  ${result.names.grayName}`);
+      for (let i = 0; i < result.analysis.variants.length; i++) {
+        lines.push(`  ${result.names.variants[i].overlayName}`);
+      }
+    } else {
+      lines.push(`  ${result.names.goldName}`);
+      lines.push(`  ${result.names.grayName}`);
+      for (let i = 0; i < result.analysis.variants.length; i++) {
+        lines.push(`  ${result.names.variants[i].whiteName}`);
+      }
+    }
+    lines.push("");
+    lines.push(t("readme.order"));
+    if (merge) {
+      lines.push(t("readme.order.merge.1"));
+      lines.push(t("readme.order.merge.2"));
+    } else {
+      lines.push(t("readme.order.1"));
+      lines.push(t("readme.order.2"));
+      lines.push(t("readme.order.3"));
+    }
+    lines.push("");
+    lines.push(t(merge ? "readme.formula.merge" : "readme.formula"));
+    lines.push("");
+    lines.push(t("readme.variants"));
+    for (const variant of result.analysis.variants) {
+      const variantNames = result.names.variants[variant.index];
+      lines.push(t(merge ? "readme.tintOverlay" : "readme.tint", {
+        hex: variant.tintHex,
+        r: variant.tintRgb[0],
+        g: variant.tintRgb[1],
+        b: variant.tintRgb[2],
+        white: variantNames.whiteName,
+        overlay: variantNames.overlayName,
+      }));
+      lines.push(`  RMSE ${variant.stats.rmse.toFixed(2)}/255 · ${t("result.white", { value: Math.round(variant.stats.whiteCoverage * 100) })}`);
+    }
+    lines.push("");
+    lines.push(t(merge ? "readme.goldHint.merge" : "readme.goldHint"));
+    lines.push("");
+    lines.push(`${result.width} x ${result.height} · 1:1`);
+    return lines.join("\n");
+  }
+
+  async function runProcessing(version) {
+    state.running = true;
+    const files = state.files.slice();
+    const n = files.length;
+    const quality = els.quality.value || "balanced";
+    const options = {
+      quality,
+      goldHueCenter: state.goldManual ? Number(els.goldHue.value) : undefined,
+      goldHueWidth: state.goldManual ? Number(els.goldWidth.value) : undefined,
+      goldSatMin: state.goldManual ? (Number(els.goldSat.value) / 100) : undefined,
+    };
+
+    setProcessing(
+      true,
+      t("processing.build"),
+      t("processing.initialSub", { count: variantsText(n), w: files[0].width, h: files[0].height })
+    );
+    setStatus(t("result.status.processing"));
+    await tick();
+
+    const tempAssets = [];
+    let committed = false;
+    try {
+      if (version !== state.requestedVersion || !filesStillMatch(files)) return;
+
+      const sprites = files.map((f) => ({
+        name: f.variant || sanitizeName(f.name),
+        width: f.width,
+        height: f.height,
+        data: f.data,
+      }));
+      const analysis = analyzeSprites(sprites, options);
+      if (version !== state.requestedVersion || !filesStillMatch(files)) return;
+
+      if (!state.goldManual) {
+        state.autoGoldRange = {
+          center: analysis.goldRange.center,
+          width: analysis.goldRange.width,
+          sat: analysis.goldSatMin,
+        };
+        applyAutoGoldSliders(state.autoGoldRange.center, state.autoGoldRange.width, state.autoGoldRange.sat);
+      }
+      refreshSettingsHints();
+
+      const names = getOutputNames();
+      const merge = state.merge;
+      let goldAsset = null;
+      let grayAsset = null;
+      const overlayAssets = [];
+
+      if (!merge) {
+        setProcessingText(t("processing.encodeGold"), t("processing.sub"));
+        await tick();
+        if (version !== state.requestedVersion || !filesStillMatch(files)) return;
+        goldAsset = await encodePngAsset(analysis.goldData, analysis.width, analysis.height);
+        goldAsset.name = names.goldName;
+        tempAssets.push(goldAsset);
+        if (version !== state.requestedVersion || !filesStillMatch(files)) return;
+      }
+
+      setProcessingText(t("processing.encodeGray"), t("processing.sub"));
+      await tick();
+      if (version !== state.requestedVersion || !filesStillMatch(files)) return;
+      grayAsset = await encodePngAsset(analysis.grayData, analysis.width, analysis.height);
+      grayAsset.name = names.grayName;
+      tempAssets.push(grayAsset);
+      if (version !== state.requestedVersion || !filesStillMatch(files)) return;
+
+      for (let i = 0; i < analysis.variants.length; i++) {
+        if (version !== state.requestedVersion || !filesStillMatch(files)) return;
+        const variant = analysis.variants[i];
+        if (merge) {
+          setProcessingText(t("processing.encodeOverlay", { i: i + 1, n }), t("processing.sub"));
+          await tick();
+          const overlayData = mergeGoldWhite(analysis.goldData, variant.whiteData);
+          variant.overlayData = overlayData;
+          const overlayAsset = await encodePngAsset(overlayData, analysis.width, analysis.height);
+          overlayAsset.name = names.variants[i].overlayName;
+          tempAssets.push(overlayAsset);
+          overlayAssets.push(overlayAsset);
+        } else {
+          setProcessingText(t("processing.encodeVariant", { i: i + 1, n }), t("processing.sub"));
+          await tick();
+          const whiteAsset = await encodePngAsset(variant.whiteData, analysis.width, analysis.height);
+          whiteAsset.name = names.variants[i].whiteName;
+          tempAssets.push(whiteAsset);
+        }
+      }
+      if (version !== state.requestedVersion || !filesStillMatch(files)) return;
+
+      const result = {
+        width: analysis.width,
+        height: analysis.height,
+        analysis,
+        names,
+        assets: tempAssets,
+        merge,
+        goldAsset,
+        grayAsset,
+        overlayAssets,
+        readmeAsset: null,
+        settings: options,
+      };
+
+      const tintsAsset = makeTextAsset(names.tintsName, makeTintsText(result));
+      tempAssets.push(tintsAsset);
+      const manifestAsset = makeTextAsset(names.manifestName, JSON.stringify(makeManifest(result), null, 2), "application/json");
+      tempAssets.push(manifestAsset);
+      result.readmeAsset = makeTextAsset(names.readmeName, makeReadme(result));
+      tempAssets.push(result.readmeAsset);
+
+      if (version !== state.requestedVersion || !filesStillMatch(files)) return;
+
+      const oldResult = state.result;
+      state.result = result;
+      committed = true;
+      state.selected = Math.min(state.selected, result.analysis.variants.length - 1);
+      state.renderedResult = null;
+      state.renderedVariant = -1;
+      state.renderedView = "";
+      state.zoom = 0;
+      state.panX = 0;
+      state.panY = 0;
+
+      renderResult();
+      if (oldResult) revokeResultAssets(oldResult);
+      setDoneStatus();
+    } catch (error) {
+      console.error(error);
+      setProcessing(false);
+      const message = error?.code === "SIZE_MISMATCH" ? t("error.sizeMismatch") : (error.message || error);
+      setStatus(t("error.analysis", { message }), "error");
+    } finally {
+      if (!committed) {
+        for (const asset of tempAssets) revokeUrl(asset.url);
+      }
+      state.running = false;
+      if (version !== state.requestedVersion && state.files.length) {
+        state.processingWanted = true;
+        if (!state.loadBusy) tryProcess();
+      } else {
+        setProcessing(false);
+        if (version === state.requestedVersion && !state.result && state.files.length) {
+          setStatus(t("result.status.failed"), "error");
+        }
+      }
+    }
+  }
+
+  function refreshReadmeAsset() {
+    const result = state.result;
+    if (!result) return;
+    const old = result.readmeAsset;
+    if (old) revokeUrl(old.url);
+    result.readmeAsset = makeTextAsset(result.names.readmeName, makeReadme(result));
+    const index = result.assets.findIndex((asset) => asset === old);
+    if (index >= 0) result.assets[index] = result.readmeAsset;
+    else result.assets.push(result.readmeAsset);
+  }
+
+  // -------------------------------------------------------------------------
+  // result / stats / outputs
+  // -------------------------------------------------------------------------
+
+  function renderResult() {
+    renderStats();
+    renderTintList();
+    renderOutputs();
+    buildChips();
+    updateNamePreview();
+    renderPreview();
+    els.zipBtn.disabled = !state.result;
+    els.zipLabel.textContent = t("result.zip");
+  }
+
+  function renderStats() {
+    const result = state.result;
+    if (!result) {
+      setStatsEmpty();
+      return;
+    }
+    const originalSize = state.files.reduce((sum, f) => sum + f.size, 0);
+    const totalSize = resultTotalSize(result);
+    const saved = originalSize > 0 ? 1 - totalSize / originalSize : 0;
+
+    els.statOriginal.textContent = formatBytes(originalSize);
+    els.statOriginalNote.textContent = `${filesText(state.files.length)} · ${result.width}×${result.height}`;
+    els.statTotal.textContent = formatBytes(totalSize);
+    if (saved > 0.005) {
+      els.statTotalNote.textContent = t("result.stat.saved", { pct: Math.round(saved * 100) });
+    } else {
+      els.statTotalNote.textContent = t(result.merge ? "result.stat.totalNoteMerge" : "result.stat.totalNote");
+    }
+    els.statTotalNote.classList.toggle("good", saved > 0.005);
+
+    if (result.merge) {
+      const overlaySize = result.overlayAssets.reduce((sum, asset) => sum + asset.size, 0);
+      els.statGoldLabel.textContent = t("result.stat.overlay");
+      els.statGold.textContent = formatBytes(overlaySize);
+      els.statGoldNote.textContent = t("result.stat.overlayNote", { n: result.overlayAssets.length });
+    } else {
+      els.statGoldLabel.textContent = t("result.stat.gold");
+      els.statGold.textContent = formatBytes(result.goldAsset.size);
+      els.statGoldNote.textContent = t("result.stat.goldNote", { pixels: result.analysis.goldPixels.toLocaleString(state.language) });
+    }
+
+    els.statGray.textContent = formatBytes(result.grayAsset.size);
+    els.statGrayNote.textContent = t("result.stat.grayNote", { w: result.width, h: result.height });
+  }
+
+  function tintCode(variant) {
+    const hexInt = variant.tintHex.replace(/^#/, "0x");
+    return `// ${variant.name}\nconst tint = ${hexInt}; // ${variant.tintHex} · RGB ${variant.tintRgb.join(", ")}`;
+  }
+
+  async function copyText(text) {
+    const previous = document.activeElement;
+    const area = document.createElement("textarea");
+    area.value = text;
+    area.setAttribute("readonly", "");
+    area.style.position = "fixed";
+    area.style.left = "-10000px";
+    area.style.top = "0";
+    area.style.opacity = "0";
+    document.body.append(area);
+    area.focus();
+    area.select();
+    area.setSelectionRange(0, text.length);
+    let ok = false;
+    try { ok = document.execCommand("copy"); } catch (_) { ok = false; }
+    area.remove();
+    if (previous && typeof previous.focus === "function") {
+      try { previous.focus({ preventScroll: true }); } catch (_) { /* ignore */ }
+    }
+    if (ok) return true;
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+    return false;
+  }
+
+  function renderTintList() {
+    const result = state.result;
+    els.tintList.replaceChildren();
+    state.tintEls = [];
+    if (!result) {
+      els.tintBlock.hidden = true;
+      return;
+    }
+    els.tintBlock.hidden = false;
+
+    result.analysis.variants.forEach((variant, index) => {
+      const row = document.createElement("div");
+      row.className = "tint-row";
+      row.tabIndex = 0;
+      row.setAttribute("role", "button");
+      row.title = `${variant.name} · ${variant.tintHex}`;
+      row.addEventListener("click", () => selectVariant(index));
+      row.addEventListener("keydown", (event) => {
+        if (event.target !== row) return;
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          selectVariant(index);
+        }
+      });
+
+      const swatch = document.createElement("span");
+      swatch.className = "tint-swatch";
+      swatch.style.setProperty("--swatch", variant.tintHex);
+
+      const meta = document.createElement("span");
+      meta.className = "tint-meta";
+      const name = document.createElement("span");
+      name.className = "tint-name";
+      name.textContent = variant.name;
+      const hex = document.createElement("span");
+      hex.className = "tint-hex";
+      hex.textContent = `${variant.tintHex} · ${t("result.white", { value: Math.round(variant.stats.whiteCoverage * 100) })}`;
+      meta.append(name, hex);
+
+      const fit = document.createElement("span");
+      fit.className = "tint-fit";
+      const rmse = document.createElement("span");
+      rmse.textContent = t("result.rmse", { value: variant.stats.rmse.toFixed(1) });
+      fit.append(rmse);
+
+      const copy = document.createElement("button");
+      copy.type = "button";
+      copy.className = "tint-copy";
+      copy.textContent = "⧉";
+      copy.title = t("result.copyTint");
+      copy.setAttribute("aria-label", t("result.copyAria", { name: variant.name }));
+      copy.addEventListener("click", async (event) => {
+        event.stopPropagation();
+        const ok = await copyText(tintCode(variant));
+        copy.classList.toggle("is-copied", ok);
+        copy.textContent = ok ? "✓" : "!";
+        copy.title = ok ? t("result.copied") : t("result.copyFailed");
+        setTimeout(() => {
+          copy.classList.remove("is-copied");
+          copy.textContent = "⧉";
+          copy.title = t("result.copyTint");
+        }, 1300);
+      });
+
+      row.append(swatch, meta, fit, copy);
+      els.tintList.append(row);
+      state.tintEls.push(row);
+    });
+    updateTintSelection();
+  }
+
+  function updateTintSelection() {
+    state.tintEls.forEach((row, index) => row.classList.toggle("is-active", index === state.selected));
+  }
+
+  function outputRows(result) {
+    return result.assets.map((asset) => ({
+      name: asset.name,
+      size: asset.size,
+      url: asset.url,
+    }));
+  }
+
+  function renderOutputs() {
+    const result = state.result;
+    if (!result) {
+      els.outputDetails.hidden = true;
+      els.outputList.replaceChildren();
+      els.outputCount.textContent = "";
+      return;
+    }
+
+    const rows = outputRows(result);
+    const pngCount = result.assets.filter((asset) => asset.kind === "png").length;
+    const textCount = result.assets.length - pngCount;
+    els.outputCount.textContent = t("result.outputCount", { png: pngCount, txt: textCount });
+    els.outputList.replaceChildren();
+
+    for (const row of rows) {
+      const el = document.createElement("div");
+      el.className = "output-row";
+
+      const name = document.createElement("span");
+      name.className = "out-name";
+      name.textContent = row.name;
+      name.title = row.name;
+
+      const size = document.createElement("span");
+      size.className = "out-size";
+      size.textContent = formatBytes(row.size);
+
+      const link = document.createElement("a");
+      link.href = row.url;
+      link.download = row.name;
+      link.title = t("result.download");
+      link.setAttribute("aria-label", t("result.downloadAria", { name: row.name }));
+      link.textContent = "↓";
+
+      el.append(name, size, link);
+      els.outputList.append(el);
+    }
+    els.outputDetails.hidden = false;
+  }
+
+  function buildChips() {
+    const result = state.result;
+    els.variantChips.replaceChildren();
+    state.chipEls = [];
+    if (!result) return;
+
+    result.analysis.variants.forEach((variant, index) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "chip";
+      button.setAttribute("role", "tab");
+      button.setAttribute("aria-selected", "false");
+
+      const thumb = document.createElement("canvas");
+      thumb.width = 54;
+      thumb.height = 54;
+      const ctx = thumb.getContext("2d", { alpha: false });
+      const image = ctx.createImageData(54, 54);
+      const data = variant.resultData;
+      const srcW = result.width;
+      const srcH = result.height;
+      for (let y = 0; y < 54; y++) {
+        const sy = Math.min(srcH - 1, Math.floor((y / 54) * srcH));
+        for (let x = 0; x < 54; x++) {
+          const sx = Math.min(srcW - 1, Math.floor((x / 54) * srcW));
+          const si = (sy * srcW + sx) * 4;
+          const di = (y * 54 + x) * 4;
+          const a = data[si + 3] / 255;
+          image.data[di] = Math.round(data[si] * a + 12 * (1 - a));
+          image.data[di + 1] = Math.round(data[si + 1] * a + 15 * (1 - a));
+          image.data[di + 2] = Math.round(data[si + 2] * a + 20 * (1 - a));
+          image.data[di + 3] = 255;
+        }
+      }
+      ctx.putImageData(image, 0, 0);
+
+      const label = document.createElement("span");
+      label.textContent = variant.name;
+
+      button.append(thumb, label);
+      button.addEventListener("click", () => selectVariant(index));
+      els.variantChips.append(button);
+      state.chipEls.push(button);
+    });
+    updateChipSelection();
+  }
+
+  function updateChipSelection() {
+    state.chipEls.forEach((button, index) => {
+      const active = index === state.selected;
+      button.classList.toggle("is-active", active);
+      button.setAttribute("aria-selected", active ? "true" : "false");
+    });
+  }
+
+  function selectVariant(index) {
+    if (!state.result) return;
+    state.selected = Math.max(0, Math.min(state.result.analysis.variants.length - 1, index));
+    updateChipSelection();
+    updateTintSelection();
+    renderPreview();
+  }
+
+  // -------------------------------------------------------------------------
+  // preview
+  // -------------------------------------------------------------------------
+
+  function setView(view) {
+    state.view = view;
+    for (const button of els.viewModes.querySelectorAll("[data-view]")) {
+      const active = button.dataset.view === view;
+      button.classList.toggle("is-active", active);
+      button.setAttribute("aria-pressed", active ? "true" : "false");
+    }
+    renderPreview();
+  }
+
+  function tintedData(result, variant) {
+    const source = result.analysis.grayData;
+    const out = new Uint8ClampedArray(source.length);
+    const tr = variant.tint[0];
+    const tg = variant.tint[1];
+    const tb = variant.tint[2];
+    for (let i = 0; i < source.length; i += 4) {
+      out[i] = source[i] * tr;
+      out[i + 1] = source[i] * tg;
+      out[i + 2] = source[i] * tb;
+      out[i + 3] = source[i + 3];
+    }
+    return out;
+  }
+
+  function overlayData(result, variant) {
+    if (variant.overlayData) return variant.overlayData;
+    variant.overlayData = mergeGoldWhite(result.analysis.goldData, variant.whiteData);
+    return variant.overlayData;
+  }
+
+  function diffData(result, variant, sourceFile) {
+    const a = variant.resultData;
+    const b = sourceFile.data;
+    const out = new Uint8ClampedArray(a.length);
+    for (let i = 0; i < a.length; i += 4) {
+      const aa = a[i + 3];
+      const ba = b[i + 3];
+      if (aa === 0 && ba === 0) continue;
+      const dr = Math.abs(a[i] - b[i]);
+      const dg = Math.abs(a[i + 1] - b[i + 1]);
+      const db = Math.abs(a[i + 2] - b[i + 2]);
+      const da = Math.abs(aa - ba);
+      const d = Math.max(dr, dg, db, da * 0.5);
+      const e = Math.min(1, d / 80);
+      out[i] = 24 + Math.round(231 * e);
+      out[i + 1] = 28 + Math.round(190 * Math.max(0, (e - 0.28) / 0.72));
+      out[i + 2] = 38 + Math.round(40 * (1 - e));
+      out[i + 3] = 255;
+    }
+    return out;
+  }
+
+  function drawPreviewCanvas(result, variant, view) {
+    const canvas = els.resultLayer;
+    canvas.width = result.width;
+    canvas.height = result.height;
+    const ctx = canvas.getContext("2d", { alpha: true });
+    if (!ctx) return;
+    let data;
+    if (view === "gold") data = result.analysis.goldData;
+    else if (view === "gray") data = result.analysis.grayData;
+    else if (view === "white") data = variant.whiteData;
+    else if (view === "overlay") data = overlayData(result, variant);
+    else if (view === "tint") data = tintedData(result, variant);
+    else if (view === "diff") data = diffData(result, variant, state.files[state.selected]);
+    else data = variant.resultData;
+    ctx.putImageData(new ImageData(data, result.width, result.height), 0, 0);
+  }
+
+  function badgeTextForView(view, result) {
+    if (view === "gold") return t("preview.badge.gold");
+    if (view === "gray") return t("preview.badge.gray");
+    if (view === "white") return t("preview.badge.white");
+    if (view === "overlay") return t("preview.badge.overlay");
+    if (view === "tint") return t("preview.badge.tint");
+    if (view === "diff") return t("preview.badge.diff");
+    if (view === "original") return t("preview.badge.original");
+    return t("preview.badge.result");
+  }
+
+  function legendTextForView(view) {
+    if (view === "gold") return t("preview.legend.gold");
+    if (view === "gray") return t("preview.legend.gray");
+    if (view === "white") return t("preview.legend.white");
+    if (view === "overlay") return t("preview.legend.overlay");
+    if (view === "tint") return t("preview.legend.tint");
+    if (view === "diff") return t("preview.legend.diff");
+    if (view === "result") return t("preview.legend.result");
+    if (view === "original") return t("preview.legend.original");
+    return t("preview.legend.split");
+  }
+
+  function isLayerView(view) {
+    return view === "gold" || view === "gray" || view === "white" || view === "overlay" || view === "tint" || view === "diff";
+  }
+
+  function renderPreview() {
+    const result = state.result;
+    if (!result) {
+      els.previewStage.hidden = true;
+      els.emptyPreview.hidden = false;
+      els.previewLegendText.textContent = t("preview.legend.split");
+      return;
+    }
+
+    const variant = result.analysis.variants[state.selected] || result.analysis.variants[0];
+    if (!variant) return;
+    const file = state.files[state.selected] || state.files[0];
+
+    els.emptyPreview.hidden = true;
+    els.previewStage.hidden = false;
+
+    if (state.renderedResult !== result || state.renderedVariant !== state.selected || state.renderedView !== state.view) {
+      drawPreviewCanvas(result, variant, state.view);
+      state.renderedResult = result;
+      state.renderedVariant = state.selected;
+      state.renderedView = state.view;
+    }
+
+    if (file) els.originalLayer.src = file.url;
+
+    const view = state.view;
+    const classes = ["preview-stage"];
+    if (view === "split") classes.push("is-split");
+    classes.push(`view-${view}`);
+    els.previewStage.className = classes.join(" ");
+
+    updateSplitUi();
+
+    if (view === "split") {
+      els.badgeLeft.textContent = t("preview.badge.original");
+      els.badgeRight.textContent = t("preview.badge.result");
+    } else if (view === "result") {
+      els.badgeLeft.textContent = t("preview.badge.original");
+      els.badgeRight.textContent = t("preview.badge.result");
+    } else if (view === "original") {
+      els.badgeLeft.textContent = t("preview.badge.original");
+      els.badgeRight.textContent = t("preview.badge.result");
+    } else {
+      els.badgeLeft.textContent = badgeTextForView(view, result);
+      els.badgeRight.textContent = t("preview.badge.dim", { w: result.width, h: result.height });
+    }
+
+    els.previewLegendText.textContent = legendTextForView(view);
+
+    const tintText = t("preview.tintLabel", { hex: variant.tintHex });
+    if (view === "gold" || view === "gray") {
+      els.previewSpec.textContent = t("preview.spec", { w: result.width, h: result.height });
+    } else if (view === "original") {
+      els.previewSpec.textContent = t("preview.specVariant", { w: result.width, h: result.height, name: variant.name });
+    } else {
+      els.previewSpec.textContent = `${t("preview.specVariant", { w: result.width, h: result.height, name: variant.name })} · ${tintText}`;
+    }
+
+    // Hide the canvas in original view via CSS; keep the split line only in split view.
+    if (isLayerView(view)) {
+      els.originalLayer.alt = t("preview.alt.original");
+    }
+
+    updateStageSize();
+    requestAnimationFrame(updateStageSize);
+  }
+
+  function updateSplitUi() {
+    const pct = Math.max(0, Math.min(100, state.split));
+    let clip = `inset(0 0 0 ${pct}%)`;
+    if (state.view === "result" || isLayerView(state.view)) clip = "inset(0 0 0 0%)";
+    if (state.view === "original") clip = "inset(0 0 0 100%)";
+    els.resultLayer.style.clipPath = clip;
+    els.splitLine.style.left = `${pct}%`;
+    els.splitHandle.setAttribute("aria-valuenow", String(Math.round(pct)));
+  }
+
+  function setSplit(pct) {
+    state.split = Math.max(0, Math.min(100, pct));
+    updateSplitUi();
+  }
+
+  function updateSplitFromEvent(event) {
+    const rect = els.previewStage.getBoundingClientRect();
+    if (!rect.width) return;
+    setSplit(((event.clientX - rect.left) / rect.width) * 100);
+  }
+
+  const ZOOM_MIN = 0.1;
+  const ZOOM_MAX = 8;
+  const ZOOM_STEP = 1.25;
+  const PREVIEW_PAD = 20;
+
+  function currentScale() {
+    return state.zoom > 0 ? state.zoom : state.fitScale;
+  }
+
+  function computeFitScale() {
+    const result = state.result;
+    if (!result) return 1;
+    const frameWidth = els.previewFrame.clientWidth;
+    const frameHeight = els.previewFrame.clientHeight;
+    if (!frameWidth || !frameHeight) return 1;
+    const availableWidth = Math.max(1, frameWidth - PREVIEW_PAD * 2);
+    const availableHeight = Math.max(1, frameHeight - PREVIEW_PAD * 2);
+    return Math.max(
+      ZOOM_MIN,
+      Math.min(ZOOM_MAX, Math.min(availableWidth / result.width, availableHeight / result.height))
+    );
+  }
+
+  function clampStagePan() {
+    const frameWidth = els.previewFrame.clientWidth;
+    const frameHeight = els.previewFrame.clientHeight;
+    const stageWidth = els.previewStage.offsetWidth;
+    const stageHeight = els.previewStage.offsetHeight;
+    if (stageWidth <= frameWidth) state.panX = (frameWidth - stageWidth) / 2;
+    else state.panX = Math.min(0, Math.max(frameWidth - stageWidth, state.panX));
+    if (stageHeight <= frameHeight) state.panY = (frameHeight - stageHeight) / 2;
+    else state.panY = Math.min(0, Math.max(frameHeight - stageHeight, state.panY));
+  }
+
+  function positionStage() {
+    els.previewStage.style.left = `${state.panX}px`;
+    els.previewStage.style.top = `${state.panY}px`;
+  }
+
+  function updateZoomUi() {
+    const has = !!state.result;
+    const scale = has ? currentScale() : 1;
+    els.zoomValue.textContent = has ? `${Math.round(scale * 100)}%` : "—";
+    els.zoomOut.disabled = !has || scale <= ZOOM_MIN + 0.0001;
+    els.zoomIn.disabled = !has || scale >= ZOOM_MAX - 0.0001;
+    els.zoomReset.disabled = !has;
+    els.zoomFit.disabled = !has || state.zoom === 0;
+    if (!has) els.previewFrame.classList.remove("is-panning");
+  }
+
+  function applyStageGeometry() {
+    const result = state.result;
+    if (!result || els.previewStage.hidden) {
+      updateZoomUi();
+      return;
+    }
+    state.fitScale = computeFitScale();
+    const scale = currentScale();
+    els.previewStage.style.width = `${Math.max(1, result.width * scale)}px`;
+    els.previewStage.style.height = `${Math.max(1, result.height * scale)}px`;
+    clampStagePan();
+    positionStage();
+    updateZoomUi();
+  }
+
+  function updateStageSize() {
+    applyStageGeometry();
+  }
+
+  function zoomTo(scale, clientX, clientY) {
+    const result = state.result;
+    if (!result) return;
+    const next = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, scale));
+    const frameRect = els.previewFrame.getBoundingClientRect();
+    const anchorX = clientX === undefined ? frameRect.width / 2 : clientX - frameRect.left;
+    const anchorY = clientY === undefined ? frameRect.height / 2 : clientY - frameRect.top;
+    const oldScale = currentScale();
+    const imageX = (anchorX - state.panX) / oldScale;
+    const imageY = (anchorY - state.panY) / oldScale;
+    state.zoom = next;
+    state.panX = anchorX - imageX * next;
+    state.panY = anchorY - imageY * next;
+    applyStageGeometry();
+  }
+
+  function fitPreview() {
+    state.zoom = 0;
+    state.panX = 0;
+    state.panY = 0;
+    applyStageGeometry();
+  }
+
+  // -------------------------------------------------------------------------
+  // zip
+  // -------------------------------------------------------------------------
+
+  async function onZipClick() {
+    const result = state.result;
+    if (!result || state.zipBusy) return;
+    state.zipBusy = true;
+    els.zipBtn.disabled = true;
+    els.zipLabel.textContent = t("result.zipBusy");
+    setStatus(t("result.status.zipBuilding"));
+    await tick();
+
+    try {
+      const entries = result.assets.map((asset) => ({ name: asset.name, data: asset.bytes }));
+      const bytes = makeZip(entries);
+      const blob = new Blob([bytes], { type: "application/zip" });
+      const url = URL.createObjectURL(blob);
+      triggerDownload(url, `${result.names.base}.zip`);
+      setTimeout(() => URL.revokeObjectURL(url), 15000);
+      setStatus(t("result.status.zipDone", {
+        size: formatBytes(blob.size),
+        files: filesText(entries.length),
+      }), "ok");
+    } catch (error) {
+      console.error(error);
+      setStatus(t("result.status.zipError", { message: error.message || error }), "error");
+    } finally {
+      state.zipBusy = false;
+      els.zipBtn.disabled = !state.result;
+      els.zipLabel.textContent = t("result.zip");
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // interface settings
+  // -------------------------------------------------------------------------
+
+  function readUi(key, fallback) {
+    try {
+      const value = localStorage.getItem(`color-tint-sprites:ui:${key}`);
+      return value !== null ? value : fallback;
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  function writeUi(key, value) {
+    try { localStorage.setItem(`color-tint-sprites:ui:${key}`, String(value)); } catch (_) { /* ignore */ }
+  }
+
+  function applyThemeValue(value) {
+    const theme = Number(value);
+    const root = document.documentElement;
+    const b = Math.round((theme / 100) * 255);
+    root.style.setProperty("--bg", String(b));
+    const dark = b <= 127;
+    root.style.setProperty("--fg-r", dark ? "255" : "0");
+    root.style.setProperty("--fg-g", dark ? "255" : "0");
+    root.style.setProperty("--fg-b", dark ? "255" : "0");
+  }
+
+  function applyContrastValue(value) {
+    document.documentElement.style.setProperty("--contrast", String(Number(value) / 100));
+  }
+
+  function applyFontValue(value) {
+    document.documentElement.style.setProperty("--font-size", String(value));
+  }
+
+  function applyCellWidthValue(value) {
+    document.documentElement.style.setProperty("--slider-width", `${value}px`);
+  }
+
+  function applyPaddingValue(value) {
+    document.documentElement.style.setProperty("--menu-padding", `${value}px`);
+  }
+
+  function applyDividersValue(on) {
+    document.documentElement.classList.toggle("hide-dividers", !on);
+  }
+
+  function initInterfaceControls() {
+    if (!ui.theme) return;
+    const theme = readUi("theme", "20");
+    const contrast = readUi("contrast", "100");
+    const font = readUi("font", "15");
+    const cell = readUi("cellwidth", "164");
+    const padding = readUi("padding", "12");
+    const dividers = readUi("dividers", "1") !== "0";
+
+    ui.theme.value = theme;
+    ui.contrast.value = contrast;
+    ui.fontSize.value = font;
+    ui.cellWidth.value = cell;
+    ui.padding.value = padding;
+    ui.dividers.checked = dividers;
+
+    applyThemeValue(theme);
+    applyContrastValue(contrast);
+    applyFontValue(font);
+    applyCellWidthValue(cell);
+    applyPaddingValue(padding);
+    applyDividersValue(dividers);
+
+    const change = () => {
+      applyThemeValue(ui.theme.value); writeUi("theme", ui.theme.value); scheduleStageResize();
+    };
+    ui.theme.addEventListener("input", change);
+    ui.contrast.addEventListener("input", () => { applyContrastValue(ui.contrast.value); writeUi("contrast", ui.contrast.value); scheduleStageResize(); });
+    ui.fontSize.addEventListener("input", () => { applyFontValue(ui.fontSize.value); writeUi("font", ui.fontSize.value); scheduleStageResize(); });
+    ui.cellWidth.addEventListener("input", () => { applyCellWidthValue(ui.cellWidth.value); writeUi("cellwidth", ui.cellWidth.value); scheduleStageResize(); });
+    ui.padding.addEventListener("input", () => { applyPaddingValue(ui.padding.value); writeUi("padding", ui.padding.value); scheduleStageResize(); });
+    ui.dividers.addEventListener("change", () => { applyDividersValue(ui.dividers.checked); writeUi("dividers", ui.dividers.checked ? "1" : "0"); });
+  }
+
+  function scheduleStageResize() {
+    requestAnimationFrame(updateStageSize);
+  }
+
+  // -------------------------------------------------------------------------
+  // menu resizer
+  // -------------------------------------------------------------------------
+
+  function initMenuResizer() {
+    const resizer = els.resizer;
+    if (!resizer) return;
+    const narrow = () => window.matchMedia("(max-width: 900px)").matches;
+    const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+    let dragging = false;
+
+    const basis = () => Math.max(1, els.layout.getBoundingClientRect().width - resizer.offsetWidth);
+    const percentWidth = () => (els.panelLeft.getBoundingClientRect().width / basis()) * 100;
+
+    const save = () => {
+      const pct = percentWidth();
+      try { localStorage.setItem("color-tint-sprites:panel", String(pct)); } catch (_) { /* ignore */ }
+      resizer.setAttribute("aria-valuenow", String(Math.round(pct)));
+    };
+
+    const setWidth = (px) => {
+      if (narrow()) return;
+      els.panelLeft.style.width = `${clamp(px, 240, basis() * 0.6)}px`;
+      scheduleStageResize();
+    };
+
+    const applyPercent = () => {
+      try {
+        const stored = parseFloat(localStorage.getItem("color-tint-sprites:panel"));
+        if (isFinite(stored)) setWidth(basis() * (stored / 100));
+      } catch (_) { /* ignore */ }
+    };
+
+    resizer.addEventListener("pointerdown", (event) => {
+      if (narrow()) return;
+      dragging = true;
+      event.preventDefault();
+      resizer.setPointerCapture(event.pointerId);
+      resizer.classList.add("is-dragging");
+    });
+
+    resizer.addEventListener("pointermove", (event) => {
+      if (!dragging) return;
+      const rect = els.layout.getBoundingClientRect();
+      setWidth(event.clientX - rect.left);
+    });
+
+    const end = () => {
+      if (!dragging) return;
+      dragging = false;
+      resizer.classList.remove("is-dragging");
+      save();
+    };
+    resizer.addEventListener("pointerup", end);
+    resizer.addEventListener("pointercancel", end);
+
+    resizer.addEventListener("keydown", (event) => {
+      if (narrow()) return;
+      const step = event.shiftKey ? 4 : 1;
+      if (event.key === "ArrowLeft") { event.preventDefault(); setWidth(els.panelLeft.offsetWidth - step * 16); save(); }
+      else if (event.key === "ArrowRight") { event.preventDefault(); setWidth(els.panelLeft.offsetWidth + step * 16); save(); }
+    });
+
+    applyPercent();
+  }
+
+  // -------------------------------------------------------------------------
+  // events
+  // -------------------------------------------------------------------------
+
+  function init() {
+    applyStaticText();
+    initInterfaceControls();
+    initMenuResizer();
+    refreshNames();
+    refreshSettingsHints();
+    setStatsEmpty();
+    setStatus(t("result.status.initial"));
+    updateZoomUi();
+    setView(state.view);
+
+    els.langSelect.addEventListener("change", () => setLanguage(els.langSelect.value));
+
+    els.mergeLayers.checked = state.merge;
+    els.mergeLayers.addEventListener("change", () => {
+      state.merge = els.mergeLayers.checked;
+      try { localStorage.setItem(MERGE_KEY, state.merge ? "1" : "0"); } catch (_) { /* ignore */ }
+      refreshSettingsHints();
+      scheduleProcessing(80);
+    });
+
+    els.dropzone.addEventListener("click", () => els.fileInput.click());
+    els.dropzone.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        els.fileInput.click();
+      }
+    });
+    els.fileInput.addEventListener("click", (event) => event.stopPropagation());
+    els.fileInput.addEventListener("change", () => {
+      queueFiles(els.fileInput.files);
+      els.fileInput.value = "";
+    });
+    els.clearBtn.addEventListener("click", clearAll);
+    els.addMoreBtn.addEventListener("click", () => els.fileInput.click());
+
+    els.baseName.addEventListener("input", () => {
+      state.baseTouched = true;
+      state.baseName = els.baseName.value;
+      els.baseAuto.disabled = false;
+      updateNamePreview();
+      if (state.result) {
+        // Names are baked into the archive; recompute the text export names.
+        scheduleProcessing(120);
+      }
+    });
+    els.baseName.addEventListener("blur", () => {
+      const clean = sanitizeName(state.baseName) || state.autoBase || "sprites";
+      state.baseName = clean;
+      els.baseName.value = clean;
+      updateNamePreview();
+    });
+    els.baseAuto.addEventListener("click", () => {
+      state.baseTouched = false;
+      state.baseName = state.autoBase || "sprites";
+      els.baseName.value = state.baseName;
+      els.baseAuto.disabled = true;
+      updateNamePreview();
+      scheduleProcessing(120);
+    });
+
+    els.quality.addEventListener("change", () => {
+      refreshSettingsHints();
+      scheduleProcessing(120);
+    });
+
+    for (const input of [els.goldHue, els.goldWidth, els.goldSat]) {
+      input.addEventListener("input", () => {
+        state.goldManual = true;
+        refreshSettingsHints();
+        scheduleProcessing(240);
+      });
+    }
+    els.goldAutoBtn.addEventListener("click", () => {
+      state.goldManual = false;
+      if (state.autoGoldRange) {
+        applyAutoGoldSliders(state.autoGoldRange.center, state.autoGoldRange.width, state.autoGoldRange.sat);
+      }
+      refreshSettingsHints();
+      scheduleProcessing(80);
+    });
+
+    els.viewModes.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-view]");
+      if (!button) return;
+      setView(button.dataset.view);
+    });
+
+    // preview pan / split dragging / zoom
+    let dragPointer = null;
+    let panPointer = null;
+    let panStartX = 0;
+    let panStartY = 0;
+    let panStartLeft = 0;
+    let panStartTop = 0;
+
+    function startSplitDrag(event) {
+      if (state.view !== "split" || !state.result) return;
+      event.preventDefault();
+      dragPointer = event.pointerId;
+      try { els.previewFrame.setPointerCapture(event.pointerId); } catch (_) { /* ignore */ }
+      updateSplitFromEvent(event);
+    }
+
+    function beginPan(event) {
+      panPointer = event.pointerId;
+      panStartX = event.clientX;
+      panStartY = event.clientY;
+      panStartLeft = state.panX;
+      panStartTop = state.panY;
+      els.previewFrame.classList.add("is-panning");
+      try { els.previewFrame.setPointerCapture(event.pointerId); } catch (_) { /* ignore */ }
+    }
+
+    els.previewFrame.addEventListener("pointerdown", (event) => {
+      if (!state.result) return;
+      if (event.button === 2 || event.pointerType === "touch") {
+        event.preventDefault();
+        beginPan(event);
+        return;
+      }
+      if (event.button !== 0) return;
+      if (event.target.closest("#splitLine")) return;
+      if (state.view === "split" && els.previewStage.contains(event.target)) {
+        startSplitDrag(event);
+      }
+    });
+
+    els.previewFrame.addEventListener("contextmenu", (event) => {
+      if (state.result) event.preventDefault();
+    });
+
+    els.previewFrame.addEventListener("pointermove", (event) => {
+      if (panPointer === event.pointerId) {
+        state.panX = panStartLeft + (event.clientX - panStartX);
+        state.panY = panStartTop + (event.clientY - panStartY);
+        clampStagePan();
+        positionStage();
+        return;
+      }
+      if (dragPointer === event.pointerId) updateSplitFromEvent(event);
+    });
+
+    const endPreviewDrag = (event) => {
+      if (panPointer === event.pointerId) {
+        panPointer = null;
+        els.previewFrame.classList.remove("is-panning");
+        try { els.previewFrame.releasePointerCapture(event.pointerId); } catch (_) { /* ignore */ }
+      }
+      if (dragPointer === event.pointerId) {
+        dragPointer = null;
+        try { els.previewFrame.releasePointerCapture(event.pointerId); } catch (_) { /* ignore */ }
+      }
+    };
+    els.previewFrame.addEventListener("pointerup", endPreviewDrag);
+    els.previewFrame.addEventListener("pointercancel", endPreviewDrag);
+
+    els.splitLine.addEventListener("pointerdown", (event) => {
+      if (!state.result || event.button !== 0) return;
+      event.stopPropagation();
+      startSplitDrag(event);
+    });
+
+    els.previewFrame.addEventListener("wheel", (event) => {
+      if (!state.result) return;
+      event.preventDefault();
+      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? els.previewFrame.clientHeight : 1;
+      const factor = Math.exp(-event.deltaY * unit * 0.0015);
+      zoomTo(currentScale() * factor, event.clientX, event.clientY);
+    }, { passive: false });
+
+    els.previewFrame.addEventListener("dblclick", (event) => {
+      if (!state.result || event.target.closest("#splitLine")) return;
+      if (state.zoom === 0) zoomTo(1, event.clientX, event.clientY);
+      else fitPreview();
+    });
+
+    els.zoomIn.addEventListener("click", () => zoomTo(currentScale() * ZOOM_STEP));
+    els.zoomOut.addEventListener("click", () => zoomTo(currentScale() / ZOOM_STEP));
+    els.zoomFit.addEventListener("click", fitPreview);
+    els.zoomReset.addEventListener("click", () => zoomTo(1));
+
+    els.splitHandle.addEventListener("keydown", (event) => {
+      const step = event.shiftKey ? 10 : 2;
+      if (event.key === "ArrowLeft") { event.preventDefault(); setSplit(state.split - step); }
+      else if (event.key === "ArrowRight") { event.preventDefault(); setSplit(state.split + step); }
+      else if (event.key === "Home") { event.preventDefault(); setSplit(0); }
+      else if (event.key === "End") { event.preventDefault(); setSplit(100); }
+    });
+
+    const hasFiles = (event) => {
+      const items = event.dataTransfer?.items;
+      if (!items) return false;
+      for (const item of items) if (item.kind === "file") return true;
+      return false;
+    };
+    const hideDragOverlay = () => els.dragOverlay.classList.remove("is-visible");
+
+    window.addEventListener("dragenter", (event) => {
+      if (hasFiles(event)) {
+        event.preventDefault();
+        els.dragOverlay.classList.add("is-visible");
+      }
+    });
+    window.addEventListener("dragover", (event) => {
+      if (hasFiles(event)) event.preventDefault();
+    });
+    window.addEventListener("dragleave", (event) => {
+      if (!event.relatedTarget) hideDragOverlay();
+    });
+    window.addEventListener("drop", (event) => {
+      event.preventDefault();
+      hideDragOverlay();
+      if (event.dataTransfer?.files?.length) queueFiles(event.dataTransfer.files);
+    });
+
+    window.addEventListener("resize", scheduleStageResize);
+    els.zipBtn.addEventListener("click", onZipClick);
+  }
+
+  init();
+})();
+
+</script>
+</body>
+</html>
