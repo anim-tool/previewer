@@ -2505,6 +2505,60 @@
             white-space: nowrap;
         }
 
+        .perf-layer-slider {
+            flex: 1;
+            min-width: 0;
+            height: 20px;
+            margin: 0;
+            padding: 0;
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+            outline: none;
+            cursor: pointer;
+        }
+
+        .perf-layer-slider::-webkit-slider-runnable-track {
+            height: 6px;
+            border-radius: 3px;
+            background: linear-gradient(to right, #ffffff 0%, #ff0000 100%);
+        }
+
+        .perf-layer-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 12px;
+            height: 12px;
+            margin-top: -3px;
+            border-radius: 50%;
+            background: var(--fg);
+            border: 2px solid var(--bg);
+            cursor: pointer;
+        }
+
+        .perf-layer-slider::-moz-range-track {
+            height: 6px;
+            border-radius: 3px;
+            background: linear-gradient(to right, #ffffff 0%, #ff0000 100%);
+        }
+
+        .perf-layer-slider::-moz-range-thumb {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: var(--fg);
+            border: 2px solid var(--bg);
+            cursor: pointer;
+        }
+
+        .perf-layer-value {
+            min-width: 18px;
+            text-align: right;
+            font-family: monospace;
+            font-size: 10px;
+            color: var(--n-text);
+        }
+
         .perf-chart-toolbar {
             flex-shrink: 0;
             display: flex;
@@ -3174,10 +3228,16 @@
                             <option value="normal" selected>Normal</option>
                             <option value="wireframe">Mesh lines</option>
                             <option value="bones">Bone points</option>
+                            <option value="layers">Layer heat</option>
                             <option value="normalWireframe">Normal + Mesh lines</option>
                             <option value="normalBones">Normal + Bone points</option>
                             <option value="normalWireframeBones">Normal + Mesh lines + Bone points</option>
                         </select>
+                    </div>
+                    <div class="perf-render-row" id="perfLayerRow" style="display: none">
+                        <label for="perfLayerCount" title="Overdraw heat: the first layer is white, overlapping layers become red">Layers</label>
+                        <input type="range" id="perfLayerCount" class="perf-layer-slider" min="3" max="50" step="1" value="12" title="Number of overlapping layers needed to reach red. Higher values make the heat more gradual.">
+                        <span id="perfLayerCountValue" class="perf-layer-value">12</span>
                     </div>
                     <div class="perf-position-controls">
                         <div class="museum-position-io">
@@ -3366,6 +3426,11 @@
                     <button id="resetButton">Reset</button>
                 </div>
                 <div class="slider-value" id="scaleValue">1.0x</div>
+                <div class="scale-row">
+                    <label class="slider-label" for="animationSpeedSlider" title="Speed of all animations">Anim speed</label>
+                    <input type="range" id="animationSpeedSlider" class="slider" min="0" max="2" step="0.1" value="1">
+                </div>
+                <div class="slider-value" id="animationSpeedValue">1.0x</div>
                 <div class="checkbox-item">
                     <input type="checkbox" id="sdCheckbox">
                     <label for="sdCheckbox">View SD textures</label>
@@ -4065,6 +4130,7 @@
                 showInfo: true,
                 activeMode: 'scenario',
                 activeAnimation: null,
+                animationSpeed: 1.0,
                 availableAnimations: [],
                 animationDurations: {},
                 _lastScenarioText: '',
@@ -4194,6 +4260,7 @@
                     view: 'elements',
                     chartMetric: 'cpuMs',
                     renderMode: 'normal',
+                    layerCount: 12,
                     deviceLabel: null,
                     mobileOnlySelected: false
                 }
@@ -7388,6 +7455,9 @@
                 FRAME_BUDGET: 16.667,
                 CHART_WINDOW: 20000,
                 CHART_REFRESH_INTERVAL: 5000,
+                LAYER_COUNT_MIN: 3,
+                LAYER_COUNT_MAX: 50,
+                LAYER_COUNT_DEFAULT: 12,
 
                 measuring: false,
                 viewActive: false,
@@ -7421,6 +7491,10 @@
                 meshVertexCache: new WeakMap(),
                 forcedStates: null,
                 savedShowTitles: null,
+                layerHeatGraphics: null,
+                layerHeatFilter: null,
+                layerHeatFilterReady: false,
+                layerHeatFilterFailed: false,
                 gpuTimer: {
                     gl: null,
                     ext: null,
@@ -7501,6 +7575,20 @@
                         renderSelect.addEventListener('change', () => {
                             state.performance.renderMode = renderSelect.value;
                             this.applyRenderMode();
+                        });
+                    }
+
+                    const layerSlider = document.getElementById('perfLayerCount');
+                    const layerValue = document.getElementById('perfLayerCountValue');
+                    if (layerSlider) {
+                        const count = this.normalizeLayerCount(state.performance.layerCount);
+                        state.performance.layerCount = count;
+                        layerSlider.value = String(count);
+                        if (layerValue) layerValue.textContent = String(count);
+                        layerSlider.addEventListener('input', () => {
+                            const next = this.normalizeLayerCount(layerSlider.value);
+                            state.performance.layerCount = next;
+                            if (layerValue) layerValue.textContent = String(next);
                         });
                     }
 
@@ -8098,7 +8186,8 @@
                     return {
                         mesh: mode === 'wireframe' || mode === 'normalWireframe' || mode === 'normalWireframeBones',
                         bones: mode === 'bones' || mode === 'normalBones' || mode === 'normalWireframeBones',
-                        hideSkeleton: mode === 'wireframe' || mode === 'bones'
+                        layers: mode === 'layers',
+                        hideSkeleton: mode === 'wireframe' || mode === 'bones' || mode === 'layers'
                     };
                 },
 
@@ -8108,6 +8197,18 @@
                     const active = state.activeMode === 'performance';
                     const overlay = this.overlayGraphics;
                     const overlayActive = active && (flags.mesh || flags.bones);
+                    const layerActive = active && flags.layers;
+
+                    this.setLayerHeatEnabled(layerActive);
+
+                    const layerRow = document.getElementById('perfLayerRow');
+                    if (layerRow) layerRow.style.display = layerActive ? 'flex' : 'none';
+                    const layerValue = document.getElementById('perfLayerCountValue');
+                    const layerSlider = document.getElementById('perfLayerCount');
+                    const layerCount = this.normalizeLayerCount(state.performance.layerCount);
+                    state.performance.layerCount = layerCount;
+                    if (layerSlider) layerSlider.value = String(layerCount);
+                    if (layerValue) layerValue.textContent = String(layerCount);
 
                     if (overlay) {
                         overlay.visible = overlayActive;
@@ -8126,6 +8227,387 @@
                     }
 
                     if (overlayActive) this.updateOverlay();
+                },
+
+                normalizeLayerCount(value) {
+                    const number = Math.round(Number(value));
+                    if (!Number.isFinite(number)) return this.LAYER_COUNT_DEFAULT;
+                    return Math.max(this.LAYER_COUNT_MIN, Math.min(this.LAYER_COUNT_MAX, number));
+                },
+
+                layerHeatStep(layerCount) {
+                    // Every draw layer is painted as semi-transparent red over a white
+                    // base. Choose the step so `layerCount` overlaps land close to pure
+                    // red, while one layer is mapped back to white by the filter.
+                    return 1 - Math.pow(0.02, 1 / Math.max(1, layerCount));
+                },
+
+                createLayerHeatFilter() {
+                    if (this.layerHeatFilter) return this.layerHeatFilter;
+                    if (this.layerHeatFilterFailed) return null;
+                    if (typeof PIXI === 'undefined' || !PIXI.Filter || !PIXI.Filter.from
+                        || !PIXI.UniformGroup) {
+                        this.layerHeatFilterFailed = true;
+                        return null;
+                    }
+
+                    const glVertex = `
+in vec2 aPosition;
+out vec2 vTextureCoord;
+
+uniform vec4 uInputSize;
+uniform vec4 uOutputFrame;
+uniform vec4 uOutputTexture;
+
+vec4 filterVertexPosition( void )
+{
+    vec2 position = aPosition * uOutputFrame.zw + uOutputFrame.xy;
+    position.x = position.x * (2.0 / uOutputTexture.x) - 1.0;
+    position.y = position.y * (2.0 * uOutputTexture.z / uOutputTexture.y) - uOutputTexture.z;
+    return vec4(position, 0.0, 1.0);
+}
+
+vec2 filterTextureCoord( void )
+{
+    return aPosition * (uOutputFrame.zw * uInputSize.zw);
+}
+
+void main(void)
+{
+    gl_Position = filterVertexPosition();
+    vTextureCoord = filterTextureCoord();
+}
+`;
+                    const glFragment = `
+in vec2 vTextureCoord;
+out vec4 finalColor;
+
+uniform sampler2D uTexture;
+uniform float uLayerStep;
+uniform float uLayerCount;
+
+void main(void)
+{
+    vec4 sampleColor = texture(uTexture, vTextureCoord);
+    float denominator = max(1.0 - uLayerStep, 0.0001);
+    float count = log(clamp(sampleColor.g, 0.0001, 1.0)) / log(denominator);
+    float alpha = clamp(count, 0.0, 1.0);
+    float t = clamp((count - 1.0) / max(uLayerCount - 1.0, 1.0), 0.0, 1.0);
+    vec3 color = mix(vec3(1.0, 1.0, 1.0), vec3(1.0, 0.0, 0.0), t);
+    finalColor = vec4(color * alpha, alpha);
+}
+`;
+                    const gpuSource = `
+struct GlobalFilterUniforms {
+  uInputSize: vec4<f32>,
+  uInputPixel: vec4<f32>,
+  uInputClamp: vec4<f32>,
+  uOutputFrame: vec4<f32>,
+  uGlobalFrame: vec4<f32>,
+  uOutputTexture: vec4<f32>,
+};
+
+struct LayerHeatUniforms {
+  uLayerStep: f32,
+  uLayerCount: f32,
+};
+
+@group(0) @binding(0) var<uniform> gfu: GlobalFilterUniforms;
+@group(0) @binding(1) var uTexture: texture_2d<f32>;
+@group(0) @binding(2) var uSampler: sampler;
+
+@group(1) @binding(0) var<uniform> layerHeatUniforms: LayerHeatUniforms;
+
+struct VSOutput {
+    @builtin(position) position: vec4<f32>,
+    @location(0) uv: vec2<f32>
+};
+
+fn filterVertexPosition(aPosition: vec2<f32>) -> vec4<f32>
+{
+    var position = aPosition * gfu.uOutputFrame.zw + gfu.uOutputFrame.xy;
+    position.x = position.x * (2.0 / gfu.uOutputTexture.x) - 1.0;
+    position.y = position.y * (2.0 * gfu.uOutputTexture.z / gfu.uOutputTexture.y) - gfu.uOutputTexture.z;
+    return vec4<f32>(position, 0.0, 1.0);
+}
+
+fn filterTextureCoord(aPosition: vec2<f32>) -> vec2<f32>
+{
+    return aPosition * (gfu.uOutputFrame.zw * gfu.uInputSize.zw);
+}
+
+@vertex
+fn mainVertex(
+  @location(0) aPosition: vec2<f32>
+) -> VSOutput {
+  return VSOutput(
+    filterVertexPosition(aPosition),
+    filterTextureCoord(aPosition)
+  );
+}
+
+@fragment
+fn mainFragment(
+  @location(0) uv: vec2<f32>
+) -> @location(0) vec4<f32> {
+    let sampleColor = textureSample(uTexture, uSampler, uv);
+    let denominator = max(1.0 - layerHeatUniforms.uLayerStep, 0.0001);
+    let count = log(clamp(sampleColor.g, 0.0001, 1.0)) / log(denominator);
+    let alpha = clamp(count, 0.0, 1.0);
+    let t = clamp((count - 1.0) / max(layerHeatUniforms.uLayerCount - 1.0, 1.0), 0.0, 1.0);
+    let color = mix(vec3<f32>(1.0, 1.0, 1.0), vec3<f32>(1.0, 0.0, 0.0), t);
+    return vec4<f32>(color * alpha, alpha);
+}
+`;
+                    try {
+                        const uniforms = new PIXI.UniformGroup({
+                            uLayerStep: { value: 0.1, type: 'f32' },
+                            uLayerCount: { value: this.LAYER_COUNT_DEFAULT, type: 'f32' }
+                        });
+                        this.layerHeatFilter = PIXI.Filter.from({
+                            gl: {
+                                name: 'layer-heat-filter',
+                                vertex: glVertex,
+                                fragment: glFragment
+                            },
+                            gpu: {
+                                vertex: { source: gpuSource, entryPoint: 'mainVertex' },
+                                fragment: { source: gpuSource, entryPoint: 'mainFragment' }
+                            },
+                            resolution: state.app && state.app.renderer
+                                ? state.app.renderer.resolution
+                                : 1,
+                            resources: {
+                                layerHeatUniforms: uniforms
+                            }
+                        });
+                        this.layerHeatFilterReady = true;
+                    } catch (e) {
+                        this.layerHeatFilter = null;
+                        this.layerHeatFilterReady = false;
+                        this.layerHeatFilterFailed = true;
+                    }
+                    return this.layerHeatFilter;
+                },
+
+                ensureLayerHeatGraphics() {
+                    if (!this.layerHeatGraphics) {
+                        this.layerHeatGraphics = new PIXI.Graphics();
+                        this.layerHeatGraphics.eventMode = 'none';
+                        this.layerHeatGraphics.interactiveChildren = false;
+                    }
+                    const filter = this.createLayerHeatFilter();
+                    if (filter
+                        && (!this.layerHeatGraphics.filters
+                            || this.layerHeatGraphics.filters.length !== 1
+                            || this.layerHeatGraphics.filters[0] !== filter)) {
+                        this.layerHeatGraphics.filters = [filter];
+                    }
+                    return this.layerHeatGraphics;
+                },
+
+                attachLayerHeatGraphics() {
+                    if (!state.app || !this.layerHeatGraphics) return;
+                    const stage = state.app.stage;
+                    if (this.layerHeatGraphics.parent !== stage) {
+                        stage.addChild(this.layerHeatGraphics);
+                    }
+                    // The heatmap must not cover the museum selection markers:
+                    // keep the diamonds and skeleton titles above it.
+                    const diamond = state.museum.centerDiamondGraphics;
+                    if (diamond && diamond.parent === stage) {
+                        stage.addChild(diamond);
+                    }
+                    for (const label of Object.values(state.museum.hoverLabelObjects)) {
+                        if (label.visible && label.parent === stage) {
+                            stage.addChild(label);
+                        }
+                    }
+                },
+
+                setLayerHeatEnabled(enabled) {
+                    if (enabled) {
+                        const graphics = this.ensureLayerHeatGraphics();
+                        if (!graphics) return;
+                        graphics.visible = true;
+                        this.attachLayerHeatGraphics();
+                        this.updateLayerHeatmap();
+                        return;
+                    }
+                    this.hideLayerHeatmap();
+                },
+
+                hideLayerHeatmap() {
+                    if (!this.layerHeatGraphics) return;
+                    this.layerHeatGraphics.visible = false;
+                    this.layerHeatGraphics.clear();
+                    if (this.layerHeatGraphics.parent) {
+                        this.layerHeatGraphics.parent.removeChild(this.layerHeatGraphics);
+                    }
+                },
+
+                updateLayerHeatmap() {
+                    if (state.activeMode !== 'performance'
+                        || state.performance.renderMode !== 'layers') {
+                        this.hideLayerHeatmap();
+                        return;
+                    }
+                    if (typeof PIXI === 'undefined' || typeof spine === 'undefined' || !state.app) {
+                        return;
+                    }
+
+                    const graphics = this.ensureLayerHeatGraphics();
+                    if (!graphics) return;
+
+                    const layerCount = this.normalizeLayerCount(state.performance.layerCount);
+                    const step = this.layerHeatStep(layerCount);
+                    const width = state.app.screen.width;
+                    const height = state.app.screen.height;
+                    const hasFilter = !!this.layerHeatFilter;
+
+                    graphics.visible = true;
+                    graphics.clear();
+                    if (hasFilter) {
+                        // White base: the gradient-map filter turns pure white transparent.
+                        graphics.rect(0, 0, width, height);
+                        graphics.fill({ color: 0xffffff, alpha: 1 });
+                    }
+
+                    let painted = 0;
+                    for (const item of state.museum.skeletons) {
+                        if (!item.visible) continue;
+                        const sk = state.skeletons[item.skeletonName];
+                        if (!sk || sk.destroyed || !sk.skeleton) continue;
+
+                        const skeleton = sk.skeleton;
+                        const scaleX = sk.scale.x || 1;
+                        const scaleY = sk.scale.y || 1;
+                        const offsetX = sk.x;
+                        const offsetY = sk.y;
+                        const goAlpha = sk.alpha == null ? 1 : sk.alpha;
+                        const skeletonAlpha = skeleton.color ? skeleton.color.a : 1;
+                        if (goAlpha <= 0 || skeletonAlpha <= 0) continue;
+
+                        const drawOrder = skeleton.drawOrder || [];
+                        for (const slot of drawOrder) {
+                            const attachment = slot.getAttachment
+                                ? slot.getAttachment()
+                                : slot.attachment;
+                            if (!attachment) continue;
+
+                            const isRegion = spine.RegionAttachment
+                                && attachment instanceof spine.RegionAttachment;
+                            const isMesh = spine.MeshAttachment
+                                && attachment instanceof spine.MeshAttachment;
+                            if (!isRegion && !isMesh) continue;
+
+                            const slotAlpha = slot.color ? slot.color.a : 1;
+                            const attachmentAlpha = attachment.color ? attachment.color.a : 1;
+                            if (slotAlpha * attachmentAlpha <= 0) continue;
+
+                            // Fallback without a gradient-map filter: first layer white,
+                            // later overlaps red. The filtered path uses a white base
+                            // and paints every layer with the same red step.
+                            const firstFallbackLayer = !hasFilter && painted === 0;
+                            const fillColor = firstFallbackLayer ? 0xffffff : 0xff0000;
+                            const fillAlpha = firstFallbackLayer ? 1 : step;
+
+                            if (this.drawLayerAttachment(
+                                graphics, attachment, slot,
+                                scaleX, scaleY, offsetX, offsetY, fillAlpha, fillColor
+                            )) {
+                                painted++;
+                            }
+                        }
+                    }
+
+                    if (painted === 0) {
+                        graphics.clear();
+                        graphics.visible = false;
+                        return;
+                    }
+
+                    if (this.layerHeatFilter) {
+                        const resources = this.layerHeatFilter.resources;
+                        const uniforms = resources && resources.layerHeatUniforms
+                            ? resources.layerHeatUniforms.uniforms
+                            : null;
+                        if (uniforms) {
+                            uniforms.uLayerCount = layerCount;
+                            uniforms.uLayerStep = step;
+                        }
+                    }
+
+                    if (graphics.parent !== state.app.stage) {
+                        this.attachLayerHeatGraphics();
+                    }
+                },
+
+                drawLayerAttachment(graphics, attachment, slot, scaleX, scaleY, offsetX, offsetY, alpha, color) {
+                    const isRegion = spine.RegionAttachment
+                        && attachment instanceof spine.RegionAttachment;
+                    if (isRegion) {
+                        let vertices = this.meshVertexCache.get(attachment);
+                        if (!vertices) {
+                            vertices = new Float32Array(8);
+                            this.meshVertexCache.set(attachment, vertices);
+                        }
+                        attachment.computeWorldVertices(slot, vertices, 0, 2);
+                        const x0 = offsetX + vertices[0] * scaleX;
+                        const y0 = offsetY + vertices[1] * scaleY;
+                        const x1 = offsetX + vertices[2] * scaleX;
+                        const y1 = offsetY + vertices[3] * scaleY;
+                        const x2 = offsetX + vertices[4] * scaleX;
+                        const y2 = offsetY + vertices[5] * scaleY;
+                        const x3 = offsetX + vertices[6] * scaleX;
+                        const y3 = offsetY + vertices[7] * scaleY;
+                        if (!Number.isFinite(x0 + y0 + x1 + y1 + x2 + y2 + x3 + y3)) {
+                            return false;
+                        }
+                        graphics.moveTo(x0, y0);
+                        graphics.lineTo(x1, y1);
+                        graphics.lineTo(x2, y2);
+                        graphics.lineTo(x3, y3);
+                        graphics.closePath();
+                        graphics.fill({ color: color, alpha: alpha });
+                        return true;
+                    }
+
+                    const length = attachment.worldVerticesLength || 0;
+                    if (length < 6) return false;
+                    let vertices = this.meshVertexCache.get(attachment);
+                    if (!vertices || vertices.length !== length) {
+                        vertices = new Float32Array(length);
+                        this.meshVertexCache.set(attachment, vertices);
+                    }
+                    attachment.computeWorldVertices(slot, 0, length, vertices, 0, 2);
+
+                    const triangles = attachment.triangles;
+                    if (!triangles || triangles.length < 3) return false;
+                    let painted = false;
+                    for (let i = 0; i + 2 < triangles.length; i += 3) {
+                        const a = triangles[i] * 2;
+                        const b = triangles[i + 1] * 2;
+                        const c = triangles[i + 2] * 2;
+                        if (a + 1 >= vertices.length || b + 1 >= vertices.length || c + 1 >= vertices.length) {
+                            continue;
+                        }
+                        const x0 = offsetX + vertices[a] * scaleX;
+                        const y0 = offsetY + vertices[a + 1] * scaleY;
+                        const x1 = offsetX + vertices[b] * scaleX;
+                        const y1 = offsetY + vertices[b + 1] * scaleY;
+                        const x2 = offsetX + vertices[c] * scaleX;
+                        const y2 = offsetY + vertices[c + 1] * scaleY;
+                        if (!Number.isFinite(x0 + y0 + x1 + y1 + x2 + y2)) continue;
+                        graphics.moveTo(x0, y0);
+                        graphics.lineTo(x1, y1);
+                        graphics.lineTo(x2, y2);
+                        graphics.closePath();
+                        painted = true;
+                    }
+                    if (!painted) return false;
+                    graphics.fill({ color: color, alpha: alpha });
+                    return true;
                 },
 
                 updateOverlay() {
@@ -8318,7 +8800,9 @@
                             }
                         }
                         manager.lastRafTime = now;
-                        if (state.performance.renderMode !== 'normal') {
+                        if (state.performance.renderMode === 'layers') {
+                            manager.updateLayerHeatmap();
+                        } else if (state.performance.renderMode !== 'normal') {
                             manager.updateOverlay();
                         }
                         if (state.performance.view === 'elements' && manager.selectedName) {
@@ -8401,6 +8885,9 @@
                         progressSlider.disabled = true;
                         progressSlider.style.setProperty('--perf-progress', '0%');
                     }
+                    const layerRow = document.getElementById('perfLayerRow');
+                    if (layerRow) layerRow.style.display = 'none';
+                    this.hideLayerHeatmap();
                     this.hideOverlay();
                     this.resetChart();
                 },
@@ -13687,7 +14174,8 @@
                     state.player.lastTickTime = now;
 
                     if (state.activeMode === 'scene') {
-                        sceneManager.tick(delta);
+                        const speed = Number.isFinite(state.animationSpeed) ? state.animationSpeed : 1;
+                        sceneManager.tick(delta * speed);
                         return;
                     }
 
@@ -13851,6 +14339,7 @@
             };
 
             const uiControls = {
+                _animationSpeedHooked: false,
                 updateScaleSlider(scale) {
                     const slider = document.getElementById('scaleSlider');
                     const valueDisplay = document.getElementById('scaleValue');
@@ -13877,6 +14366,41 @@
                         }
                         valueDisplay.textContent = newValue.toFixed(2).replace(/\.00$/, '') + 'x';
                     });
+                },
+
+                initAnimationSpeedSlider() {
+                    const slider = document.getElementById('animationSpeedSlider');
+                    const valueDisplay = document.getElementById('animationSpeedValue');
+
+                    const applyValue = (raw) => {
+                        const value = Math.max(0, Math.min(2, Math.round(Number(raw) * 10) / 10));
+                        state.animationSpeed = Number.isFinite(value) ? value : 1.0;
+                        if (slider && slider.value !== String(value)) slider.value = String(value);
+                        if (valueDisplay) valueDisplay.textContent = state.animationSpeed.toFixed(1) + 'x';
+                        return state.animationSpeed;
+                    };
+
+                    if (slider) {
+                        slider.value = String(state.animationSpeed);
+                        slider.addEventListener('input', () => applyValue(slider.value));
+                    }
+                    applyValue(state.animationSpeed);
+                    this.installAnimationSpeedHook();
+                },
+
+                installAnimationSpeedHook() {
+                    if (this._animationSpeedHooked) return;
+                    if (typeof spine === 'undefined' || !spine.Spine) return;
+                    const proto = spine.Spine.prototype;
+                    if (!proto || typeof proto._updateAndApplyState !== 'function') return;
+
+                    const original = proto._updateAndApplyState;
+                    proto._updateAndApplyState = function(time) {
+                        const speed = state.animationSpeed;
+                        const factor = Number.isFinite(speed) ? speed : 1;
+                        return original.call(this, time * factor);
+                    };
+                    this._animationSpeedHooked = true;
                 },
 
                 initCheckbox() {
@@ -15551,6 +16075,7 @@
                 museumManager.init();
                 sceneManager.init();
                 performanceManager.init();
+                uiControls.initAnimationSpeedSlider();
                 frameManager.init();
 
                 document.getElementById('errorBlockClose').addEventListener('click', hideError);
