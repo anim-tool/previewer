@@ -23,10 +23,14 @@
             --n5: rgba(var(--fg-rgb), 0.42);
             --n-text: rgba(var(--fg-rgb), 0.62);
             --n-text-dim: rgba(var(--fg-rgb), 0.40);
+            --ui-font-size: 14px;
+            --btn-bevel-hi: rgba(255, 255, 255, 0.55);
+            --btn-bevel-lo: rgba(0, 0, 0, 0.60);
         }
 
         body {
             font-family: Arial, sans-serif;
+            font-size: var(--ui-font-size);
             overflow: hidden;
             height: 100vh;
             width: 100vw;
@@ -109,7 +113,7 @@
         }
 
         .left-panel h2 {
-            font-size: 16px;
+            font-size: var(--ui-font-size);
             font-weight: bold;
             color: var(--n-text);
             margin-bottom: 15px;
@@ -124,7 +128,7 @@
         }
 
         .tab {
-            font-size: 14px;
+            font-size: var(--ui-font-size);
             font-weight: bold;
             padding: 8px 12px;
             cursor: pointer;
@@ -149,7 +153,7 @@
 
         .tabs-all-link {
             align-self: center;
-            font-size: 13px;
+            font-size: var(--ui-font-size);
             color: var(--n-text-dim);
             opacity: 0.55;
             text-decoration: none;
@@ -190,7 +194,7 @@
             border-radius: 4px;
             padding: 10px;
             font-family: monospace;
-            font-size: 12px;
+            font-size: var(--ui-font-size);
             outline: none;
             overflow-y: auto;
             white-space: pre-wrap;
@@ -238,7 +242,7 @@
             width: 28px;
             height: 28px;
             padding: 0;
-            font-size: 15px;
+            font-size: var(--ui-font-size);
             line-height: 1;
             border-radius: 6px;
             flex-shrink: 0;
@@ -253,7 +257,7 @@
         }
 
         .slider-label {
-            font-size: 12px;
+            font-size: var(--ui-font-size);
             color: var(--n-text);
             margin-bottom: 5px;
             display: block;
@@ -318,9 +322,16 @@
         }
 
         .checkbox-item label {
-            font-size: 12px;
+            font-size: var(--ui-font-size);
             color: var(--n-text);
             cursor: pointer;
+        }
+
+        input,
+        select,
+        textarea,
+        option {
+            font-size: var(--ui-font-size);
         }
 
         button {
@@ -330,7 +341,7 @@
             padding: 10px 16px;
             border-radius: 4px;
             cursor: pointer;
-            font-size: 12px;
+            font-size: var(--ui-font-size);
             font-weight: bold;
             margin-top: 5px;
             width: 100%;
@@ -345,7 +356,7 @@
         }
 
         .slider-value {
-            font-size: 12px;
+            font-size: var(--ui-font-size);
             color: var(--n-text);
             text-align: right;
             margin-top: 2px;
@@ -394,6 +405,65 @@
             min-width: 0;
         }
 
+        .theme-row .slider-value {
+            margin-top: 0;
+            width: 36px;
+            flex-shrink: 0;
+        }
+
+        .theme-settings {
+            position: relative;
+            flex-shrink: 0;
+            margin-bottom: 15px;
+        }
+
+        .theme-menu {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: calc(100% + 8px);
+            display: none;
+            flex-direction: column;
+            gap: 10px;
+            padding: 12px;
+            background: var(--bg);
+            border: 1px solid var(--n3);
+            border-radius: 8px;
+            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+            z-index: 30;
+            font-size: 14px;
+        }
+
+        .theme-menu .slider-label,
+        .theme-menu .slider-value,
+        .theme-menu-title {
+            font-size: 14px;
+        }
+
+        .theme-menu.open {
+            display: flex;
+        }
+
+        .theme-menu .theme-row {
+            margin-bottom: 0;
+        }
+
+        .theme-menu-title {
+            padding-bottom: 7px;
+            border-bottom: 1px solid var(--n2);
+            color: var(--n-text);
+            font-weight: bold;
+        }
+
+        .theme-toolbar {
+            margin-bottom: 0;
+        }
+
+        .scenario-menu-toggle.active {
+            background: var(--n4);
+            color: var(--fg);
+        }
+
         .frame-fields {
             display: none;
             grid-template-columns: 1fr 1fr;
@@ -413,7 +483,7 @@
         }
 
         .frame-label {
-            font-size: 12px;
+            font-size: var(--ui-font-size);
             color: var(--n-text);
             cursor: ew-resize;
             user-select: none;
@@ -446,7 +516,7 @@
             padding: 5px 8px;
             border-radius: 4px;
             cursor: pointer;
-            font-size: 11px;
+            font-size: var(--ui-font-size);
             font-weight: bold;
             white-space: nowrap;
             width: auto;
@@ -484,7 +554,7 @@
             border-radius: 4px;
             padding: 6px 8px;
             color: var(--fg);
-            font-size: 12px;
+            font-size: var(--ui-font-size);
             outline: none;
             margin-bottom: 5px;
             box-sizing: border-box;
@@ -507,7 +577,7 @@
         }
 
         .coord-label {
-            font-size: 12px;
+            font-size: var(--ui-font-size);
             color: var(--n-text);
             flex-shrink: 0;
         }
@@ -519,7 +589,7 @@
             border-radius: 4px;
             padding: 6px 8px;
             color: var(--fg);
-            font-size: 12px;
+            font-size: var(--ui-font-size);
             outline: none;
             font-family: monospace;
             min-width: 0;
@@ -536,7 +606,7 @@
             border: 1px solid var(--n2);
             border-radius: 4px;
             padding: 6px 8px;
-            font-size: 12px;
+            font-size: var(--ui-font-size);
             outline: none;
             cursor: pointer;
             font-family: Arial, sans-serif;
@@ -589,7 +659,7 @@
             padding: 12px 8px;
             border-radius: 4px;
             cursor: pointer;
-            font-size: 12px;
+            font-size: var(--ui-font-size);
             flex: 1;
             font-weight: bold;
         }
@@ -625,13 +695,13 @@
         }
 
         .drop-zone-title {
-            font-size: 18px;
+            font-size: var(--ui-font-size);
             color: #ddd;
             margin-bottom: 8px;
         }
 
         .drop-zone-hint {
-            font-size: 12px;
+            font-size: var(--ui-font-size);
             color: #888;
         }
 
@@ -654,7 +724,7 @@
 
         .loading-text {
             color: #ddd;
-            font-size: 16px;
+            font-size: var(--ui-font-size);
         }
 
         .confirm-overlay {
@@ -685,7 +755,7 @@
         }
 
         .confirm-message {
-            font-size: 14px;
+            font-size: var(--ui-font-size);
             color: var(--fg);
             line-height: 1.4;
             margin-bottom: 16px;
@@ -701,7 +771,7 @@
         .confirm-btn {
             width: auto;
             margin: 0;
-            font-size: 14px;
+            font-size: var(--ui-font-size);
             padding: 7px 14px;
             border-radius: 4px;
             border: 1px solid var(--n3);
@@ -750,7 +820,7 @@
             padding: 4px 8px;
             color: var(--n-text-dim);
             cursor: pointer;
-            font-size: 12px;
+            font-size: var(--ui-font-size);
             border-radius: 3px;
             font-family: monospace;
         }
@@ -772,12 +842,13 @@
             border: 1px solid rgba(var(--error-fg), 0.5);
             border-radius: 4px;
             padding: 8px 72px 8px 8px;
-            font-size: 11px;
+            font-size: var(--ui-font-size);
             font-family: monospace;
             line-height: 1.4;
             max-height: 120px;
             overflow-y: auto;
             margin-bottom: 10px;
+            flex-shrink: 0;
             white-space: pre-wrap;
             scrollbar-width: thin;
             scrollbar-color: var(--n4) transparent;
@@ -808,7 +879,7 @@
             border: none;
             color: rgb(var(--error-fg));
             cursor: pointer;
-            font-size: 13px;
+            font-size: var(--ui-font-size);
             line-height: 1;
             padding: 0;
             width: auto;
@@ -827,7 +898,7 @@
             border: none;
             color: rgb(var(--error-fg));
             cursor: pointer;
-            font-size: 11px;
+            font-size: var(--ui-font-size);
             font-family: monospace;
             line-height: 1;
             padding: 0;
@@ -997,7 +1068,7 @@
             top: 10px;
             left: 10px;
             color: var(--fg);
-            font-size: 20px;
+            font-size: var(--ui-font-size);
             font-family: Arial, sans-serif;
             text-shadow: 1px 1px 3px rgba(var(--bg-rgb), 0.85);
         }
@@ -1007,7 +1078,7 @@
             bottom: 10px;
             left: 10px;
             color: var(--fg);
-            font-size: 20px;
+            font-size: var(--ui-font-size);
             font-family: Arial, sans-serif;
             text-shadow: 1px 1px 3px rgba(var(--bg-rgb), 0.85);
         }
@@ -1044,7 +1115,7 @@
             gap: 6px;
             user-select: none;
             font-family: monospace;
-            font-size: 12px;
+            font-size: var(--ui-font-size);
         }
 
         .museum-item:hover {
@@ -1074,7 +1145,7 @@
             align-items: center;
             justify-content: center;
             color: var(--n-text-dim);
-            font-size: 12px;
+            font-size: var(--ui-font-size);
             flex-shrink: 0;
         }
 
@@ -1091,7 +1162,7 @@
             border: none;
             cursor: pointer;
             color: var(--n-text-dim);
-            font-size: 14px;
+            font-size: var(--ui-font-size);
             padding: 2px 2px;
             margin: 0;
             width: auto;
@@ -1111,7 +1182,7 @@
 
         .museum-name {
             flex: 1;
-            font-size: 12px;
+            font-size: var(--ui-font-size);
             color: var(--n-text);
             white-space: nowrap;
             overflow: hidden;
@@ -1135,7 +1206,7 @@
             border: 1px solid var(--n2);
             border-radius: 3px;
             cursor: pointer;
-            font-size: 11px;
+            font-size: var(--ui-font-size);
             color: var(--n-text);
             height: 24px;
             box-sizing: border-box;
@@ -1148,7 +1219,7 @@
         }
 
         .museum-animation-trigger .arrow {
-            font-size: 8px;
+            font-size: var(--ui-font-size);
             transition: transform 0.2s;
         }
 
@@ -1177,7 +1248,7 @@
 
         .museum-animation-item {
             padding: 4px 8px;
-            font-size: 11px;
+            font-size: var(--ui-font-size);
             color: var(--n-text);
             cursor: pointer;
             white-space: nowrap;
@@ -1219,7 +1290,7 @@
         .selected-controls .player-btn.text-btn {
             width: auto;
             padding: 0 8px;
-            font-size: 11px;
+            font-size: var(--ui-font-size);
             font-weight: bold;
         }
 
@@ -1259,7 +1330,7 @@
             border-radius: 4px;
             padding: 6px 8px;
             color: var(--fg);
-            font-size: 11px;
+            font-size: var(--ui-font-size);
             outline: none;
         }
 
@@ -1274,7 +1345,7 @@
             padding: 6px 12px;
             border-radius: 4px;
             cursor: pointer;
-            font-size: 11px;
+            font-size: var(--ui-font-size);
             font-weight: bold;
             white-space: nowrap;
         }
@@ -1327,7 +1398,7 @@
             width: auto;
             margin: 0;
             padding: 6px 10px;
-            font-size: 11px;
+            font-size: var(--ui-font-size);
             white-space: nowrap;
         }
 
@@ -1338,7 +1409,7 @@
         }
 
         .scene-palette-label {
-            font-size: 11px;
+            font-size: var(--ui-font-size);
             color: var(--n-text-dim);
             margin-bottom: 4px;
         }
@@ -1388,13 +1459,13 @@
         }
 
         .scene-palette-empty {
-            font-size: 11px;
+            font-size: var(--ui-font-size);
             color: var(--n-text-dim);
             font-family: monospace;
         }
 
         .scene-palette-item {
-            font-size: 11px;
+            font-size: var(--ui-font-size);
             font-family: monospace;
             color: var(--n-text);
             background: var(--n2);
@@ -1423,7 +1494,7 @@
             border-top: 1px solid var(--n2);
             padding-top: 8px;
             margin-top: 8px;
-            font-size: 11px;
+            font-size: var(--ui-font-size);
             color: var(--n-text);
         }
 
@@ -1439,7 +1510,7 @@
             flex: 0 0 auto;
             margin: 0;
             padding: 0;
-            font-size: 11px;
+            font-size: var(--ui-font-size);
             color: var(--n-text);
             white-space: nowrap;
         }
@@ -1493,7 +1564,7 @@
             flex: 0 0 auto;
             margin: 0;
             padding: 0;
-            font-size: 11px;
+            font-size: var(--ui-font-size);
             color: var(--n-text);
             white-space: nowrap;
         }
@@ -1531,7 +1602,7 @@
             width: auto;
             margin: 0;
             padding: 3px 8px;
-            font-size: 10px;
+            font-size: var(--ui-font-size);
             font-weight: normal;
             flex: 0 0 auto;
         }
@@ -1544,7 +1615,7 @@
 
         .scene-strip-info {
             margin: 6px 0;
-            font-size: 11px;
+            font-size: var(--ui-font-size);
             color: var(--n-text-dim);
             font-family: monospace;
             word-break: break-word;
@@ -1634,7 +1705,7 @@
 
         .scene-time-label {
             margin-left: auto;
-            font-size: 11px;
+            font-size: var(--ui-font-size);
             font-family: monospace;
             color: var(--n-text);
         }
@@ -1690,7 +1761,7 @@
             display: flex;
             align-items: center;
             padding: 0 4px;
-            font-size: 10px;
+            font-size: var(--ui-font-size);
             font-family: monospace;
             color: var(--n-text-dim);
             overflow: hidden;
@@ -1734,7 +1805,7 @@
             position: absolute;
             top: 12px;
             padding-left: 3px;
-            font-size: 9px;
+            font-size: var(--ui-font-size);
             font-family: monospace;
             color: var(--n-text-dim);
             pointer-events: none;
@@ -1752,7 +1823,7 @@
             align-items: center;
             gap: 4px;
             padding: 0 4px;
-            font-size: 11px;
+            font-size: var(--ui-font-size);
             font-family: monospace;
             color: var(--n-text);
             border-right: 1px solid var(--n2);
@@ -1806,7 +1877,7 @@
             cursor: grab;
             display: flex;
             align-items: center;
-            font-size: 10px;
+            font-size: var(--ui-font-size);
             color: rgba(var(--fg-rgb), 0.72);
             user-select: none;
             white-space: nowrap;
@@ -1900,29 +1971,29 @@
             width: auto;
             margin: 0;
             padding: 0 4px;
-            font-size: 12px;
+            font-size: var(--ui-font-size);
             line-height: 1;
             flex-shrink: 0;
         }
 
         /* ---- Scenes mode: enlarged UI text ---- */
         #scenesContent {
-            font-size: 14px;
+            font-size: var(--ui-font-size);
         }
 
         #scenesContent .scene-btn {
-            font-size: 14px;
+            font-size: var(--ui-font-size);
             padding: 7px 12px;
         }
 
         #scenesContent #sceneNameInput {
-            font-size: 14px;
+            font-size: var(--ui-font-size);
             padding: 7px 10px;
         }
 
         #scenesContent .scene-palette-label,
         #scenesContent .scene-palette-empty {
-            font-size: 13px;
+            font-size: var(--ui-font-size);
         }
 
         .scene-palette-header {
@@ -1945,32 +2016,32 @@
         }
 
         #scenesContent .scene-palette-item {
-            font-size: 13px;
+            font-size: var(--ui-font-size);
             padding: 4px 8px;
         }
 
         #scenesContent .scene-instance-controls {
-            font-size: 13px;
+            font-size: var(--ui-font-size);
         }
 
         #scenesContent .scene-field-row label,
         #scenesContent .scene-field label {
-            font-size: 13px;
+            font-size: var(--ui-font-size);
         }
 
         #scenesContent .scene-field-row .coord-input,
         #scenesContent .scene-field .coord-input,
         #scenesContent .scene-field-row .skin-select,
         #scenesContent .scene-field .skin-select {
-            font-size: 13px;
+            font-size: var(--ui-font-size);
         }
 
         #scenesContent .scene-strip-info {
-            font-size: 13px;
+            font-size: var(--ui-font-size);
         }
 
         #scenesContent .museum-item {
-            font-size: 14px;
+            font-size: var(--ui-font-size);
             padding: 3px 6px;
         }
 
@@ -1979,16 +2050,16 @@
         }
 
         #scenesContent .museum-name {
-            font-size: 14px;
+            font-size: var(--ui-font-size);
         }
 
         #scenesContent .museum-position-btn {
-            font-size: 13px;
+            font-size: var(--ui-font-size);
             padding: 6px 10px;
         }
 
         #scenesContent .scene-enter-btn {
-            font-size: 12px;
+            font-size: var(--ui-font-size);
             padding: 4px 10px;
         }
 
@@ -2045,27 +2116,27 @@
         }
 
         .scene-timeline .scene-time-label {
-            font-size: 13px;
+            font-size: var(--ui-font-size);
         }
 
         .scene-timeline .scene-tl-ruler-label {
-            font-size: 12px;
+            font-size: var(--ui-font-size);
         }
 
         .scene-timeline .scene-tl-tick-label {
-            font-size: 11px;
+            font-size: var(--ui-font-size);
         }
 
         .scene-timeline .scene-tl-label {
-            font-size: 13px;
+            font-size: var(--ui-font-size);
         }
 
         .scene-timeline .scene-tl-strip {
-            font-size: 12px;
+            font-size: var(--ui-font-size);
         }
 
         .scene-timeline .scene-tl-add {
-            font-size: 15px;
+            font-size: var(--ui-font-size);
             padding: 0 6px;
         }
 
@@ -2089,7 +2160,7 @@
         }
 
         .perf-summary-title {
-            font-size: 12px;
+            font-size: var(--ui-font-size);
             font-weight: bold;
             color: var(--n-text);
         }
@@ -2101,7 +2172,7 @@
         }
 
         .perf-fps {
-            font-size: 17px;
+            font-size: var(--ui-font-size);
             font-weight: bold;
             color: var(--fg);
             font-family: monospace;
@@ -2109,7 +2180,7 @@
         }
 
         .perf-fps small {
-            font-size: 9px;
+            font-size: var(--ui-font-size);
             font-weight: normal;
             color: var(--n-text-dim);
             letter-spacing: 0.05em;
@@ -2117,7 +2188,7 @@
 
         .perf-grid {
             display: grid;
-            grid-template-columns: repeat(3, minmax(0, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
             gap: 5px 6px;
         }
 
@@ -2129,7 +2200,7 @@
 
         .perf-stat-value {
             font-family: monospace;
-            font-size: 12px;
+            font-size: var(--ui-font-size);
             color: var(--fg);
             white-space: nowrap;
             overflow: hidden;
@@ -2137,9 +2208,8 @@
         }
 
         .perf-stat-label {
-            font-size: 9px;
+            font-size: var(--ui-font-size);
             color: var(--n-text-dim);
-            text-transform: uppercase;
             letter-spacing: 0.03em;
             white-space: nowrap;
             overflow: hidden;
@@ -2169,7 +2239,7 @@
         }
 
         .perf-detail-name {
-            font-size: 12px;
+            font-size: var(--ui-font-size);
             font-weight: bold;
             color: var(--fg);
             overflow: hidden;
@@ -2178,7 +2248,7 @@
         }
 
         .perf-detail-anim {
-            font-size: 10px;
+            font-size: var(--ui-font-size);
             color: var(--n-text-dim);
             font-family: monospace;
             overflow: hidden;
@@ -2199,9 +2269,8 @@
         }
 
         .perf-anim-dc-title {
-            font-size: 9px;
+            font-size: var(--ui-font-size);
             color: var(--n-text-dim);
-            text-transform: uppercase;
             letter-spacing: 0.03em;
             margin-bottom: 4px;
             white-space: nowrap;
@@ -2239,7 +2308,7 @@
             padding: 0 2px;
             box-sizing: border-box;
             font-family: monospace;
-            font-size: 10px;
+            font-size: var(--ui-font-size);
             color: var(--n-text);
         }
 
@@ -2404,7 +2473,7 @@
         }
 
         .perf-item-name {
-            font-size: 11px;
+            font-size: var(--ui-font-size);
             color: var(--n-text);
             overflow: hidden;
             text-overflow: ellipsis;
@@ -2417,7 +2486,7 @@
 
         .perf-item-cpu {
             font-family: monospace;
-            font-size: 10px;
+            font-size: var(--ui-font-size);
             color: var(--n-text-dim);
             white-space: nowrap;
         }
@@ -2432,7 +2501,7 @@
 
         .perf-item-stats {
             font-family: monospace;
-            font-size: 10px;
+            font-size: var(--ui-font-size);
             color: var(--n-text-dim);
             margin-top: 2px;
             overflow: hidden;
@@ -2442,7 +2511,7 @@
 
         .perf-empty {
             color: var(--n-text-dim);
-            font-size: 11px;
+            font-size: var(--ui-font-size);
             text-align: center;
             padding: 12px 8px;
         }
@@ -2460,7 +2529,7 @@
             margin-top: 0;
             padding: 5px 8px;
             font-family: inherit;
-            font-size: 11px;
+            font-size: var(--ui-font-size);
             font-weight: bold;
             color: var(--n-text-dim);
             background: var(--n1);
@@ -2497,7 +2566,7 @@
             align-items: center;
             gap: 6px;
             margin-bottom: 8px;
-            font-size: 10px;
+            font-size: var(--ui-font-size);
             color: var(--n-text-dim);
         }
 
@@ -2555,7 +2624,7 @@
             min-width: 18px;
             text-align: right;
             font-family: monospace;
-            font-size: 10px;
+            font-size: var(--ui-font-size);
             color: var(--n-text);
         }
 
@@ -2565,7 +2634,7 @@
             align-items: center;
             gap: 6px;
             margin-bottom: 8px;
-            font-size: 10px;
+            font-size: var(--ui-font-size);
             color: var(--n-text-dim);
         }
 
@@ -2582,7 +2651,7 @@
             border-radius: 4px;
             padding: 4px 6px;
             font-family: inherit;
-            font-size: 10px;
+            font-size: var(--ui-font-size);
             outline: none;
             cursor: pointer;
         }
@@ -2598,7 +2667,7 @@
 
         .perf-chart-window {
             font-family: monospace;
-            font-size: 10px;
+            font-size: var(--ui-font-size);
             color: var(--n-text-dim);
             white-space: nowrap;
         }
@@ -2632,14 +2701,14 @@
             flex-shrink: 0;
             text-align: right;
             font-family: monospace;
-            font-size: 9px;
+            font-size: var(--ui-font-size);
             color: var(--n-text-dim);
         }
 
         .perf-chart-name {
             flex: 1;
             min-width: 0;
-            font-size: 11px;
+            font-size: var(--ui-font-size);
             color: var(--n-text);
             overflow: hidden;
             text-overflow: ellipsis;
@@ -2652,7 +2721,7 @@
 
         .perf-chart-value {
             font-family: monospace;
-            font-size: 10px;
+            font-size: var(--ui-font-size);
             color: var(--fg);
             white-space: nowrap;
         }
@@ -2683,7 +2752,7 @@
         .perf-chart-stats {
             margin-top: 3px;
             font-family: monospace;
-            font-size: 9px;
+            font-size: var(--ui-font-size);
             color: var(--n-text-dim);
             overflow: hidden;
             text-overflow: ellipsis;
@@ -2732,9 +2801,8 @@
         }
 
         .perf-device-kicker {
-            font-size: 9px;
+            font-size: var(--ui-font-size);
             color: var(--n-text-dim);
-            text-transform: uppercase;
             letter-spacing: 0.04em;
             white-space: nowrap;
             overflow: hidden;
@@ -2744,7 +2812,7 @@
         .perf-device-band {
             flex-shrink: 0;
             font-family: monospace;
-            font-size: 9px;
+            font-size: var(--ui-font-size);
             color: #79c98a;
             white-space: nowrap;
         }
@@ -2763,7 +2831,7 @@
             align-items: center;
             gap: 6px;
             margin: -2px 0 6px;
-            font-size: 10px;
+            font-size: var(--ui-font-size);
             color: var(--n-text);
             cursor: pointer;
             user-select: none;
@@ -2808,7 +2876,7 @@
 
         .perf-device-value {
             font-family: monospace;
-            font-size: 22px;
+            font-size: var(--ui-font-size);
             font-weight: bold;
             line-height: 1;
             color: var(--fg);
@@ -2816,14 +2884,14 @@
         }
 
         .perf-device-unit {
-            font-size: 9px;
+            font-size: var(--ui-font-size);
             color: var(--n-text-dim);
             white-space: nowrap;
         }
 
         .perf-device-status {
             margin-left: auto;
-            font-size: 9px;
+            font-size: var(--ui-font-size);
             font-weight: bold;
             letter-spacing: 0.04em;
             white-space: nowrap;
@@ -2871,7 +2939,7 @@
             gap: 6px;
             margin-top: 3px;
             font-family: monospace;
-            font-size: 9px;
+            font-size: var(--ui-font-size);
             color: var(--n-text-dim);
             white-space: nowrap;
         }
@@ -2884,21 +2952,20 @@
             margin-top: 5px;
             padding-top: 5px;
             border-top: 1px dashed var(--n2);
-            font-size: 9px;
+            font-size: var(--ui-font-size);
             color: var(--n-text-dim);
             white-space: nowrap;
         }
 
         .perf-device-gpu-tag {
-            font-size: 8px;
+            font-size: var(--ui-font-size);
             color: #d9a441;
-            text-transform: uppercase;
             letter-spacing: 0.03em;
         }
 
         .perf-device-gpu-value {
             font-family: monospace;
-            font-size: 11px;
+            font-size: var(--ui-font-size);
             color: var(--fg);
         }
 
@@ -2909,7 +2976,7 @@
 
         .perf-device-breakdown {
             margin-top: 4px;
-            font-size: 9px;
+            font-size: var(--ui-font-size);
             color: var(--n-text-dim);
             overflow: hidden;
             text-overflow: ellipsis;
@@ -2920,7 +2987,7 @@
             margin-top: 5px;
             padding-top: 5px;
             border-top: 1px solid var(--n2);
-            font-size: 9px;
+            font-size: var(--ui-font-size);
             line-height: 1.35;
             color: var(--n-text-dim);
         }
@@ -2931,9 +2998,8 @@
 
         .perf-device-section-title {
             margin: 9px 0 4px;
-            font-size: 9px;
+            font-size: var(--ui-font-size);
             color: var(--n-text-dim);
-            text-transform: uppercase;
             letter-spacing: 0.04em;
             white-space: nowrap;
             overflow: hidden;
@@ -2962,7 +3028,7 @@
         }
 
         .perf-device-tier-name {
-            font-size: 10px;
+            font-size: var(--ui-font-size);
             font-weight: bold;
             color: var(--n-text);
             overflow: hidden;
@@ -2973,7 +3039,7 @@
         .perf-device-tier-range {
             flex-shrink: 0;
             font-family: monospace;
-            font-size: 10px;
+            font-size: var(--ui-font-size);
             color: var(--fg);
             white-space: nowrap;
         }
@@ -2984,7 +3050,7 @@
             justify-content: space-between;
             gap: 6px;
             margin-top: 2px;
-            font-size: 9px;
+            font-size: var(--ui-font-size);
             color: var(--n-text-dim);
             min-width: 0;
         }
@@ -3057,7 +3123,7 @@
         }
 
         .perf-device-row-name {
-            font-size: 11px;
+            font-size: var(--ui-font-size);
             color: var(--n-text);
             overflow: hidden;
             text-overflow: ellipsis;
@@ -3071,7 +3137,7 @@
         .perf-device-row-ms {
             flex-shrink: 0;
             font-family: monospace;
-            font-size: 10px;
+            font-size: var(--ui-font-size);
             color: var(--fg);
             white-space: nowrap;
         }
@@ -3087,7 +3153,7 @@
         .perf-device-row-stats {
             margin-top: 2px;
             font-family: monospace;
-            font-size: 9px;
+            font-size: var(--ui-font-size);
             color: var(--n-text-dim);
             overflow: hidden;
             text-overflow: ellipsis;
@@ -3098,9 +3164,16 @@
             margin-top: 8px;
             padding-top: 7px;
             border-top: 1px solid var(--n2);
-            font-size: 9px;
+            font-size: var(--ui-font-size);
             line-height: 1.4;
             color: var(--n-text-dim);
+        }
+
+        button {
+            border-top: 1px solid var(--btn-bevel-hi) !important;
+            border-left: 1px solid var(--btn-bevel-hi) !important;
+            border-right: 1px solid var(--btn-bevel-lo) !important;
+            border-bottom: 1px solid var(--btn-bevel-lo) !important;
         }
     </style>
 </head>
@@ -3549,10 +3622,23 @@
                     </div>
                 </div>
             </div>
-            <div class="theme-row">
-                <button id="scenarioMenuToggle" class="scenario-menu-toggle" title="Toggle menu" type="button">&#9776;</button>
-                <label class="slider-label">Theme</label>
-                <input type="range" id="themeSlider" class="slider" min="0" max="255" step="1" value="30">
+            <div class="theme-settings">
+                <div id="themeMenu" class="theme-menu">
+                    <div class="theme-menu-title">Theme settings</div>
+                    <div class="theme-row">
+                        <label class="slider-label" for="themeSlider">Theme</label>
+                        <input type="range" id="themeSlider" class="slider" min="0" max="255" step="1" value="30">
+                    </div>
+                    <div class="theme-row">
+                        <label class="slider-label" for="fontSizeSlider">Font size</label>
+                        <input type="range" id="fontSizeSlider" class="slider" min="10" max="24" step="1" value="14">
+                        <span id="fontSizeValue" class="slider-value">14px</span>
+                    </div>
+                </div>
+                <div class="theme-row theme-toolbar">
+                    <button id="scenarioMenuToggle" class="scenario-menu-toggle" title="Toggle menu" type="button">&#9776;</button>
+                    <button id="themeMenuToggle" class="scenario-menu-toggle" title="Theme settings" type="button" aria-expanded="false" aria-controls="themeMenu">&#9881;</button>
+                </div>
             </div>
         </div>
 
@@ -4169,6 +4255,7 @@
                 },
                 themeL: 30,
                 themeFg: 255,
+                uiFontSize: 14,
                 frame: {
                     enabled: false,
                     x: 0,
@@ -4417,12 +4504,20 @@
                     return [this.getAtlasAlias(skeletonName, resolution)];
                 },
 
-                createSkeleton(skeletonName, resolution) {
+                createSkeleton(skeletonName, resolution, forceFresh = false) {
                     const atlasAliases = this.getAtlasAliases(skeletonName, resolution);
                     let lastError = null;
 
                     for (const atlasAlias of atlasAliases) {
                         try {
+                            // After a file reload, force a fresh parse so attachments never
+                            // point at atlas textures from the previous load.
+                            if (forceFresh) {
+                                const skeletonDataKey = skeletonName + 'D-' + atlasAlias + '-1';
+                                if (PIXI.Cache.has(skeletonDataKey)) {
+                                    PIXI.Cache.remove(skeletonDataKey);
+                                }
+                            }
                             const skeleton = spine.Spine.from({
                                 skeleton: skeletonName + 'D',
                                 atlas: atlasAlias
@@ -4916,7 +5011,7 @@
                                 text: name,
                                 style: {
                                     fontFamily: 'Arial',
-                                    fontSize: 14,
+                                    fontSize: state.uiFontSize || 14,
                                     fill: 0xffffff,
                                     stroke: { color: 0x000000, width: 3, join: 'round' },
                                     align: 'center'
@@ -11141,7 +11236,7 @@ fn mainFragment(
                             this.applyAtTime(state.scenes.ptr.time);
                         });
                         const loopWrap = document.createElement('label');
-                        loopWrap.style.cssText = 'display:flex;align-items:center;gap:4px;font-size:13px;color:var(--n-text);cursor:pointer;flex-shrink:0;';
+                        loopWrap.style.cssText = 'display:flex;align-items:center;gap:4px;font-size: var(--ui-font-size);color:var(--n-text);cursor:pointer;flex-shrink:0;';
                         const loopCb = document.createElement('input');
                         loopCb.type = 'checkbox';
                         loopCb.checked = !!strip.loop;
@@ -11258,7 +11353,7 @@ fn mainFragment(
                                 text: this.getInstanceLabel(inst),
                                 style: {
                                     fontFamily: 'Arial',
-                                    fontSize: 14,
+                                    fontSize: state.uiFontSize || 14,
                                     fill: 0xffffff,
                                     stroke: { color: 0x000000, width: 3, join: 'round' },
                                     align: 'center'
@@ -13406,6 +13501,10 @@ fn mainFragment(
             const themeManager = {
                 STORAGE_KEY: 'spineViewerThemeLuminance',
                 DEFAULT_L: 30,
+                FONT_STORAGE_KEY: 'spineViewerUiFontSize',
+                DEFAULT_FONT_SIZE: 14,
+                MIN_FONT_SIZE: 10,
+                MAX_FONT_SIZE: 24,
 
                 getStoredL() {
                     let raw = null;
@@ -13414,6 +13513,39 @@ fn mainFragment(
                     const v = parseInt(raw, 10);
                     if (isNaN(v)) return this.DEFAULT_L;
                     return Math.max(0, Math.min(255, v));
+                },
+
+                getStoredFontSize() {
+                    let raw = null;
+                    try { raw = localStorage.getItem(this.FONT_STORAGE_KEY); } catch (e) {}
+                    if (raw === null || raw === undefined) return this.DEFAULT_FONT_SIZE;
+                    const v = parseInt(raw, 10);
+                    if (isNaN(v)) return this.DEFAULT_FONT_SIZE;
+                    return Math.max(this.MIN_FONT_SIZE, Math.min(this.MAX_FONT_SIZE, v));
+                },
+
+                applyFontSize(size) {
+                    size = Math.max(this.MIN_FONT_SIZE, Math.min(this.MAX_FONT_SIZE, Math.round(size)));
+                    document.documentElement.style.setProperty('--ui-font-size', size + 'px');
+                    state.uiFontSize = size;
+                    if (state.museum && state.museum.hoverLabelObjects) {
+                        Object.keys(state.museum.hoverLabelObjects).forEach(name => {
+                            const label = state.museum.hoverLabelObjects[name];
+                            if (label && !label.destroyed && label.style) label.style.fontSize = size;
+                        });
+                    }
+                    if (state.scenes && state.scenes.labels) {
+                        Object.keys(state.scenes.labels).forEach(id => {
+                            const label = state.scenes.labels[id];
+                            if (label && !label.destroyed && label.style) label.style.fontSize = size;
+                        });
+                    }
+                    const slider = document.getElementById('fontSizeSlider');
+                    if (slider && parseInt(slider.value, 10) !== size) {
+                        slider.value = String(size);
+                    }
+                    const valueEl = document.getElementById('fontSizeValue');
+                    if (valueEl) valueEl.textContent = size + 'px';
                 },
 
                 apply(L) {
@@ -13450,6 +13582,41 @@ fn mainFragment(
                         });
                     }
                     this.apply(L);
+
+                    const fontSlider = document.getElementById('fontSizeSlider');
+                    const fontSize = this.getStoredFontSize();
+                    if (fontSlider) {
+                        fontSlider.value = fontSize;
+                        fontSlider.addEventListener('input', (e) => {
+                            const v = parseInt(e.target.value, 10);
+                            this.applyFontSize(v);
+                            try { localStorage.setItem(this.FONT_STORAGE_KEY, String(v)); } catch (err) {}
+                        });
+                    }
+                    this.applyFontSize(fontSize);
+
+                    const menu = document.getElementById('themeMenu');
+                    const menuToggle = document.getElementById('themeMenuToggle');
+                    if (menu && menuToggle) {
+                        const setMenuOpen = (open) => {
+                            menu.classList.toggle('open', open);
+                            menuToggle.classList.toggle('active', open);
+                            menuToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+                        };
+                        menuToggle.addEventListener('click', (e) => {
+                            e.stopPropagation();
+                            setMenuOpen(!menu.classList.contains('open'));
+                        });
+                        document.addEventListener('pointerdown', (e) => {
+                            if (!menu.classList.contains('open')) return;
+                            if (menu.contains(e.target) || menuToggle.contains(e.target)) return;
+                            setMenuOpen(false);
+                        });
+                        document.addEventListener('keydown', (e) => {
+                            if (e.key === 'Escape') setMenuOpen(false);
+                        });
+                        setMenuOpen(false);
+                    }
                 }
             };
 
@@ -14886,6 +15053,8 @@ fn mainFragment(
             };
 
             const fileHandler = {
+                _loadQueue: Promise.resolve(),
+
                 showLoading() {
                     document.getElementById('loadingOverlay').classList.add('active');
                 },
@@ -15050,6 +15219,11 @@ fn mainFragment(
                             img.onload = resolve;
                             img.onerror = () => reject(new Error('Failed to load texture "' + textureFile.name + '"'));
                         });
+                        if (img.decode) {
+                            try {
+                                await img.decode();
+                            } catch (e) {}
+                        }
 
                         const pixiTexture = PIXI.Texture.from(img);
                         state.pixiTextures.push(pixiTexture);
@@ -15105,6 +15279,26 @@ fn mainFragment(
                 },
 
                 cleanupPrevious() {
+                    // Scene runtimes and canvas labels keep references to the loaded
+                    // atlases. Tear them down before the textures they use are destroyed.
+                    try {
+                        sceneManager.destroyInstances();
+                    } catch (e) {}
+
+                    Object.keys(state.scenes.labels || {}).forEach(key => {
+                        const label = state.scenes.labels[key];
+                        if (label && label.parent) label.parent.removeChild(label);
+                        if (label && !label.destroyed) label.destroy();
+                    });
+                    state.scenes.labels = {};
+
+                    Object.keys(state.museum.hoverLabelObjects || {}).forEach(key => {
+                        const label = state.museum.hoverLabelObjects[key];
+                        if (label && label.parent) label.parent.removeChild(label);
+                        if (label && !label.destroyed) label.destroy();
+                    });
+                    state.museum.hoverLabelObjects = {};
+
                     if (state.currentSkeleton) {
                         state.currentSkeleton.state.clearTracks();
                         state.app.stage.removeChild(state.currentSkeleton);
@@ -15114,18 +15308,14 @@ fn mainFragment(
 
                     Object.keys(state.skeletons).forEach(key => {
                         const sk = state.skeletons[key];
-                        if (sk) sk.destroy();
+                        if (!sk) return;
+                        try {
+                            if (sk.parent) sk.parent.removeChild(sk);
+                        } catch (e) {}
+                        try {
+                            sk.destroy();
+                        } catch (e) {}
                     });
-
-                    state.pixiTextures.forEach(tex => {
-                        try { tex.destroy(true); } catch(e) {}
-                    });
-                    state.pixiTextures = [];
-
-                    state.blobUrls.forEach(url => {
-                        URL.revokeObjectURL(url);
-                    });
-                    state.blobUrls = [];
 
                     // Remove all atlas objects used by skeletons (own and shared/merged)
                     Object.keys(state.skeletonAtlas).forEach(skeletonName => {
@@ -15167,6 +15357,18 @@ fn mainFragment(
 
                         aliases.forEach(alias => removeSkeletonDataCache(skeletonName, alias));
                     });
+
+                    // Only now release GPU textures and object URLs. Cache entries that
+                    // referenced them have already been removed.
+                    state.pixiTextures.forEach(tex => {
+                        try { tex.destroy(true); } catch(e) {}
+                    });
+                    state.pixiTextures = [];
+
+                    state.blobUrls.forEach(url => {
+                        URL.revokeObjectURL(url);
+                    });
+                    state.blobUrls = [];
 
                         state.skeletons = {};
                         state.skeletonResolution = {};
@@ -15219,8 +15421,19 @@ fn mainFragment(
                     document.getElementById('skinSection').classList.remove('visible');
                 },
 
-                async handleFiles(fileList) {
+                handleFiles(fileList) {
                     const files = Array.from(fileList);
+                    if (files.length === 0) return this._loadQueue;
+
+                    // Reloads are serialized: a second folder dropped while the first
+                    // one is still loading must not revoke its object URLs or destroy
+                    // textures that are still being attached.
+                    const run = () => this.loadFiles(files);
+                    this._loadQueue = this._loadQueue.then(run, run);
+                    return this._loadQueue;
+                },
+
+                async loadFiles(files) {
                     const skelFiles = files.filter(f => /\.skel$/i.test(f.name)).sort((a, b) => a.name.localeCompare(b.name));
                     const atlasFiles = files.filter(f => /\.atlas$/i.test(f.name));
                     const textureFiles = files.filter(f => /\.(webp|png|jpe?g)$/i.test(f.name));
@@ -15369,6 +15582,7 @@ fn mainFragment(
 
                             try {
                                 const skelData = new Uint8Array(await skelFile.arrayBuffer());
+                                this.removeCacheKey(skeletonName + 'D');
                                 PIXI.Cache.set(skeletonName + 'D', skelData);
 
                                 const resolutions = {};
@@ -15416,7 +15630,7 @@ fn mainFragment(
 
                                 if (!skeletonObj) {
                                     const { result, errors } = this.collectSpineErrors(() => {
-                                        return skeletonManager.createSkeleton(skeletonName, initialRes);
+                                        return skeletonManager.createSkeleton(skeletonName, initialRes, true);
                                     });
                                     if (errors.length > 0) {
                                         state.loadErrors.push('[' + skeletonName + '] ' + errors.join('\n'));
@@ -15528,7 +15742,13 @@ fn mainFragment(
                         }
 
                         uiControls.renderAnimationsList();
-                        await playlistManager.onTextChange(scenarioText);
+                        try {
+                            await playlistManager.onTextChange(scenarioText);
+                        } catch (playbackError) {
+                            console.error('Failed to start playlist after reload:', playbackError);
+                            state.playlistErrors.push(playbackError && playbackError.message ? playbackError.message : String(playbackError));
+                            state.hasPlaylistError = true;
+                        }
                         sceneManager.onSkeletonsChanged();
 
                         // New files invalidate the old museum layout. Rebuild it right away
