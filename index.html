@@ -7504,7 +7504,7 @@ button {
       renderableGC.addRenderable(this, instructionSet);
     } catch (e) {}
   }
-  var placeholderManager2 = {
+  var placeholderManager = {
     PREFIX: "placeholder",
     FONT_SIZE: 60,
     SCALE: 1,
@@ -12612,7 +12612,7 @@ Marginal CPU of adding one more copy of this spine on ` + device.name + ".";
           try {
             state.skeletons[name] = skeletonManager.createSkeleton(name, resolution);
             state.skeletonResolution[name] = resolution;
-            placeholderManager2.buildFor(name);
+            placeholderManager.buildFor(name);
           } catch (e) {
             console.error("Failed to create skeleton:", name, e);
             return;
@@ -12838,7 +12838,7 @@ Marginal CPU of adding one more copy of this spine on ` + device.name + ".";
         }
         const oldSkeleton = state.skeletons[name];
         if (oldSkeleton && oldSkeleton !== skeleton) {
-          placeholderManager2.clearFor(name);
+          placeholderManager.clearFor(name);
           if (oldSkeleton.parent) {
             oldSkeleton.parent.removeChild(oldSkeleton);
           }
@@ -12848,7 +12848,7 @@ Marginal CPU of adding one more copy of this spine on ` + device.name + ".";
         }
         state.skeletons[name] = skeleton;
         state.skeletonResolution[name] = newRes;
-        placeholderManager2.buildFor(name);
+        placeholderManager.buildFor(name);
         skeleton.visible = item.visible;
         if (item.playAll) {
           this._playAllStep(name);
@@ -12858,7 +12858,7 @@ Marginal CPU of adding one more copy of this spine on ` + device.name + ".";
         skeleton.state.timeScale = item.isPlaying ? 1 : 0;
         this.applyCameraTransform(skeleton, item.worldX, item.worldY);
         skinManager.restoreSkin(name);
-        placeholderManager2.setVisible(state.showPlaceholders);
+        placeholderManager.setVisible(state.showPlaceholders);
       }
       if (changed) {
         this.applyRenderOrder();
@@ -13814,7 +13814,7 @@ Marginal CPU of adding one more copy of this spine on ` + device.name + ".";
       checkbox.checked = state.showPlaceholders;
       checkbox.addEventListener("change", (e) => {
         state.showPlaceholders = e.target.checked;
-        placeholderManager2.setVisible(state.showPlaceholders);
+        placeholderManager.setVisible(state.showPlaceholders);
       });
     },
     initSnapCheckbox() {
@@ -13830,9 +13830,9 @@ Marginal CPU of adding one more copy of this spine on ` + device.name + ".";
       const slider = document.getElementById("placeholderScaleSlider");
       if (!slider)
         return;
-      slider.value = placeholderManager2.SCALE;
+      slider.value = placeholderManager.SCALE;
       slider.addEventListener("input", (e) => {
-        placeholderManager2.setScale(parseFloat(e.target.value));
+        placeholderManager.setScale(parseFloat(e.target.value));
       });
     },
     initZeroAlphaCheckbox() {
@@ -14424,7 +14424,7 @@ Marginal CPU of adding one more copy of this spine on ` + device.name + ".";
         }
         state.skeletons[skeletonName] = this.createSkeleton(skeletonName, neededRes);
         state.skeletonResolution[skeletonName] = neededRes;
-        placeholderManager2.buildFor(skeletonName);
+        placeholderManager.buildFor(skeletonName);
       }
       if (state.currentSkeleton && state.currentSkeleton !== state.skeletons[skeletonName]) {
         state.app.stage.removeChild(state.currentSkeleton);
@@ -14471,7 +14471,7 @@ Marginal CPU of adding one more copy of this spine on ` + device.name + ".";
       }
     },
     resetInstances() {
-      placeholderManager2.resetAll();
+      placeholderManager.resetAll();
       Object.keys(state.skeletons).forEach((name) => {
         const sk = state.skeletons[name];
         if (!sk)
@@ -18865,7 +18865,7 @@ Marginal CPU of adding one more copy of this spine on ` + device.name + ".";
         state.currentSkeleton.state.clearTracks();
         state.app.stage.removeChild(state.currentSkeleton);
       }
-      placeholderManager2.resetAll();
+      placeholderManager.resetAll();
       Object.keys(state.skeletons).forEach((key) => {
         const sk = state.skeletons[key];
         if (!sk)
@@ -19142,7 +19142,7 @@ Marginal CPU of adding one more copy of this spine on ` + device.name + ".";
               skeletonObj = result;
               state.skeletons[skeletonName] = result;
               state.skeletonResolution[skeletonName] = initialRes;
-              placeholderManager2.buildFor(skeletonName);
+              placeholderManager.buildFor(skeletonName);
             }
             state.availableResolutions[skeletonName] = resolutions;
             state.loadedSkeletons.add(skeletonName);
@@ -19160,7 +19160,7 @@ Marginal CPU of adding one more copy of this spine on ` + device.name + ".";
               durations[animName] = a.duration;
             });
             state.animationDurations[skeletonName] = durations;
-            const zeroWarnings = placeholderManager2.detectZeroAlpha(skeletonName);
+            const zeroWarnings = placeholderManager.detectZeroAlpha(skeletonName);
             if (zeroWarnings.length > 0) {
               state.zeroAlphaWarnings = state.zeroAlphaWarnings.concat(zeroWarnings);
             }
